@@ -1,0 +1,30 @@
+flask
+python-dotenv
+
+# Module 1：鍵盤聲學辨識
+torch
+numpy
+pandas
+librosa
+opencv-python-headless
+rapidfuzz
+transformers
+peft
+accelerate
+bitsandbytes
+sounddevice   # 一鍵錄製：伺服器端麥克風錄音，跟 recorder_simple.py 同一套（需要系統裝 PortAudio）
+pynput        # 一鍵錄製：伺服器端全域按鍵事件擷取，跟 recorder_simple.py 同一套
+
+# Module 2：資源側通道網站辨識
+tensorflow
+scikit-learn
+scipy
+psutil
+requests
+
+# 選填：有 NVIDIA GPU 才需要，用來讀取 GPU 使用率/功耗做即時錄製
+# 沒有 NVIDIA GPU 可以刪掉這行，GPU 欄位會自動補 0
+nvidia-ml-py
+
+# 模組三：問皮可問題（LLM 聊天）
+anthropic

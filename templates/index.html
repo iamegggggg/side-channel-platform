@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>皮可資安小隊 · Side-Channel Recognition Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<div class="starfield" aria-hidden="true"></div>
+
+<header class="site-header">
+  <div class="header-inner">
+    <div class="brand">
+      <span class="brand-mark">✦</span>
+      <span class="brand-name">皮可資安小隊</span>
+      <span class="brand-sub">Side-Channel Recognition Lab</span>
+    </div>
+    <nav class="choice-menu" role="tablist">
+      <button class="choice-btn active" data-tab="detect" role="tab" aria-selected="true">
+        <span class="choice-icon">🛰️</span>
+        <span class="choice-label">皮可偵測</span>
+      </button>
+      <button class="choice-btn" data-tab="quiz" role="tab" aria-selected="false">
+        <span class="choice-icon">🛡️</span>
+        <span class="choice-label">資安情境測驗</span>
+      </button>
+      <button class="choice-btn" data-tab="chat" role="tab" aria-selected="false">
+        <span class="choice-icon">💬</span>
+        <span class="choice-label">問皮可問題</span>
+      </button>
+    </nav>
+    <button class="info-btn" id="info-btn" type="button" aria-describedby="info-tip">
+      ⓘ 使用須知
+      <span class="info-tip" id="info-tip">本平台為側通道資安研究／教學展示工具，僅可用於已取得同意的裝置與測試資料，不得用於未經授權監控他人輸入或網路活動。</span>
+    </button>
+  </div>
+</header>
+
+<main class="shell">
+
+  <div class="stage">
+
+    <!-- ───────────── 皮可 / VN 對話框 ───────────── -->
+    <aside class="mascot-col">
+      <div class="mascot" id="mascot" data-state="idle">
+        <svg class="mascot-svg" viewBox="0 0 220 260" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <ellipse class="m-shadow" cx="110" cy="246" rx="58" ry="10"></ellipse>
+          <g class="m-float">
+            <line class="m-antenna-stem" x1="110" y1="8" x2="110" y2="34"></line>
+            <circle class="m-antenna-bead" cx="110" cy="8" r="7"></circle>
+
+            <ellipse class="m-arm m-arm-l" cx="44" cy="152" rx="14" ry="27"></ellipse>
+            <ellipse class="m-arm m-arm-r" cx="176" cy="152" rx="14" ry="27"></ellipse>
+
+            <rect class="m-body" x="54" y="122" width="112" height="96" rx="44"></rect>
+
+            <path class="m-chest" d="M110 146 L129 154 V175 C129 190 118 200 110 204 C102 200 91 190 91 175 V154 Z"></path>
+            <path class="m-chest-check" d="M100 176 L108 184 L122 167" fill="none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"></path>
+            <path class="m-chest-bang" d="M110 156 L104 170 L112 170 L107 184" fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></path>
+
+            <rect class="m-head" x="38" y="24" width="144" height="106" rx="53"></rect>
+            <circle class="m-ear m-ear-l" cx="36" cy="78" r="10"></circle>
+            <circle class="m-ear m-ear-r" cx="184" cy="78" r="10"></circle>
+
+            <rect class="m-visor" x="63" y="52" width="94" height="52" rx="26"></rect>
+            <rect class="m-visor-shine" x="72" y="58" width="14" height="10" rx="5"></rect>
+
+            <g class="m-eyes m-eyes-idle">
+              <path d="M87 80 Q96 71 105 80" fill="none" stroke-width="5" stroke-linecap="round"></path>
+              <path d="M115 80 Q124 71 133 80" fill="none" stroke-width="5" stroke-linecap="round"></path>
+            </g>
+            <g class="m-eyes m-eyes-alert">
+              <circle cx="96" cy="79" r="7"></circle>
+              <circle cx="124" cy="79" r="7"></circle>
+            </g>
+            <g class="m-eyes m-eyes-analyzing">
+              <rect x="86" y="75" width="20" height="7" rx="3.5"></rect>
+              <rect x="114" y="75" width="20" height="7" rx="3.5"></rect>
+              <rect class="m-scanline" x="66" y="58" width="6" height="40" rx="3"></rect>
+            </g>
+            <g class="m-eyes m-eyes-happy">
+              <path d="M87 83 Q96 67 105 83" fill="none" stroke-width="5.5" stroke-linecap="round"></path>
+              <path d="M115 83 Q124 67 133 83" fill="none" stroke-width="5.5" stroke-linecap="round"></path>
+            </g>
+            <g class="m-eyes m-eyes-worried">
+              <path d="M88 83 Q96 74 102 79" fill="none" stroke-width="5" stroke-linecap="round"></path>
+              <path d="M118 79 Q124 74 132 83" fill="none" stroke-width="5" stroke-linecap="round"></path>
+            </g>
+            <g class="m-eyes m-eyes-thinking">
+              <circle class="m-dot m-dot1" cx="92" cy="80" r="4"></circle>
+              <circle class="m-dot m-dot2" cx="110" cy="80" r="4"></circle>
+              <circle class="m-dot m-dot3" cx="128" cy="80" r="4"></circle>
+            </g>
+
+            <circle class="m-cheek" cx="74" cy="95" r="7"></circle>
+            <circle class="m-cheek" cx="146" cy="95" r="7"></circle>
+          </g>
+        </svg>
+      </div>
+
+      <div class="dialogue-box">
+        <div class="dialogue-name">皮可 <span class="dialogue-role">PICO · 資安小助手</span></div>
+        <p class="dialogue-text" id="dialogue-text">嗨，我是皮可！把資料丟給我，我來幫你分析側通道訊號 ✦</p>
+      </div>
+    </aside>
+
+    <!-- ───────────── 內容區 ───────────── -->
+    <div class="content-col">
+
+      <!-- 皮可偵測：合併鍵盤聲學＋資源側通道 -->
+      <section class="panel active" id="panel-detect">
+        <div class="card upload-card">
+          <h2>把資料交給皮可</h2>
+          <p class="hint">皮可會自動判斷檔案類型：音訊檔（.wav 等）→ 鍵盤聲學辨識；CSV 會看內容判斷是哪一種——
+            欄位像 <code>seconds_elapsed, key</code> → 當作這段音訊的按鍵事件（跟音訊一起送進鍵盤聲學模組）；
+            欄位像 <code>CPU Total / GPU Core...</code> → 資源側通道辨識。可以一次丟音訊＋兩種 CSV，皮可會分別跑完各自的模組。</p>
+
+          <label class="dropzone" id="detect-dropzone">
+            <input type="file" id="detect-files" accept=".wav,.csv,audio/*" multiple hidden>
+            <span class="dz-icon">⌁</span>
+            <span class="dz-text">拖放音訊或 CSV 檔案，或點擊選擇（可一次選多個）</span>
+            <span class="dz-filename" id="detect-filenames"></span>
+          </label>
+
+          <details class="advanced">
+            <summary>進階：鍵盤聲學手動時間點（選填，若已上傳按鍵事件 CSV 則以 CSV 為準）</summary>
+            <textarea id="ks-events" rows="3" placeholder='例如：[[0.5,"a"],[1.2,"b"],[2.1,"space"]]'></textarea>
+            <p class="hint small">留空則使用能量偵測自動切割按鍵片段。上傳 <code>seconds_elapsed,key</code> 格式的按鍵事件 CSV 會自動偵測並優先使用，不用手動貼這裡。資源側通道 CSV 需要欄位：Time, CPU Total, CPU Package, Memory Used, Memory, GPU Core, GPU Power, Upload Speed, Download Speed（至少 60 列）。</p>
+          </details>
+
+          <div class="divider"><span>或</span></div>
+
+          <div class="recorder-block">
+            <div class="recorder-row">
+              <label class="rec-label" for="rec-minutes">一鍵錄製（同時錄音訊＋系統資源）</label>
+              <input type="number" id="rec-minutes" class="rec-minutes" value="1" min="1" max="15" step="0.5">
+              <span class="rec-unit">分鐘</span>
+            </div>
+            <div class="rec-controls">
+              <button class="rec-btn" id="rec-btn">
+                <span class="rec-dot"></span>
+                <span id="rec-btn-label">開始一鍵錄製</span>
+              </button>
+              <span class="rec-timer mono" id="rec-timer"></span>
+            </div>
+            <p class="hint small">音訊跟系統資源取樣的都是「執行這個 Flask 伺服器的機器」（不是你瀏覽器的麥克風權限），
+              第一次執行可能需要允許終端機/Python 存取麥克風（Mac 要在「系統設定 &gt; 隱私權與安全性 &gt; 麥克風」允許）。
+              錄音期間也會同時記錄你按的每一個鍵（用來算辨識正確率），這個按鍵記錄是<strong>系統全域</strong>的、
+              不限於瀏覽器視窗——錄音中請不要在別的地方打密碼等敏感內容。Mac 可能還需要額外允許
+              「系統設定 &gt; 隱私權與安全性 &gt; 輔助使用」給執行的終端機/Python。
+              兩邊會同時開始錄製，各自跑完各自的模組，結果分開顯示在下面。</p>
+          </div>
+
+          <button class="run-btn" id="detect-run">
+            <span class="run-label">開始辨識已選擇的檔案</span>
+            <span class="run-arrow">→</span>
+          </button>
+
+          <div class="module-status" id="detect-status"></div>
+        </div>
+
+        <div class="card result-card">
+          <h2>模組一結果 · 鍵盤聲學辨識</h2>
+          <div id="ks-empty" class="empty-state">尚未有輸出，上傳或錄製音訊後皮可的分析會顯示在這裡。</div>
+          <div id="ks-result" class="result-body" hidden>
+
+            <div class="pipeline-trace">
+              <div class="trace-step">
+                <span class="trace-tag">Module 1 · CNN</span>
+                <span class="trace-out mono" id="ks-raw"></span>
+              </div>
+              <div class="trace-arrow">↓ rapidfuzz</div>
+              <div class="trace-step">
+                <span class="trace-tag">Module 2 · 模糊修正</span>
+                <span class="trace-out mono" id="ks-mod2"></span>
+              </div>
+              <div class="trace-arrow">↓ LLM QLoRA</div>
+              <div class="trace-step final">
+                <span class="trace-tag">Module 3 · 最終還原</span>
+                <span class="trace-out mono emphasis" id="ks-final"></span>
+              </div>
+            </div>
+
+            <div class="meta-row" id="ks-meta"></div>
+
+            <div class="dl-row" id="ks-download-row" hidden>
+              <a class="dl-link" id="ks-download-csv" download>⬇ 下載按鍵事件 CSV</a>
+              <a class="dl-link" id="ks-download-audio" download hidden>⬇ 下載錄音音檔</a>
+            </div>
+
+            <details class="raw-json">
+              <summary>逐鍵細節 / 原始 JSON</summary>
+              <pre id="ks-json" class="mono"></pre>
+            </details>
+          </div>
+        </div>
+
+        <div class="card result-card">
+          <h2>模組二結果 · 資源側通道辨識</h2>
+          <div id="wb-empty" class="empty-state">尚未有輸出，上傳或錄製 CSV 後皮可的判斷會顯示在這裡。</div>
+          <div id="wb-result" class="result-body" hidden>
+            <div class="verdict">
+              <span class="verdict-label">判斷結果</span>
+              <span class="verdict-value mono" id="wb-label"></span>
+              <span class="verdict-conf mono" id="wb-conf"></span>
+            </div>
+            <div class="bars" id="wb-bars"></div>
+            <div class="meta-row" id="wb-meta"></div>
+            <div class="dl-row" id="wb-download-row" hidden>
+              <a class="dl-link" id="wb-download-csv" download>⬇ 下載這次錄到的資源監控 CSV</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+
+      <section class="panel" id="panel-quiz">
+        <div class="card quiz-card">
+          <h2 id="quiz-title">側通道資安情境測驗</h2>
+          <p class="hint" id="quiz-desc">情境題，測試你對鍵盤聲學辨識、資源側通道等側通道攻擊的敏感度，答完會有解說。</p>
+
+          <div id="quiz-loading" class="module-status">題目載入中…</div>
+
+          <form id="quiz-form" class="quiz-form" hidden></form>
+
+          <button class="run-btn" id="quiz-submit" hidden>
+            <span class="run-label">送出，看看分數</span>
+            <span class="run-arrow">→</span>
+          </button>
+
+          <div id="quiz-result" class="quiz-result" hidden>
+            <div class="verdict">
+              <span class="verdict-label">你的分數</span>
+              <span class="verdict-value mono" id="quiz-score"></span>
+            </div>
+            <div id="quiz-review" class="quiz-review"></div>
+            <button class="run-btn" id="quiz-retry" type="button">
+              <span class="run-label">重新測驗</span>
+              <span class="run-arrow">↻</span>
+            </button>
+          </div>
+
+          <div class="module-status" id="quiz-status"></div>
+        </div>
+      </section>
+
+      <!-- Module 4：問皮可問題 -->
+      <section class="panel" id="panel-chat">
+        <div class="card chat-card">
+          <h2>問皮可資安問題</h2>
+          <p class="hint">皮可懂側通道攻擊、鍵盤聲學辨識、資源側信道辨識，也懂一般資安觀念與防禦建議，歡迎直接問。皮可不會提供實際攻擊他人的操作步驟。</p>
+
+          <div class="chat-log" id="chat-log">
+            <div class="chat-empty" id="chat-empty">還沒有對話紀錄，在下面輸入問題開始聊聊吧！</div>
+          </div>
+
+          <form class="chat-input-row" id="chat-form">
+            <input type="text" id="chat-input" placeholder="輸入你的資安問題…" autocomplete="off" maxlength="2000">
+            <button type="submit" class="run-btn chat-send" id="chat-send-btn">
+              <span class="run-label">送出</span>
+              <span class="run-arrow">→</span>
+            </button>
+          </form>
+
+          <div class="module-status" id="chat-status"></div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+</main>
+
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>
