@@ -1,0 +1,30 @@
+# ===== 機密:絕對不要上傳 =====
+.env
+.env.*
+token.txt
+*.key
+*.pem
+
+# ===== Python =====
+venv/
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# ===== 大型二進位改用 Git LFS(見 .gitattributes) =====
+# 若你「不想用 LFS」,把下面幾行的註解拿掉,改成直接忽略模型,
+# 再於 README 說明組員去哪下載模型:
+# *.pth
+# *.safetensors
+# models/keystroke/my_asca_model_v24/tokenizer.json
+
+# ===== 錄音 / 暫存 / 產出 =====
+*.wav
+uploads_tmp/*
+!uploads_tmp/.gitkeep
+defense_website_results.csv
+
+# ===== 作業系統 =====
+.DS_Store
+Thumbs.db

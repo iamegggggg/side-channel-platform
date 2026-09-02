@@ -1,0 +1,8 @@
+# 大型模型檔用 Git LFS 追蹤(需先在每台電腦跑一次 git lfs install)
+*.pth filter=lfs diff=lfs merge=lfs -text
+*.safetensors filter=lfs diff=lfs merge=lfs -text
+models/keystroke/my_asca_model_v24/tokenizer.json filter=lfs diff=lfs merge=lfs -text
+# 統一換行,避免 Windows/Mac 混用造成整檔 diff
+* text=auto
+*.py text eol=lf
+*.bat text eol=crlf
