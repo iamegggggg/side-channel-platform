@@ -1,5 +1,55 @@
 # ============================================================
-# 語意補償 — 模組 2：模糊字典匹配 v6
+# 語意補償 — 模組 2：模糊字典匹配 v9
+#
+# v9 改動（相對 v8）：
+#   背景：v28 訓練資料/eval 分析發現，含生僻詞的長句子（testimony、
+#   volunteered、quartet...）完全正確率遠低於一般句子，但 CNN 字元
+#   準確率其實差不多（86.5% vs 88.4%）。追查後發現 match_noisy() 的
+#   max_edit_distance 固定寫死 3，不管單字長度——但長詞剛好更容易累積
+#   多個弱鍵（t/u/k，CNN 實測錄音辨識錯誤率 26-28%）錄音錄錯，實測
+#   eval 案例裡「volunteered」被雜訊干擾後編輯距離達 4，超過固定上限，
+#   整個候選詞直接被跳過，M2 完全無法修正，只能把破損字元原樣留給 M3。
+#
+#   1. 新增 _dynamic_max_edit_distance()：容錯上限改成隨單字長度動態
+#      放寬（下限維持 3，不影響短詞行為），長詞才會放寬
+#   2. 長度分桶的 tol 也一併隨單字長度放寬，理由相同——避免刪除/插入型
+#      雜訊讓正確答案的長度落在候選池窗口之外
+#   3. 放寬上限本身不影響既有的信心分數把關（min_confidence），
+#      edit_penalty 本來就會讓距離越大的候選分數越低，這裡拿掉的只是
+#      「長詞連候選都生不出來」這道多餘濾網
+#
+#   ⚠️ 這個修法解決不了的問題：如果雜訊把空格本身吃掉、兩個詞黏成一個
+#   字串（例如 eval 裡「voljmteeredxto」），那是斷詞層級的問題，不是
+#   單字拼字問題——Module 2 是逐詞比對，詞的邊界本身錯了的話，這裡的
+#   修法無法處理，需要往 CNN 空格偵測或斷詞修復機制去解決。
+#
+# v8 改動（相對 v7）：
+#   背景：v7 把字典從 10k 擴大到 40k 後，generate_data.py 產生訓練
+#   資料時，Colab 執行到 medium 階段連續中斷了兩次。追查發現
+#   match_noisy() 裡 length_filtered 的建構方式是對整份字典做
+#   O(N) 線性掃描，字典變大 4 倍、加上訓練資料生成要呼叫這個函式
+#   十幾萬次，運算量暴增到 medium/high 階段要跑很久，很可能就是
+#   造成 Colab 連線不穩、逾時中斷的主因。
+#
+#   修法：新增 _LENGTH_BUCKETS 長度分桶索引，載入字典時依詞長分組
+#   建好一次，match_noisy() 改成查表取附近長度的候選詞，
+#   不用每次呼叫都掃過整份字典。
+#
+# v7 改動（相對 v6）：
+#   背景：字典從 top10k 擴大到 top40k 後，原始 80 句測試集裡有 9 句
+#   從「修正正確」退步成「修正錯誤」（例如 studies→saudis、noon→nolan、
+#   new house→penthouse），根本原因是 match_noisy()（雜訊序列比對模式）
+#   完全沒有常用詞加成機制，候選池變大後，新加入的低頻詞光靠字型
+#   相似度就贏過原本正確的常用詞。
+#
+#   1. _try_load_file() 不再用 sorted(set(...)) 打散詞頻順序，
+#      改為保留檔案原本按詞頻排列的順序（wordfreq 生成的字典本身就是
+#      按詞頻由高到低排列）
+#   2. 新增 _WORD_RANK 全域字典 + is_frequent_word()，取代原本
+#      寫死的 COMMON_WORDS 小清單，改用實際詞頻排名判斷
+#   3. match_noisy() 補上跟 match_wildcard() 對等的常用詞加成
+#      （+0.10，排名前 10000 名視為常用），並用頻率當 confidence
+#      平手時的 tie-breaker
 #
 # v6 改動（相對 v5）：
 #   1. match_wildcard confidence 計算加入常用詞加成（+0.10）
@@ -248,6 +298,65 @@ COMMON_WORDS = set([
 # 詞表 set（用於快速查詢，載入後由 load_word_list 填入）
 _WORD_SET: set = set()
 
+# v7 新增：詞頻排名字典（word -> rank，數字越小代表越常用）
+# 用來取代寫死的 COMMON_WORDS 清單，讓 match_noisy() 也能做頻率加成。
+# 排名資訊來自載入檔案的行順序（wordfreq 生成的字典本身就是按詞頻排列），
+# BUILTIN_WORDS 裡沒有自然詞頻順序，一律排在最後（rank 很大，等於不給加成）。
+_WORD_RANK: dict = {}
+
+# v7 新增：頻率加成參數
+#   FREQ_BONUS_RANK_CUTOFF：排名在這個數字以內視為「夠常用」，給加成
+#   FREQ_BONUS_VALUE：加成大小，跟 match_wildcard() 原本的 COMMON_WORDS +0.10 對齊
+FREQ_BONUS_RANK_CUTOFF = 10000
+FREQ_BONUS_VALUE = 0.10
+
+# v8 新增：長度分桶索引（word_list 依長度預先分組），取代 match_noisy()
+# 裡每次呼叫都要對整份字典做 O(N) 線性掃描的寫法。
+# 背景：字典從 10k 擴大到 40k 後，generate_data.py 產生訓練資料時
+# match_noisy() 被呼叫十幾萬次，每次都線性掃描 3.8 萬個詞，
+# 造成 Colab 執行時間暴增、疑似因此觸發連線中斷。
+_LENGTH_BUCKETS: dict = {}
+
+
+def _build_length_buckets(word_list: list):
+    """依詞長分桶，match_noisy() 只需查表取出附近長度的詞，
+    不用每次都掃過整份字典"""
+    global _LENGTH_BUCKETS
+    buckets: dict = {}
+    for w in word_list:
+        buckets.setdefault(len(w), []).append(w)
+    _LENGTH_BUCKETS = buckets
+
+
+def _get_length_filtered(query_len: int, tol: int) -> list:
+    """從長度分桶索引取出候選詞，等價於原本的
+    [w for w in word_list if abs(len(w)-query_len)<=tol]，但不用線性掃描"""
+    result = []
+    for length in range(query_len - tol, query_len + tol + 1):
+        result.extend(_LENGTH_BUCKETS.get(length, []))
+    return result
+
+
+def _build_word_rank(ordered_words: list, extra_words: list = None):
+    """依載入順序建立 rank 字典；extra_words（例如 BUILTIN_WORDS）沒有自然順序，
+    排在 ordered_words 之後，不給頻率加成"""
+    global _WORD_RANK
+    rank = {}
+    for i, w in enumerate(ordered_words):
+        if w not in rank:
+            rank[w] = i
+    if extra_words:
+        offset = len(ordered_words)
+        for i, w in enumerate(extra_words):
+            if w not in rank:
+                rank[w] = offset + i
+    _WORD_RANK = rank
+
+
+def is_frequent_word(word: str) -> bool:
+    """v7 新增：取代寫死的 COMMON_WORDS 判斷，改用實際詞頻排名"""
+    return _WORD_RANK.get(word, float("inf")) < FREQ_BONUS_RANK_CUTOFF
+
 
 # ----------------------------------------------------------
 # 詞表載入
@@ -256,11 +365,16 @@ _WORD_SET: set = set()
 def _try_load_file(filepath: str) -> list | None:
     try:
         with open(filepath, "r", encoding="utf-8") as f:
-            words = sorted(set(
-                line.strip().lower()
-                for line in f
-                if line.strip().isalpha()
-            ))
+            # v7 修正：保留檔案原本的詞頻順序（例如 wordfreq 生成的 top40k_words.txt
+            # 是按詞頻由高到低排列的），不再用 sorted() 打散成字母順序。
+            # 這個順序後續會拿來當作 match_noisy() 頻率加成的依據。
+            seen = set()
+            words = []
+            for line in f:
+                w = line.strip().lower()
+                if w and w.isalpha() and w not in seen:
+                    seen.add(w)
+                    words.append(w)
         return words
     except FileNotFoundError:
         return None
@@ -286,15 +400,26 @@ def load_word_list(filepath: str = None) -> list:
         if words:
             print(f"[詞表] 外部檔案 {filepath}，共 {len(words)} 個單字")
             _WORD_SET = set(words)
+            _build_word_rank(words, BUILTIN_WORDS)
+            _build_length_buckets(words)
+            print(f"[詞表] 已建立長度分桶索引（{len(_LENGTH_BUCKETS)} 個長度區間），"
+                  f"match_noisy() 不用再線性掃描整份字典")
             return words
         print(f"[詞表] 找不到 {filepath}，繼續往下找")
 
     default_path = os.path.join(script_dir, WORDLIST_FILENAME)
     words = _try_load_file(default_path)
     if words:
-        merged = sorted(set(words) | set(BUILTIN_WORDS))
+        # v7 修正：merged 不再用 sorted(set(...))（會打散詞頻順序），
+        # 改成保留 words 的原始順序在前，BUILTIN_WORDS 裡沒出現過的詞附加在後面
+        extra = [w for w in BUILTIN_WORDS if w not in set(words)]
+        merged = words + extra
         print(f"[詞表] 找到 {WORDLIST_FILENAME}，共 {len(merged)} 個單字（含內建詞彙）")
         _WORD_SET = set(merged)
+        _build_word_rank(words, BUILTIN_WORDS)
+        _build_length_buckets(merged)
+        print(f"[詞表] 已建立長度分桶索引（{len(_LENGTH_BUCKETS)} 個長度區間），"
+              f"match_noisy() 不用再線性掃描整份字典")
         return merged
 
     alt_path = os.path.join(script_dir, "words.txt")
@@ -302,18 +427,25 @@ def load_word_list(filepath: str = None) -> list:
     if words:
         print(f"[詞表] 找到 words.txt，共 {len(words)} 個單字")
         _WORD_SET = set(words)
+        _build_word_rank(words, BUILTIN_WORDS)
+        _build_length_buckets(words)
         return words
 
     if _auto_download(default_path):
         words = _try_load_file(default_path)
         if words:
-            merged = sorted(set(words) | set(BUILTIN_WORDS))
+            extra = [w for w in BUILTIN_WORDS if w not in set(words)]
+            merged = words + extra
             print(f"[詞表] 使用下載詞表 + 內建詞表，共 {len(merged)} 個單字")
             _WORD_SET = set(merged)
+            _build_word_rank(words, BUILTIN_WORDS)
+            _build_length_buckets(merged)
             return merged
 
     print(f"[詞表] 使用內建詞表（備用），共 {len(BUILTIN_WORDS)} 個單字")
     _WORD_SET = set(BUILTIN_WORDS)
+    _build_word_rank(BUILTIN_WORDS)
+    _build_length_buckets(BUILTIN_WORDS)
     return BUILTIN_WORDS
 
 
@@ -330,7 +462,7 @@ def _wildcard_match(pattern: str, word: str) -> bool:
     return True
 
 
-def match_wildcard(pattern: str, word_list: list, top_n: int = 5) -> list:
+def match_wildcard(pattern: str, word_list: list, top_n: int = 5, verbose: bool = True) -> list:
     pattern = pattern.lower()
     known_count = sum(1 for c in pattern if c != "_")
     total = len(pattern)
@@ -380,20 +512,21 @@ def match_wildcard(pattern: str, word_list: list, top_n: int = 5) -> list:
     results = _search(word_list, tol=0)
     if not results:
         results = _search(word_list, tol=1)
-        if results:
+        if results and verbose:
             print("  [提示] 已放寬 ±1 字母搜尋")
     if not results:
         results = _search(word_list, tol=2)
-        if results:
+        if results and verbose:
             print("  [提示] 已放寬 ±2 字母搜尋")
     if not results:
         results = _search(word_list, tol=3)
-        if results:
+        if results and verbose:
             print("  [提示] 已放寬 ±3 字母搜尋")
     if not results:
         known_letters = "".join(c for c in pattern if c != "_")
         if known_letters:
-            print(f"  [提示] 長度無法匹配，改用已知字母 '{known_letters}' 做模糊搜尋")
+            if verbose:
+                print(f"  [提示] 長度無法匹配，改用已知字母 '{known_letters}' 做模糊搜尋")
             fallback = match_noisy(known_letters, word_list, top_n=5, score_cutoff=50.0, max_edit_distance=4)
             for r in fallback:
                 r["mode"] = "wildcard_fallback"
@@ -414,6 +547,30 @@ SHORT_WORD_WHITELIST = set([
     "am","ax","ad","ah","ai","am","aw","ay",
     "do","go","he","hi","ho","id","in","is","it","mm","no","oh","ok",
 ])
+
+
+# ============================================================
+#   v9 修補：max_edit_distance 改成隨單字長度動態調整
+#
+#   背景：原本 max_edit_distance 固定是 3，不管單字 4 個字母還是 11 個
+#   字母都一樣。但 CONFUSION 矩陣顯示 t/u/k 是目前真正的弱鍵（辨識錯誤率
+#   26-28%），單字越長、含這些弱鍵字母的機率越高，累積 2-3 個以上錄音
+#   錯誤字元的機率也越高——長詞、生僻詞（testimony、volunteered、
+#   quartet...）恰好最常踩到這條線。實測 eval 結果裡「volunteered」被
+#   雜訊干擾後跟正解編輯距離達 4，超過固定上限，整個候選詞被 continue
+#   跳過，等於連被考慮的機會都沒有，M2 只能原樣留著破損字元交給 M3。
+#
+#   修法：改成「至少 3，但長單字可以更寬」，寬多少用單字長度算，不是
+#   寫死一個數字。放寬上限本身不會讓亂猜的候選通過——confidence 計算
+#   裡的 edit_penalty 本來就會讓距離越大的候選分數越低，真正把關的還是
+#   min_confidence，這個硬上限原本只是「讓長詞連候選都生不出來」的
+#   多餘濾網，拿掉／放寬並不會降低既有的信心分數把關機制。
+# ============================================================
+def _dynamic_max_edit_distance(query_len: int, base: int = 3) -> int:
+    """單字越長，容許的編輯距離上限越寬，取跟原本 base 值的較大者，
+    確保短詞維持原本行為（base=3 時，4~7 個字母的詞上限仍是 3），
+    只有長詞才會被放寬。"""
+    return max(base, round(query_len * 0.4))
 
 
 def match_noisy(
@@ -453,8 +610,16 @@ def match_noisy(
         return results[:top_n]
 
     short_word = query_len <= 4
-    tol = 1 if query_len <= 3 else (1 if short_word else 2)
-    length_filtered = [w for w in word_list if abs(len(w) - query_len) <= tol]
+    # v9：tol（長度分桶容許的長度差）也隨單字長度放寬一點，理由跟
+    # max_edit_distance 一樣——長詞如果被刪除/插入型雜訊影響，長度差
+    # 也可能超過原本固定的 2，導致正確答案根本不在候選池裡，
+    # 連 edit_distance 檢查都輪不到。短詞（<=4）維持原本的 1 不變。
+    tol = 1 if query_len <= 3 else (1 if short_word else max(2, round(query_len * 0.2)))
+    # v8 修正：改用長度分桶索引查表，不再對整份字典（可能上萬詞）做線性掃描
+    if _LENGTH_BUCKETS:
+        length_filtered = _get_length_filtered(query_len, tol)
+    else:
+        length_filtered = [w for w in word_list if abs(len(w) - query_len) <= tol]
 
     raw_results = process.extract(
         query, length_filtered,
@@ -469,7 +634,13 @@ def match_noisy(
         if word in seen:
             continue
         edit_dist = Levenshtein.distance(query, word)
-        if edit_dist > max_edit_distance:
+        # v9：動態上限用 query 跟候選詞兩者取長的那個來算——如果只用
+        # query_len，遇到雜訊剛好刪字的情況，query_len 會比正確答案短，
+        # 算出來的上限反而更嚴，跟原意相反。
+        effective_max_edit_distance = _dynamic_max_edit_distance(
+            max(query_len, len(word)), base=max_edit_distance
+        )
+        if edit_dist > effective_max_edit_distance:
             continue
 
         if query_len <= 4 and word not in word_list_set:
@@ -477,7 +648,15 @@ def match_noisy(
 
         seen.add(word)
         edit_penalty = max(0.0, 1.0 - edit_dist / max(query_len, len(word)))
-        confidence = round((score / 100) * 0.6 + edit_penalty * 0.4, 4)
+        base_confidence = (score / 100) * 0.6 + edit_penalty * 0.4
+
+        # v7 修正：字典擴大後（例如 top10k → top40k），新加入的低頻詞
+        # 純靠字型相似度就可能打敗原本正確的常用詞（例如 studies vs saudis、
+        # noon vs nolan）。這裡比照 match_wildcard() 原本就有的常用詞加成，
+        # 給頻率排名在前 FREQ_BONUS_RANK_CUTOFF 名以內的詞加分，
+        # 讓候選池變大時，常用詞在信心分數相近時仍然優先。
+        freq_bonus = FREQ_BONUS_VALUE if is_frequent_word(word) else 0.0
+        confidence = round(min(base_confidence + freq_bonus, 1.0), 4)
 
         if confidence < min_confidence:
             continue
@@ -487,9 +666,11 @@ def match_noisy(
             "fuzzy_score": round(score, 1),
             "edit_distance": edit_dist,
             "confidence": confidence,
+            "is_frequent": is_frequent_word(word),
         })
 
-    candidates.sort(key=lambda x: x["confidence"], reverse=True)
+    # v7 修正：confidence 平手（或極接近）時，優先選常用詞
+    candidates.sort(key=lambda x: (x["confidence"], x["is_frequent"]), reverse=True)
     return candidates[:top_n]
 
 
@@ -502,10 +683,11 @@ def fuzzy_match(
     word_list: list,
     top_n: int = 5,
     min_confidence: float = MIN_CONFIDENCE,
+    verbose: bool = True,
     **kwargs
 ) -> list:
     if isinstance(query, str) and "_" in query:
-        results = match_wildcard(query, word_list, top_n=top_n)
+        results = match_wildcard(query, word_list, top_n=top_n, verbose=verbose)
     else:
         results = match_noisy(query, word_list, top_n=top_n,
                               min_confidence=min_confidence, **kwargs)
