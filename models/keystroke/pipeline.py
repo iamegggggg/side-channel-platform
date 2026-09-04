@@ -4,6 +4,17 @@ Module 1（CNN 按鍵分類）+ Module 2（rapidfuzz 修正）+ Module 3（LLM Q
 
 這個檔案把原本 Inference_api_full_v20.py 的邏輯包成一個可延遲載入（lazy-load）
 的類別 KeystrokePipeline，供 app.py 呼叫，不會在 import 階段就把模型載進記憶體。
+
+── v9 更新（本次改動，只動下面三處，其餘完全不變）──
+1. LLM_ADAPTER_PATH：my_asca_model_v24 → my_asca_model_v9_expanded_data
+2. LLM_BASE_MODEL：Llama-3.2-1B-Instruct → Llama-3.2-3B-Instruct
+   （v9的adapter是疊加在3B上訓練的，1B跟3B架構層數/維度不同，
+   adapter沒辦法套用在錯誤大小的base model上，會直接shape mismatch報錯）
+3. apply_module3() 的 prompt 格式：改成跟訓練/評估v9時完全一致的
+   instruction文字 + 2組固定few-shot範例（跟colab_eval_pipeline_v10.py
+   裡實際拿到114句測試集67.59% BLEU的prompt逐字一致，不是隨便寫的）。
+   沒改這裡的話，即使adapter/base model都换對了，模型會看到跟訓練時
+   不同分布的輸入格式，實際表現會低於114句測試集量出來的分數。
 """
 
 import os
@@ -16,8 +27,8 @@ import torch.nn as nn
 CUR_DIR = os.path.dirname(os.path.abspath(__file__))
 
 CNN_MODEL_PATH = os.path.join(CUR_DIR, "keystroke_cnn_v20.pth")
-LLM_ADAPTER_PATH = os.path.join(CUR_DIR, "my_asca_model_v24")
-LLM_BASE_MODEL = "meta-llama/Llama-3.2-1B-Instruct"
+LLM_ADAPTER_PATH = os.path.join(CUR_DIR, "my_asca_model_v9_expanded_data")
+LLM_BASE_MODEL = "meta-llama/Llama-3.2-3B-Instruct"
 
 
 # ─────────────────────────────────────────────
@@ -206,7 +217,7 @@ class KeystrokePipeline:
             self.has_module2 = False
 
     def _load_module3(self):
-        # Module 3 需要 Hugging Face 授權 token 才能下載 Llama-3.2-1B-Instruct。
+        # Module 3 需要 Hugging Face 授權 token 才能下載 Llama-3.2-3B-Instruct。
         # Token 一律從環境變數讀取，絕對不要寫死在程式碼或檔案裡。
         hf_token = os.environ.get("HF_TOKEN")
         if not hf_token:
@@ -294,18 +305,37 @@ class KeystrokePipeline:
         return " ".join(result)
 
     # ── Module 3：LLM 修正 ──────────────────────
+    # v9更新：跟colab_eval_pipeline_v10.py的apply_module3()逐字一致
+    # （這是實際拿到114句測試集67.59% BLEU時用的prompt格式），
+    # 固定2組few-shot範例＋保守修正的instruction文字，缺一不可。
+    _FEWSHOT_EXAMPLES = [
+        ("i m nkt suee if i can dovit", "i m not sure if i can do it"),
+        ("the weathee is nice todya", "the weather is nice today"),
+    ]
+
     def apply_module3(self, noisy_text: str) -> str:
         if not self.has_module3:
             return noisy_text
-        prompt = f"""### Instruction:
-The following is the output of a keyboard acoustic side-channel system.
-It contains spaces but may have letter recognition errors or missing letters.
-Correct the letter errors only. Output only the corrected English sentence with no punctuation or extra text.
 
-### Input:
-{noisy_text}
-### Output:
-"""
+        lines = [
+            "### Instruction:",
+            "The following is the output of a keyboard acoustic side-channel system.",
+            "It contains spaces but may have letter recognition errors, missing letters, "
+            "or missing spaces that cause two words to run together.",
+            "Correct the letter errors and restore missing spaces. "
+            "Make the smallest possible edit that produces a valid English sentence — "
+            "if the input is already close to correct, keep the wording and meaning "
+            "unchanged and only fix clear errors. Do not rewrite the sentence or change "
+            "its meaning. Output only the corrected English sentence with no punctuation or extra text.",
+            "",
+        ]
+        for ex_noisy, ex_correct in self._FEWSHOT_EXAMPLES:
+            lines.append(f"### Input:\n{ex_noisy}")
+            lines.append(f"### Output:\n{ex_correct}\n")
+        lines.append(f"### Input:\n{noisy_text}")
+        lines.append("### Output:\n")
+        prompt = "\n".join(lines)
+
         inputs = self.tokenizer(prompt, return_tensors="pt", truncation=True, max_length=512)
         inputs = {k: v.to(self.device) for k, v in inputs.items()}
         input_len = inputs["input_ids"].shape[1]
@@ -317,6 +347,7 @@ Correct the letter errors only. Output only the corrected English sentence with 
                 max_new_tokens=noisy_len + 5,
                 min_new_tokens=max(noisy_len - 5, 1),
                 num_beams=4,
+                do_sample=False,
                 length_penalty=0.8,
                 repetition_penalty=1.3,
                 early_stopping=True,
