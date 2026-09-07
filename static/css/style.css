@@ -887,3 +887,254 @@ body {
 }
 
 #quiz-retry { margin-top: 6px; }
+
+/* ─────────────────────────────────────────────
+   防禦工具分頁 (SCA-Defense)
+───────────────────────────────────────────── */
+.defense-hero h2 { margin-bottom: 6px; }
+a.run-btn.download-btn {
+  text-decoration: none;
+  background: linear-gradient(135deg, var(--mint), var(--mint-deep));
+  box-shadow: 0 6px 16px rgba(63, 174, 144, 0.4);
+}
+a.run-btn.download-btn:hover { box-shadow: 0 8px 20px rgba(63, 174, 144, 0.5); }
+a.run-btn.download-btn.disabled {
+  pointer-events: none; opacity: 0.5;
+  background: linear-gradient(135deg, var(--ink-faint), var(--ink-muted));
+}
+.download-meta { margin-top: 10px; color: var(--ink-muted); }
+.note-line { margin-top: 6px; color: var(--ink-muted); }
+.note-line strong { color: var(--mint-deep); }
+.flow-subtitle {
+  font-family: var(--font-display); font-weight: 600; font-size: 15px;
+  color: var(--periwinkle-deep); margin: 18px 0 10px;
+}
+.flow-subtitle:first-of-type { margin-top: 4px; }
+.flow-steps { list-style: none; margin: 0 0 4px; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.flow-steps li { display: flex; align-items: flex-start; gap: 12px; }
+.step-badge {
+  flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: linear-gradient(135deg, var(--periwinkle), var(--periwinkle-deep));
+  color: #fdfaff; font-family: var(--font-mono); font-size: 13px; font-weight: 600;
+  box-shadow: 0 3px 8px rgba(111, 123, 224, 0.35);
+}
+.step-body { flex: 1; font-size: 14px; line-height: 1.65; color: var(--ink); padding-top: 2px; }
+.step-body b { color: var(--ink); }
+.mono { font-family: var(--font-mono); font-size: 12.5px; background: var(--paper-soft); padding: 1px 6px; border-radius: 6px; }
+.pill {
+  display: inline-block; margin: 6px 6px 0 0; padding: 4px 12px; border-radius: 999px;
+  background: var(--paper-soft); border: 1px solid var(--line);
+  color: var(--periwinkle-deep); font-size: 12.5px; font-weight: 500;
+}
+.warn-inline {
+  display: block; margin-top: 6px; padding: 7px 10px; border-radius: var(--radius-sm);
+  background: rgba(255, 143, 163, 0.14); border: 1px solid rgba(225, 92, 118, 0.35);
+  color: var(--coral-deep); font-size: 12.5px; line-height: 1.55;
+}
+.flow-notes {
+  margin-top: 16px; padding: 12px 14px; border-radius: var(--radius-sm);
+  background: var(--paper-soft); border: 1px solid var(--line-soft);
+}
+.flow-notes .hint { margin: 4px 0; }
+
+/* ─────────────────────────────────────────────
+   分析階段進度條（Analysis stage progress）
+   說明：後端的辨識是「一次 POST、一次回結果」，中途不回報進度，
+   所以這個元件是「階段式」的——依 pipeline 真實階段自動推進，
+   真正結果回來時 completeAll()，出錯時 fail()。
+───────────────────────────────────────────── */
+.stage-progress {
+  margin: 4px 0 6px;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background: var(--paper-soft);
+  border: 1px solid var(--line-soft);
+}
+.stage-progress[hidden] { display: none; }
+
+.sp-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.sp-title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--ink);
+}
+.sp-pct {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.sp-track {
+  height: 8px;
+  background: #fff;
+  border: 1px solid var(--line-soft);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.sp-bar {
+  height: 100%;
+  width: 0%;
+  border-radius: 4px;
+  background: linear-gradient(90deg, var(--periwinkle-deep), var(--periwinkle));
+  transition: width 0.45s ease;
+}
+/* 模組二（資源側通道）用薄荷綠，跟該模組的既有配色一致 */
+.stage-progress.is-website .sp-bar {
+  background: linear-gradient(90deg, var(--mint-deep), var(--mint));
+}
+.stage-progress.is-error .sp-bar {
+  background: linear-gradient(90deg, var(--coral-deep), var(--coral));
+}
+
+.sp-steps {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sp-step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12.5px;
+  color: var(--ink-faint);
+  transition: color 0.2s ease;
+}
+.sp-step .sp-mark {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid var(--line);
+  background: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  line-height: 1;
+  color: transparent;
+  transition: all 0.2s ease;
+}
+/* 已完成 */
+.sp-step.is-done { color: var(--ink-muted); }
+.sp-step.is-done .sp-mark {
+  border-color: var(--periwinkle-deep);
+  background: var(--periwinkle-deep);
+  color: #fff;
+}
+.stage-progress.is-website .sp-step.is-done .sp-mark {
+  border-color: var(--mint-deep);
+  background: var(--mint-deep);
+}
+/* 進行中 */
+.sp-step.is-active { color: var(--ink); font-weight: 600; }
+.sp-step.is-active .sp-mark {
+  border-color: var(--periwinkle-deep);
+  border-right-color: transparent;
+  border-top-color: transparent;
+  background: #fff;
+  color: transparent;
+  animation: sp-spin 0.7s linear infinite;
+}
+.stage-progress.is-website .sp-step.is-active .sp-mark {
+  border-color: var(--mint-deep);
+  border-right-color: transparent;
+  border-top-color: transparent;
+}
+@keyframes sp-spin { to { transform: rotate(360deg); } }
+/* 錯誤 */
+.stage-progress.is-error .sp-step.is-active { color: var(--coral-deep); }
+.stage-progress.is-error .sp-step.is-active .sp-mark {
+  border-color: var(--coral-deep);
+  background: var(--coral-deep);
+  color: #fff;
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sp-step.is-active .sp-mark { animation: none; }
+  .sp-bar { transition: none; }
+}
+
+/* ─────────────────────────────────────────────
+   防禦方式選擇器（Defense method picker）
+   資料驅動：見 script.js 的 DEFENSE_METHODS。
+   未來新增防禦方式只要在該陣列加一筆即可。
+───────────────────────────────────────────── */
+.defense-picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 14px;
+  margin-top: 4px;
+}
+.defense-tile {
+  position: relative;
+  text-align: left;
+  padding: 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line);
+  background: var(--paper);
+  cursor: pointer;
+  font-family: var(--font-body);
+  color: var(--ink);
+  transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.defense-tile:hover { transform: translateY(-2px); box-shadow: var(--shadow-soft); }
+.defense-tile.is-selected {
+  border-color: var(--mint-deep);
+  box-shadow: 0 0 0 2px rgba(63, 174, 144, 0.25);
+}
+.defense-tile.is-coming {
+  opacity: 0.78;
+  background: repeating-linear-gradient(
+    -45deg, var(--paper), var(--paper) 10px, var(--paper-soft) 10px, var(--paper-soft) 20px);
+}
+.defense-tile.is-coming:hover { transform: none; box-shadow: none; }
+.dt-icon { font-size: 26px; line-height: 1; }
+.dt-name {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 15px;
+}
+.dt-tagline { font-size: 12px; line-height: 1.5; color: var(--ink-muted); }
+.dt-badge {
+  align-self: flex-start;
+  margin-top: 2px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.02em;
+}
+.dt-badge.available {
+  background: rgba(63, 174, 144, 0.16);
+  color: var(--mint-deep);
+  border: 1px solid rgba(63, 174, 144, 0.3);
+}
+.dt-badge.coming {
+  background: var(--paper-soft);
+  color: var(--ink-muted);
+  border: 1px solid var(--line);
+}
+
+.defense-detail[hidden] { display: none; }
+.defense-detail { margin-top: 18px; display: flex; flex-direction: column; gap: 18px; }
+
+.defense-coming-note {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--ink-muted);
+}
+.defense-coming-note .big { font-size: 34px; display: block; margin-bottom: 10px; }

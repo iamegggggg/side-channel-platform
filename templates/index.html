@@ -32,6 +32,10 @@
         <span class="choice-icon">💬</span>
         <span class="choice-label">問皮可問題</span>
       </button>
+      <button class="choice-btn" data-tab="defense" role="tab" aria-selected="false">
+        <span class="choice-icon">🧰</span>
+        <span class="choice-label">防禦工具</span>
+      </button>
     </nav>
     <button class="info-btn" id="info-btn" type="button" aria-describedby="info-tip">
       ⓘ 使用須知
@@ -165,6 +169,7 @@
 
         <div class="card result-card">
           <h2>模組一結果 · 鍵盤聲學辨識</h2>
+          <div class="stage-progress" id="ks-progress" hidden></div>
           <div id="ks-empty" class="empty-state">尚未有輸出，上傳或錄製音訊後皮可的分析會顯示在這裡。</div>
           <div id="ks-result" class="result-body" hidden>
 
@@ -201,6 +206,7 @@
 
         <div class="card result-card">
           <h2>模組二結果 · 資源側通道辨識</h2>
+          <div class="stage-progress is-website" id="wb-progress" hidden></div>
           <div id="wb-empty" class="empty-state">尚未有輸出，上傳或錄製 CSV 後皮可的判斷會顯示在這裡。</div>
           <div id="wb-result" class="result-body" hidden>
             <div class="verdict">
@@ -268,6 +274,76 @@
 
           <div class="module-status" id="chat-status"></div>
         </div>
+      </section>
+
+      <!-- 防禦工具：多防禦方式選擇器 + 各自的下載/操作流程 -->
+      <section class="panel" id="panel-defense">
+
+        <!-- 防禦方式選擇器（卡片由 script.js 依 DEFENSE_METHODS 產生） -->
+        <div class="card">
+          <h2>選擇防禦方式</h2>
+          <p class="hint">體驗過攻擊之後，換你反過來保護自己。皮可提供多種防禦方式，點選下方的卡片看它的下載與操作說明。
+            目前 <strong>SCA-Defense</strong> 已上線，其他防禦方式陸續開發中。</p>
+          <div class="defense-picker" id="defense-picker"><!-- JS 產生 --></div>
+        </div>
+
+        <!-- 防禦方式一：SCA-Defense 詳細內容 -->
+        <div class="defense-detail" data-defense="sca-defense">
+        <div class="card defense-hero">
+          <h2>皮可防禦工具 · SCA-Defense</h2>
+          <p class="hint">體驗過攻擊之後，換你反過來保護自己。這支 Windows 小工具同時抵禦你剛剛玩到的兩種攻擊：
+            <strong>鍵盤聲學辨識</strong>（帶通遮蔽 ＋ 雙峰誘餌鍵擊）與
+            <strong>資源側通道辨識</strong>（打散 CPU／GPU／記憶體／網路使用特徵，並偵測偷讀硬體感測的工具）。</p>
+
+          <a class="run-btn download-btn" id="defense-download" href="/download/defense" download>
+            <span class="run-label">⬇ 下載 SCA-Defense（Windows · ZIP）</span>
+            <span class="run-arrow">→</span>
+          </a>
+          <p class="hint small download-meta" id="defense-meta">適用 Windows 10 / 11 · 64 位元 · 下載後請先解壓縮</p>
+          <p class="hint small note-line">這是壓縮檔，<strong>下載後要先解壓縮</strong>再執行資料夾裡的程式（整個資料夾要保持完整，不能只把單一 exe 拉出來跑）。首次開啟若出現藍色「Windows 已保護您的電腦」，點 <strong>「其他資訊 → 仍要執行」</strong>即可——這是未簽章自製程式的正常提示，不是病毒。</p>
+        </div>
+
+        <div class="card">
+          <h2>操作流程</h2>
+
+          <h3 class="flow-subtitle">A. 下載與開啟</h3>
+          <ol class="flow-steps">
+            <li><span class="step-badge">1</span><div class="step-body"><b>下載上面的 ZIP</b>。若瀏覽器提示「不常下載」，點 <b>查看更多內容 → 保留</b>。</div></li>
+            <li><span class="step-badge">2</span><div class="step-body">對下載好的 ZIP <b>按右鍵 → 解壓縮全部</b>，會得到一個 <span class="mono">SCA-Defense</span> 資料夾。</div></li>
+            <li><span class="step-badge">3</span><div class="step-body">進入那個資料夾，<b>雙擊裡面的 <span class="mono">SCA-Defense.exe</span></b>。<span class="warn-inline">⚠ 整個資料夾要保持完整，別只把 exe 單獨拉出來執行，否則會出現「找不到 python312.dll」的錯誤。</span></div></li>
+            <li><span class="step-badge">4</span><div class="step-body">若跳出藍色視窗「Windows 已保護您的電腦」，點 <b>其他資訊 → 仍要執行</b>。</div></li>
+            <li><span class="step-badge">5</span><div class="step-body">若問「是否允許變更您的裝置」，點 <b>是</b>（程式需要此權限才能偵測偷讀硬體的工具）。</div></li>
+            <li><span class="step-badge">6</span><div class="step-body">程式啟動後<b>不會開大視窗</b>，而是縮到螢幕<b>右下角時鐘旁</b>的綠色盾牌圖示（找不到就點時鐘左邊的「˄」箭頭展開）；<b>點一下盾牌</b>打開「側通道攻擊防護」控制面板。</div></li>
+          </ol>
+
+          <h3 class="flow-subtitle">B. 開始防禦</h3>
+          <ol class="flow-steps">
+            <li><span class="step-badge">7</span><div class="step-body">在控制面板把兩個 <b>「啟用」</b> 都打勾：<br>
+              <span class="pill">模組一　鍵盤聲學防禦</span>
+              <span class="pill">模組二　硬體指紋防禦</span></div></li>
+            <li><span class="step-badge">8</span><div class="step-body">想擋硬體指紋，模組二裡也把 <b>記憶體遮蔽</b>、<b>網路遮蔽</b> 打開（網路遮蔽需在「下載來源網址」填一個大檔網址才會運作，會耗頻寬）。</div></li>
+            <li><span class="step-badge">9</span><div class="step-body">下方「事件記錄」出現啟用訊息，就代表<b>正在保護中</b>。熱鍵 <b>Ctrl + Alt + P</b> 可快速開關鍵盤聲學防禦。</div></li>
+          </ol>
+
+          <div class="flow-notes">
+            <p class="hint small">· <b>解壓後 exe 不見了？</b>是防毒（Windows Defender）誤刪。到「Windows 安全性 → 病毒與威脅防護 → 保護歷程記錄」按<b>還原</b>，或把資料夾加入<b>排除項目</b>後再解壓。</p>
+            <p class="hint small">· 勾了沒有聲音是正常的，遮蔽音量刻意設得很低，不吵你。</p>
+            <p class="hint small">· 按右上角 <b>×</b> 只是縮到右下角，程式仍在背景保護；要完全關閉請對綠盾牌<b>按右鍵 → 結束</b>。</p>
+            <p class="hint small">· 想要完整的硬體驅動偵測，請以<b>系統管理員身分</b>開啟。</p>
+          </div>
+        </div>
+        </div><!-- /.defense-detail sca-defense -->
+
+        <!-- 「即將推出」共用佔位（所有 status=coming 的防禦方式都顯示這個） -->
+        <div class="defense-detail" data-defense="__coming__" hidden>
+          <div class="card">
+            <div class="defense-coming-note">
+              <span class="big">🚧</span>
+              <p id="defense-coming-text">這個防禦方式還在開發中，敬請期待！</p>
+            </div>
+          </div>
+        </div>
+
       </section>
 
     </div>
