@@ -28,3 +28,6 @@ defense_website_results.csv
 # ===== 作業系統 =====
 .DS_Store
 Thumbs.db
+
+# 更新檔案時的本機備份,不上傳
+*.orig_bak

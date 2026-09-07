@@ -12,7 +12,9 @@ import json
 import os
 import tempfile
 
-from flask import Flask, Response, jsonify, render_template, request
+from flask import (
+    Flask, Response, abort, jsonify, render_template, request, send_from_directory,
+)
 
 try:
     from dotenv import load_dotenv
@@ -112,9 +114,20 @@ def keystroke_health():
 # ── 模組一：一鍵錄製（在伺服器所在的機器上用麥克風錄音，跟 recorder_keyboard.py 同一套方式）──
 @app.route("/api/keystroke/record/start", methods=["POST"])
 def keystroke_record_start():
-    from models.keystroke.mic_recorder import KeystrokeRecordingJob
-
-    job = KeystrokeRecordingJob.start()
+    try:
+        from models.keystroke.mic_recorder import KeystrokeRecordingJob
+        job = KeystrokeRecordingJob.start()
+    except ImportError as e:
+        return jsonify({
+            "success": False,
+            "error": (
+                f"錄音功能需要的套件沒有裝好（{e}）。這通常是安裝時中途失敗了，"
+                "請重新執行 setup_windows.bat（Mac 是 setup_mac.sh），"
+                "或在啟用 venv 後手動安裝：pip install sounddevice pynput numpy"
+            ),
+        }), 500
+    except Exception as e:  # noqa: BLE001
+        return jsonify({"success": False, "error": f"啟動麥克風錄製失敗：{e}"}), 500
     if job.status == "error":
         return jsonify({"success": False, "error": f"無法開啟麥克風：{job.error}"}), 500
     return jsonify({"success": True, "job_id": job.id})
@@ -246,16 +259,29 @@ def website_health():
 # ── 模組二：即時錄製系統資源（在伺服器所在的機器上取樣）──
 @app.route("/api/website/record/start", methods=["POST"])
 def website_record_start():
-    from models.website.recorder import MIN_SAMPLES, RecordingJob
-
     data = request.get_json(force=True, silent=True) or {}
     try:
         minutes = float(data.get("minutes", 1))
     except (TypeError, ValueError):
         return jsonify({"success": False, "error": "minutes 參數格式錯誤"}), 400
 
-    duration_sec = max(MIN_SAMPLES, int(round(minutes * 60)))
-    job = RecordingJob.start(duration_sec=duration_sec, interval_sec=1.0)
+    try:
+        from models.website.recorder import MIN_SAMPLES, RecordingJob
+
+        duration_sec = max(MIN_SAMPLES, int(round(minutes * 60)))
+        job = RecordingJob.start(duration_sec=duration_sec, interval_sec=1.0)
+    except ImportError as e:
+        return jsonify({
+            "success": False,
+            "error": (
+                f"資源錄製需要的套件沒有裝好（{e}）。這通常是安裝時中途失敗了，"
+                "請重新執行 setup_windows.bat（Mac 是 setup_mac.sh），"
+                "或在啟用 venv 後手動安裝：pip install psutil pandas requests"
+            ),
+        }), 500
+    except Exception as e:  # noqa: BLE001
+        return jsonify({"success": False, "error": f"啟動資源錄製失敗：{e}"}), 500
+
     return jsonify({
         "success": True,
         "job_id": job.id,
@@ -432,6 +458,47 @@ def chat_ask():
         }), 500
     except Exception as e:  # noqa: BLE001
         return jsonify({"success": False, "error": f"呼叫 AI 服務時發生錯誤：{e}"}), 500
+
+
+# ─────────────────────────────────────────────
+# 防禦工具下載（SCA-Defense）
+# 檔案放在 platform/downloads/ 底下。放整包 zip 或安裝包皆可。
+# ─────────────────────────────────────────────
+DOWNLOADS_DIR = os.path.join(BASE_DIR, "downloads")
+DEFENSE_CANDIDATES = [
+    "SCA-Defense-Setup.exe",
+    "SCA-Defense-Setup-0.2.0.exe",
+    "SCA-Defense-Setup-0.1.0.exe",
+    "SCA-Defense.zip",
+]
+
+
+def _defense_file():
+    for name in DEFENSE_CANDIDATES:
+        if os.path.isfile(os.path.join(DOWNLOADS_DIR, name)):
+            return name
+    return None
+
+
+@app.route("/api/defense/info", methods=["GET"])
+def defense_info():
+    name = _defense_file()
+    if not name:
+        return jsonify({"available": False})
+    size = os.path.getsize(os.path.join(DOWNLOADS_DIR, name))
+    return jsonify({
+        "available": True,
+        "filename": name,
+        "size_mb": round(size / 1024 / 1024, 1),
+    })
+
+
+@app.route("/download/defense", methods=["GET"])
+def download_defense():
+    name = _defense_file()
+    if not name:
+        abort(404, description="尚未放置防禦工具下載檔（platform/downloads/）")
+    return send_from_directory(DOWNLOADS_DIR, name, as_attachment=True)
 
 
 if __name__ == "__main__":

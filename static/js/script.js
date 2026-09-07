@@ -38,7 +38,118 @@ const IDLE_LINES = {
   detect: "把音訊或 CSV 交給我，我會自動判斷要跑哪個模組 ✦",
   quiz: "來測試看看你對側通道攻擊的敏感度吧 ✦",
   chat: "有任何資安問題都可以問我，我會盡量幫忙 ✦",
+  defense: "體驗過攻擊了嗎？換我教你怎麼防禦，把工具帶回家吧 🛟",
 };
+
+// 防禦分頁：載入下載檔資訊（檔名/大小）
+let defenseInfoLoaded = false;
+async function loadDefenseInfo() {
+  if (defenseInfoLoaded) return;
+  defenseInfoLoaded = true;
+  const meta = document.getElementById("defense-meta");
+  const btn = document.getElementById("defense-download");
+  try {
+    const res = await fetch("/api/defense/info");
+    const data = await res.json();
+    if (data && data.available) {
+      const isZip = /\.zip$/i.test(data.filename);
+      const tail = isZip ? " · 下載後請先解壓縮" : "";
+      meta.textContent = `適用 Windows 10 / 11 · 64 位元 · ${data.filename}（約 ${data.size_mb} MB）${tail}`;
+    } else {
+      meta.textContent = "下載檔尚未上架，請稍後再試。";
+      if (btn) { btn.classList.add("disabled"); btn.removeAttribute("href"); }
+    }
+  } catch (e) {
+    /* 靜默失敗，保留預設文字 */
+  }
+}
+
+// ══════════════════════════════════════════
+// 防禦方式選擇器（資料驅動）
+// ──────────────────────────────────────────
+// 未來要新增一種防禦方式，只要在 DEFENSE_METHODS 陣列加一筆：
+//   status: "available" → 需要在 index.html 放一個對應的
+//            <div class="defense-detail" data-defense="<id>"> …內容自由… </div>
+//   status: "coming"    → 不用寫 detail，會共用 __coming__ 佔位；
+//            可用 comingText 自訂那段「敬請期待」的說明文字。
+// icon 是 emoji、name 是標題、tagline 是卡片上的一句話說明。
+// ══════════════════════════════════════════
+const DEFENSE_METHODS = [
+  {
+    id: "sca-defense",
+    icon: "🛡️",
+    name: "SCA-Defense",
+    tagline: "同時抵禦鍵盤聲學辨識與資源側通道辨識的 Windows 工具。",
+    status: "available",
+  },
+  {
+    id: "audio-masker",
+    icon: "🎧",
+    name: "鍵盤聲學遮蔽器",
+    tagline: "獨立的打字聲遮蔽方案，未來規劃跨平台版本。",
+    status: "coming",
+    comingText: "獨立的「鍵盤聲學遮蔽器」還在開發中，之後會提供不需整包安裝的輕量版本，敬請期待！",
+  },
+  {
+    id: "resource-shaper",
+    icon: "📊",
+    name: "資源特徵整形",
+    tagline: "打散 CPU／GPU／記憶體／網路的使用特徵。",
+    status: "coming",
+    comingText: "「資源特徵整形」防禦還在開發中，會針對資源側通道做更細緻的干擾，敬請期待！",
+  },
+  {
+    id: "more",
+    icon: "➕",
+    name: "更多防禦方式",
+    tagline: "皮可正在研究更多側通道防禦手段。",
+    status: "coming",
+    comingText: "皮可正在研究更多側通道防禦手段，有想法也歡迎回饋給開發團隊！",
+  },
+];
+
+const defensePicker = document.getElementById("defense-picker");
+const defenseComingText = document.getElementById("defense-coming-text");
+let defensePickerRendered = false;
+
+function selectDefense(method) {
+  if (defensePicker) {
+    defensePicker.querySelectorAll(".defense-tile").forEach((t) =>
+      t.classList.toggle("is-selected", t.dataset.id === method.id));
+  }
+  const targetKey = method.status === "available" ? method.id : "__coming__";
+  document.querySelectorAll(".defense-detail").forEach((d) => {
+    d.hidden = d.dataset.defense !== targetKey;
+  });
+  if (method.status !== "available" && defenseComingText && method.comingText) {
+    defenseComingText.textContent = method.comingText;
+  }
+  // 選到 SCA-Defense 才需要抓下載檔資訊
+  if (method.id === "sca-defense") loadDefenseInfo();
+}
+
+function renderDefensePicker() {
+  if (defensePickerRendered || !defensePicker) return;
+  defensePickerRendered = true;
+  defensePicker.innerHTML = "";
+  DEFENSE_METHODS.forEach((m) => {
+    const tile = document.createElement("button");
+    tile.type = "button";
+    tile.className = "defense-tile" + (m.status === "coming" ? " is-coming" : "");
+    tile.dataset.id = m.id;
+    const badgeText = m.status === "available" ? "可下載" : "即將推出";
+    // icon/name/tagline 都用 textContent 塞，避免注入
+    const iconEl = document.createElement("span"); iconEl.className = "dt-icon"; iconEl.textContent = m.icon;
+    const nameEl = document.createElement("span"); nameEl.className = "dt-name"; nameEl.textContent = m.name;
+    const tagEl = document.createElement("span"); tagEl.className = "dt-tagline"; tagEl.textContent = m.tagline;
+    const badgeEl = document.createElement("span"); badgeEl.className = "dt-badge " + m.status; badgeEl.textContent = badgeText;
+    tile.append(iconEl, nameEl, tagEl, badgeEl);
+    tile.addEventListener("click", () => selectDefense(m));
+    defensePicker.appendChild(tile);
+  });
+  const firstAvailable = DEFENSE_METHODS.find((m) => m.status === "available") || DEFENSE_METHODS[0];
+  selectDefense(firstAvailable);
+}
 
 // ── Tab / choice-menu switching ──
 const tabBtns = document.querySelectorAll(".choice-btn");
@@ -46,6 +157,7 @@ const panels = {
   detect: document.getElementById("panel-detect"),
   quiz: document.getElementById("panel-quiz"),
   chat: document.getElementById("panel-chat"),
+  defense: document.getElementById("panel-defense"),
 };
 tabBtns.forEach((btn) => {
   btn.addEventListener("click", () => {
@@ -57,6 +169,7 @@ tabBtns.forEach((btn) => {
     panels[tab].classList.add("active");
     setMascot("idle", IDLE_LINES[tab]);
     if (tab === "quiz") loadQuizQuestions();
+    if (tab === "defense") renderDefensePicker();
   });
 });
 
@@ -222,6 +335,129 @@ detectRunBtn.addEventListener("click", async () => {
 });
 
 // ══════════════════════════════════════════
+// 階段式進度條（Analysis stage progress）
+// ──────────────────────────────────────────
+// 後端的辨識是「一次 POST、一次回結果」，中途不會回報進度，
+// 所以這裡是依 pipeline 的真實階段自動往前推進：
+//   - start()        開始跑，自動走到「最後一個處理階段」後停住轉圈等結果
+//   - completeAll()  真正結果回來了 → 全部打勾、100%、稍後自動收合
+//   - fail(msg)      出錯 → 停在目前階段並轉成紅色錯誤樣式
+// 若之後想要「真・即時進度」，要改成 SSE/串流或加 job 狀態端點，再把
+// 每個階段的完成時機接到伺服器回報上即可（這個元件的 API 不用改）。
+// ══════════════════════════════════════════
+class StageProgress {
+  constructor(container, { title = "分析中…", stages = [] } = {}) {
+    this.container = container;
+    this.title = title;
+    this.stages = stages;
+    this.timer = null;
+    this.active = -1;
+    this.finished = false;
+    this.hideHandle = null;
+  }
+
+  _build() {
+    if (this.hideHandle) { clearTimeout(this.hideHandle); this.hideHandle = null; }
+    this.container.classList.remove("is-error");
+    this.container.innerHTML =
+      '<div class="sp-head">' +
+        '<span class="sp-title"></span>' +
+        '<span class="sp-pct">0%</span>' +
+      '</div>' +
+      '<div class="sp-track"><span class="sp-bar"></span></div>' +
+      '<ul class="sp-steps">' +
+        this.stages.map((s) =>
+          '<li class="sp-step"><span class="sp-mark">✓</span><span class="sp-label"></span></li>'
+        ).join("") +
+      '</ul>';
+    this.barEl = this.container.querySelector(".sp-bar");
+    this.pctEl = this.container.querySelector(".sp-pct");
+    this.titleEl = this.container.querySelector(".sp-title");
+    this.titleEl.textContent = this.title;
+    this.stepEls = Array.from(this.container.querySelectorAll(".sp-step"));
+    // 用 textContent 填標籤，避免任何注入疑慮
+    this.stepEls.forEach((el, i) => { el.querySelector(".sp-label").textContent = this.stages[i]; });
+  }
+
+  _setWidth(pct) {
+    this.barEl.style.width = pct + "%";
+    this.pctEl.textContent = Math.round(pct) + "%";
+  }
+
+  _renderActive(i) {
+    this.stepEls.forEach((el, idx) => {
+      el.classList.toggle("is-done", idx < i);
+      el.classList.toggle("is-active", idx === i);
+    });
+  }
+
+  start() {
+    this.finished = false;
+    this.active = -1;
+    if (this.timer) { clearTimeout(this.timer); this.timer = null; }
+    this._build();
+    this.container.hidden = false;
+
+    // 停在「最後一個處理階段」（倒數第二個），最後一個「完成」留給 completeAll()
+    const holdIndex = Math.max(this.stages.length - 2, 0);
+    const denom = Math.max(this.stages.length - 1, 1);
+    const advance = () => {
+      if (this.finished) return;
+      this.active = Math.min(this.active + 1, holdIndex);
+      this._renderActive(this.active);
+      this._setWidth(Math.min(((this.active + 0.85) / denom) * 100, 92));
+      if (this.active < holdIndex) {
+        this.timer = setTimeout(advance, 620 + Math.random() * 720);
+      }
+    };
+    advance();
+  }
+
+  completeAll() {
+    this.finished = true;
+    if (this.timer) { clearTimeout(this.timer); this.timer = null; }
+    if (!this.stepEls) return;
+    this.stepEls.forEach((el) => { el.classList.remove("is-active"); el.classList.add("is-done"); });
+    this._setWidth(100);
+    this.titleEl.textContent = "完成 ✓";
+    // 稍等一下讓使用者看到全部打勾，再收合，把焦點讓給下方結果
+    this.hideHandle = setTimeout(() => {
+      if (this.finished && !this.container.classList.contains("is-error")) {
+        this.container.hidden = true;
+      }
+    }, 1100);
+  }
+
+  fail(msg) {
+    this.finished = true;
+    if (this.timer) { clearTimeout(this.timer); this.timer = null; }
+    if (this.hideHandle) { clearTimeout(this.hideHandle); this.hideHandle = null; }
+    if (!this.container.hidden && this.stepEls) {
+      this.container.classList.add("is-error");
+      const cur = Math.max(this.active, 0);
+      this.stepEls.forEach((el, idx) => {
+        el.classList.toggle("is-active", idx === cur);
+        el.classList.toggle("is-done", idx < cur);
+      });
+      this.titleEl.textContent = msg || "分析失敗";
+      this.pctEl.textContent = "";
+    }
+  }
+}
+
+const KS_STAGES = ["上傳音訊", "解碼與切割按鍵片段", "CNN 聲學辨識（模組一）", "模糊比對修正（模組二）", "LLM 語意還原（模組三）", "完成"];
+const WB_STAGES = ["上傳 CSV", "解析特徵（FFT／統計）", "建立時間窗", "模型比對辨識", "完成"];
+
+const ksProgress = new StageProgress(document.getElementById("ks-progress"), {
+  title: "鍵盤聲學辨識中…",
+  stages: KS_STAGES,
+});
+const wbProgress = new StageProgress(document.getElementById("wb-progress"), {
+  title: "資源側通道辨識中…",
+  stages: WB_STAGES,
+});
+
+// ══════════════════════════════════════════
 // 模組一：鍵盤聲學辨識（提交與渲染）
 // ══════════════════════════════════════════
 const ksEmpty = document.getElementById("ks-empty");
@@ -279,6 +515,7 @@ let mod2Busy = false;
 async function submitKeystrokeFile(file, eventsText) {
   mod1Busy = true;
   detectRunBtn.disabled = true;
+  ksProgress.start();
   setMascot("analyzing", "分析中…CNN 正在辨識每個按鍵的聲音特徵。");
 
   const fd = new FormData();
@@ -289,17 +526,20 @@ async function submitKeystrokeFile(file, eventsText) {
     const res = await fetch("/api/keystroke/predict", { method: "POST", body: fd });
     const data = await res.json();
     if (!data.success) {
+      ksProgress.fail("辨識失敗，請看下方訊息");
       detectStatus.textContent = "模組一錯誤：" + data.error;
       detectStatus.classList.add("err");
       setMascot("error", `咦，鍵盤聲學辨識出了點問題：${data.error}`);
       return;
     }
+    ksProgress.completeAll();
     renderKeystrokeResult(data);
     const finalText = data.corrected || data.raw_prediction || "(空)";
     if (!mod2Busy) {
       setMascot("success", `辨識完成！我覺得你打的是：「${finalText}」`);
     }
   } catch (err) {
+    ksProgress.fail("請求失敗");
     detectStatus.textContent = "模組一請求失敗：" + err.message;
     detectStatus.classList.add("err");
     setMascot("error", `請求好像失敗了：${err.message}`);
@@ -351,6 +591,7 @@ function renderWebsiteResult(data, jobId) {
 async function submitWebsiteFile(file) {
   mod2Busy = true;
   detectRunBtn.disabled = true;
+  wbProgress.start();
   setMascot("analyzing", "分析中…我在比對 CPU / 記憶體 / GPU / 網速的模式。");
 
   const fd = new FormData();
@@ -360,16 +601,19 @@ async function submitWebsiteFile(file) {
     const res = await fetch("/api/website/predict", { method: "POST", body: fd });
     const data = await res.json();
     if (!data.success) {
+      wbProgress.fail("辨識失敗，請看下方訊息");
       detectStatus.textContent = "模組二錯誤：" + data.error;
       detectStatus.classList.add("err");
       setMascot("error", `咦，資源側通道辨識出了點問題：${data.error}`);
       return;
     }
+    wbProgress.completeAll();
     renderWebsiteResult(data);
     if (!mod1Busy) {
       setMascot("success", `分析完成！根據資源使用模式，我猜你在用：「${data.site.label}」（信心 ${(data.site.confidence * 100).toFixed(1)}%）`);
     }
   } catch (err) {
+    wbProgress.fail("請求失敗");
     detectStatus.textContent = "模組二請求失敗：" + err.message;
     detectStatus.classList.add("err");
     setMascot("error", `請求好像失敗了：${err.message}`);
@@ -419,15 +663,18 @@ async function stopMicRecording() {
 async function finishMicRecording() {
   if (!ksJobId) return;
   const jobId = ksJobId;
+  ksProgress.start();
   try {
     const res = await fetch(`/api/keystroke/record/predict/${jobId}`, { method: "POST" });
     const data = await res.json();
     if (!data.success) {
+      ksProgress.fail("辨識失敗，請看下方訊息");
       detectStatus.textContent = "模組一錯誤：" + data.error;
       detectStatus.classList.add("err");
       setMascot("error", `咦，鍵盤聲學辨識出了點問題：${data.error}`);
       return;
     }
+    ksProgress.completeAll();
     renderKeystrokeResult(data, jobId);
     const finalText = data.corrected || data.raw_prediction || "(空)";
     if (data.warning) {
@@ -438,6 +685,7 @@ async function finishMicRecording() {
       setMascot("success", `辨識完成！我覺得你打的是：「${finalText}」`);
     }
   } catch (err) {
+    ksProgress.fail("請求失敗");
     detectStatus.textContent = "模組一請求失敗：" + err.message;
     detectStatus.classList.add("err");
     setMascot("error", `請求好像失敗了：${err.message}`);
@@ -501,16 +749,20 @@ function pollResourceUntilDone() {
 async function finishResourceRecording() {
   if (!wbJobId) return;
   const jobId = wbJobId;
+  wbProgress.start();
   try {
     const res = await fetch(`/api/website/record/predict/${jobId}`, { method: "POST" });
     const data = await res.json();
     if (!data.success) {
+      wbProgress.fail("辨識失敗，請看下方訊息");
       detectStatus.textContent = "模組二錯誤：" + data.error;
       detectStatus.classList.add("err");
       return;
     }
+    wbProgress.completeAll();
     renderWebsiteResult(data, jobId);
   } catch (err) {
+    wbProgress.fail("請求失敗");
     detectStatus.textContent = "模組二請求失敗：" + err.message;
     detectStatus.classList.add("err");
   } finally {

@@ -1,37 +1,73 @@
 @echo off
-REM 第一次拿到這個資料夾時，雙擊這個檔案跑一次就好。
-REM 會自動建立虛擬環境、安裝套件、準備 .env 檔案。
+setlocal
+REM Run this once (double-click, or run from a terminal in this folder).
+REM It FORCES Python 3.12 (or 3.11) to build the venv, so it will not
+REM accidentally use 3.14 (tensorflow / torch do not support it yet).
 
 echo ============================================
-echo   側通道辨識平台 - 安裝中，請稍候...
+echo   Side-Channel Platform - Installing, please wait...
 echo ============================================
 
-where python >nul 2>nul
-if errorlevel 1 (
-    echo [錯誤] 找不到 python，請先安裝 Python 3.10 以上版本：
-    echo https://www.python.org/downloads/
+REM -- Pick Python: prefer 3.12, then 3.11 --
+set "PYCMD="
+py -3.12 --version >nul 2>nul
+if not errorlevel 1 set "PYCMD=py -3.12"
+if not defined PYCMD (
+    py -3.11 --version >nul 2>nul
+    if not errorlevel 1 set "PYCMD=py -3.11"
+)
+
+if not defined PYCMD (
+    echo [ERROR] Python 3.12 or 3.11 not found.
+    echo This project needs 3.10-3.13 ^(recommended 3.12^). Your 3.14 is too new.
+    echo Install Python 3.12 from python.org, then run this file again.
     pause
     exit /b 1
 )
 
+echo Using this Python to build the environment:
+%PYCMD% --version
+
+REM -- If a venv exists but is the wrong version (e.g. built with 3.14), delete it --
+if exist venv (
+    venv\Scripts\python.exe --version 2>nul | findstr /C:"3.12" /C:"3.11" >nul
+    if errorlevel 1 (
+        echo Old venv has the wrong Python version. Deleting and rebuilding...
+        rmdir /s /q venv
+    )
+)
+
 if not exist venv (
-    echo 建立虛擬環境 venv ...
-    python -m venv venv
+    echo Creating virtual environment venv ...
+    %PYCMD% -m venv venv
+    if errorlevel 1 (
+        echo [ERROR] Failed to create venv. Send the messages above for help.
+        pause
+        exit /b 1
+    )
 )
 
 call venv\Scripts\activate.bat
 
-echo 安裝套件（第一次會花幾分鐘，請耐心等待）...
-pip install --upgrade pip
+echo venv Python version (should be 3.12 or 3.11):
+python --version
+
+echo Installing packages ^(first time is slow: torch / tensorflow are large^)...
+python -m pip install --upgrade pip
 pip install -r requirements.txt
+if errorlevel 1 (
+    echo.
+    echo [WARNING] Some packages failed to install. Scroll up to see which one,
+    echo           and send those red lines for help.
+    echo.
+)
 
 if not exist .env (
-    copy .env.example .env
-    echo 已建立 .env，如果需要 Module 3（LLM 語意校正），
-    echo 請自己申請一組 Hugging Face token，填進 .env 的 HF_TOKEN。
+    copy .env.example .env >nul
+    echo Created .env. For Module 3 (LLM), put your Hugging Face token in HF_TOKEN.
 )
 
 echo ============================================
-echo   安裝完成！之後要啟動系統，請雙擊 start_windows.bat
+echo   Done! To start the system, double-click start_windows.bat
 echo ============================================
 pause
