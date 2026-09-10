@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>鍵盤聲學防禦 Demo｜多重鍵盤音混淆</title>
+<style>
+  :root { --accent:#1f3864; --accent2:#2f6fe0; --ok:#2fa98c; --bg:#f4f6fb; --ink:#1a1a1a; --muted:#5b6470; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif; background:var(--bg); color:var(--ink); line-height:1.6; }
+  .wrap { max-width:760px; margin:0 auto; padding:32px 20px 60px; }
+  h1 { color:var(--accent); font-size:24px; margin:0 0 4px; }
+  .sub { color:var(--muted); font-size:14px; margin-bottom:24px; }
+  .card { background:#fff; border:1px solid #e2e7f0; border-radius:12px; padding:22px; margin-bottom:20px; box-shadow:0 1px 3px rgba(0,0,0,.04); }
+  .toggle-row { display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+  button#toggle { border:0; border-radius:10px; padding:14px 22px; font-size:16px; font-weight:700; cursor:pointer; color:#fff; background:var(--accent2); transition:.15s; }
+  button#toggle.on { background:var(--ok); }
+  button#toggle:disabled { background:#aab; cursor:wait; }
+  .status { font-size:15px; font-weight:700; }
+  .status.on { color:var(--ok); } .status.off { color:var(--muted); }
+  label.small { font-size:13px; color:var(--muted); display:block; margin:14px 0 4px; }
+  textarea { width:100%; min-height:120px; border:1px solid #cfd6e4; border-radius:10px; padding:12px 14px; font-size:16px; font-family:inherit; resize:vertical; }
+  .params { display:flex; gap:22px; flex-wrap:wrap; margin-top:14px; }
+  .param { flex:1; min-width:180px; }
+  .param input[type=range] { width:100%; }
+  .val { font-weight:700; color:var(--accent); }
+  .hint { font-size:13px; color:var(--muted); background:#eef2fb; border-radius:8px; padding:10px 12px; margin-top:12px; }
+  .steps { font-size:14px; color:var(--muted); }
+  .steps b { color:var(--ink); }
+  .warn { color:#b0453a; font-size:13px; margin-top:8px; }
+  code { background:#eef1f6; padding:1px 5px; border-radius:4px; font-size:13px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🛡️ 鍵盤聲學防禦 Demo</h1>
+  <div class="sub">多重鍵盤音混淆（Multi-Keyboard Sound Masking）· 情境 A：喇叭播放版</div>
+
+  <div class="card">
+    <div class="toggle-row">
+      <button id="toggle" disabled>載入音源中…</button>
+      <span id="status" class="status off">防禦：關閉</span>
+    </div>
+
+    <label class="small">在下面打字測試（開啟防禦後，打字時喇叭會隨機播放假按鍵聲）：</label>
+    <textarea id="typing" placeholder="開啟防禦後在這裡打字，注意聽喇叭穿插的假按鍵聲…"></textarea>
+
+    <div class="params">
+      <div class="param">
+        <label class="small">觸發密度 <span class="val" id="densVal">35%</span></label>
+        <input type="range" id="dens" min="0" max="80" value="35">
+      </div>
+      <div class="param">
+        <label class="small">音量 <span class="val" id="volVal">55%</span></label>
+        <input type="range" id="vol" min="10" max="100" value="55">
+      </div>
+    </div>
+
+    <div class="hint">
+      原理：真實打字聲之外，隨機穿插「真實假按鍵聲」（弱勢鍵 p/b/m/h… 優先、隨機延遲 0–250ms、隨機音量），
+      讓攻擊者的 CNN 把假聲誤判成真按鍵，在還原序列中製造混淆。
+    </div>
+    <div class="warn" id="warn" hidden></div>
+  </div>
+
+  <div class="card steps">
+    <b>怎麼展示效果</b><br>
+    ① 用手機或另一支麥克風靠近喇叭錄音<br>
+    ② 開啟防禦，在上面打一句話（例如 <code>the weather is nice today</code>）<br>
+    ③ 把錄到的音訊丟進你的攻擊系統還原 → 會多出一堆錯字，還原不出原文<br>
+    <span class="warn">註：情境 A 的實際效果受喇叭音量、攻擊者收音距離、房間迴響影響；離線實驗（defense_keystroke_masking.py）已量化證明概念有效。</span>
+  </div>
+</div>
+
+<script>
+class AcousticDefense {
+  constructor() {
+    this.enabled = false;
+    this.ctx = null;
+    this.buffers = [];
+    this.triggerProb = 0.35;
+    this.volume = 0.55;
+    this.maxDelayMs = 250;
+    this.doubleProb = 0.2;
+  }
+  async init() {
+    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const warn = document.getElementById('warn');
+    try {
+      const res = await fetch('/api/keystroke/decoy-list');
+      const data = await res.json();
+      if (!data.sounds || data.sounds.length === 0) {
+        warn.hidden = false;
+        warn.textContent = data.error || '沒有可用的假聲，請先執行 build_decoy_pool.py 產生 decoy_sounds/';
+        return false;
+      }
+      this.buffers = (await Promise.all(data.sounds.map(async (url) => {
+        try {
+          const r = await fetch(url);
+          const ab = await r.arrayBuffer();
+          return await this.ctx.decodeAudioData(ab);
+        } catch (e) { return null; }
+      }))).filter(Boolean);
+      return this.buffers.length > 0;
+    } catch (e) {
+      warn.hidden = false; warn.textContent = '載入音源失敗：' + e;
+      return false;
+    }
+  }
+  playRandom() {
+    if (this.buffers.length === 0) return;
+    const buf = this.buffers[Math.floor(Math.random() * this.buffers.length)];
+    const src = this.ctx.createBufferSource(); src.buffer = buf;
+    const g = this.ctx.createGain();
+    g.gain.value = this.volume * (0.7 + Math.random() * 0.6); // 音量隨機化
+    src.connect(g).connect(this.ctx.destination);
+    setTimeout(() => { try { src.start(); } catch(e){} }, Math.random() * this.maxDelayMs);
+  }
+  onKey() {
+    if (!this.enabled) return;
+    if (Math.random() < this.triggerProb) {
+      this.playRandom();
+      if (Math.random() < this.doubleProb) setTimeout(() => this.playRandom(), 80 + Math.random() * 100);
+    }
+  }
+}
+
+const def = new AcousticDefense();
+const btn = document.getElementById('toggle');
+const status = document.getElementById('status');
+
+(async () => {
+  const ok = await def.init();
+  if (ok) { btn.disabled = false; btn.textContent = '🛡️ 開啟聲學防禦'; }
+  else { btn.textContent = '音源不可用'; }
+})();
+
+btn.addEventListener('click', () => {
+  def.enabled = !def.enabled;
+  if (def.enabled && def.ctx.state === 'suspended') def.ctx.resume();
+  btn.classList.toggle('on', def.enabled);
+  btn.textContent = def.enabled ? '🛡️ 關閉聲學防禦' : '🛡️ 開啟聲學防禦';
+  status.textContent = '防禦：' + (def.enabled ? '開啟' : '關閉');
+  status.className = 'status ' + (def.enabled ? 'on' : 'off');
+});
+
+document.getElementById('typing').addEventListener('keydown', () => def.onKey());
+
+const dens = document.getElementById('dens'), densVal = document.getElementById('densVal');
+dens.addEventListener('input', () => { def.triggerProb = dens.value / 100; densVal.textContent = dens.value + '%'; });
+const vol = document.getElementById('vol'), volVal = document.getElementById('volVal');
+vol.addEventListener('input', () => { def.volume = vol.value / 100; volVal.textContent = vol.value + '%'; });
+</script>
+</body>
+</html>

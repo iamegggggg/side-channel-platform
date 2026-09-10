@@ -501,6 +501,41 @@ def download_defense():
     return send_from_directory(DOWNLOADS_DIR, name, as_attachment=True)
 
 
+# ─────────────────────────────────────────────
+# 模組一防禦:多重鍵盤音混淆（情境 A 喇叭播放版 demo）
+# 一鍵開啟後,打字時隨機播放假按鍵聲,汙染攻擊者錄到的音訊。
+# ─────────────────────────────────────────────
+import random as _random
+
+DECOY_SOUND_DIR = os.path.join(BASE_DIR, "decoy_sounds")
+_WEAK_KEYS = {"p", "b", "m", "h", "d", "n", "q", "i", "t", "f"}
+
+
+@app.route("/defense-demo")
+def defense_demo():
+    return render_template("defense_demo.html")
+
+
+@app.route("/api/keystroke/decoy-list")
+def decoy_list():
+    """回傳一組假按鍵聲 URL（弱勢鍵加權的隨機子集），前端載入後隨機播放。"""
+    if not os.path.isdir(DECOY_SOUND_DIR):
+        return jsonify({"sounds": [], "error": "找不到 decoy_sounds 資料夾，請先執行 build_decoy_pool.py"})
+    files = [f for f in os.listdir(DECOY_SOUND_DIR) if f.endswith(".wav")]
+    weak = [f for f in files if len(f.split("_")) >= 2 and f.split("_")[-2] in _WEAK_KEYS]
+    other = [f for f in files if f not in weak]
+    _random.shuffle(weak)
+    _random.shuffle(other)
+    picked = weak[:40] + other[:20]  # 弱勢鍵優先，取約 60 個當前端音源
+    _random.shuffle(picked)
+    return jsonify({"sounds": ["/decoy_sounds/" + f for f in picked]})
+
+
+@app.route("/decoy_sounds/<path:filename>")
+def serve_decoy_sound(filename):
+    return send_from_directory(DECOY_SOUND_DIR, filename)
+
+
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 5000))
     app.run(host="0.0.0.0", port=port, debug=False)
