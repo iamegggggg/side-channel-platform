@@ -1,0 +1,1117 @@
+"""
+旁通道辨識平台（Side-Channel Recognition Platform）
+整合兩個獨立模型：
+  1. Keystroke ASCA：從打字聲音音訊還原文字內容
+  2. Website/App Fingerprinting：從系統資源監控時間序列辨識目前使用的網站/應用
+
+僅供資安研究、教學展示、或已取得同意的環境使用。
+"""
+
+import io
+import json
+import os
+import tempfile
+
+from flask import Flask, Response, jsonify, render_template, request
+
+try:
+    from dotenv import load_dotenv
+    load_dotenv()
+except ImportError:
+    pass
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+app = Flask(__name__)
+app.config["MAX_CONTENT_LENGTH"] = 64 * 1024 * 1024  # 64MB 上傳上限
+
+
+# ─────────────────────────────────────────────
+# 靜態資源不快取：避免瀏覽器重播舊的影片／CSS／JS 畫面
+# ─────────────────────────────────────────────
+@app.after_request
+def _no_cache_static(resp):
+    try:
+        from flask import request
+        if request.path.startswith("/static/"):
+            resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+            resp.headers["Pragma"] = "no-cache"
+            resp.headers["Expires"] = "0"
+    except Exception:
+        pass
+    return resp
+
+
+# ─────────────────────────────────────────────
+# 頁面
+# ─────────────────────────────────────────────
+@app.route("/")
+def landing():
+    return render_template("landing.html")
+
+
+@app.route("/app")
+def index():
+    return render_template("index.html")
+
+
+# ─────────────────────────────────────────────
+# 模組一：鍵盤聲學辨識 API
+# ─────────────────────────────────────────────
+@app.route("/api/keystroke/predict", methods=["POST"])
+def keystroke_predict():
+    if "file" not in request.files:
+        return jsonify({"success": False, "error": "缺少音訊檔案（file 欄位）"}), 400
+
+    audio_file = request.files["file"]
+    if audio_file.filename == "":
+        return jsonify({"success": False, "error": "沒有選擇檔案"}), 400
+
+    suffix = os.path.splitext(audio_file.filename)[1] or ".wav"
+    tmp_path = None
+    try:
+        with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as tmp:
+            tmp_path = tmp.name
+            audio_file.save(tmp_path)
+
+        import librosa
+
+        from models.keystroke.pipeline import KeystrokePipeline
+
+        pipeline = KeystrokePipeline.get()
+        sr = 44100
+        try:
+            y, _ = librosa.load(tmp_path, sr=sr)
+        except Exception as decode_err:  # noqa: BLE001
+            # 常見原因：上傳的是 .webm/.ogg/.mp3 等壓縮格式，但這台機器沒裝 ffmpeg，
+            # librosa 讀不了就會丟出例外，而某些例外（例如 NoBackendError）訊息是空字串，
+            # 不加這層說明使用者會看到「辨識出了點問題：」後面什麼都沒有。
+            detail = str(decode_err) or type(decode_err).__name__
+            return jsonify({
+                "success": False,
+                "error": (
+                    f"無法解碼這個音訊檔（{detail}）。如果是 .webm/.ogg/.mp3 等壓縮格式，"
+                    "請確認執行這個 Flask 伺服器的電腦有安裝 ffmpeg 並且在 PATH 裡；"
+                    "或改用 .wav 檔上傳。"
+                ),
+            }), 400
+
+        events = None
+        events_json = request.form.get("events")
+        if events_json:
+            raw_events = json.loads(events_json)
+            events = [
+                (float(item[0]), str(item[1]) if len(item) >= 2 else None)
+                for item in raw_events
+                if isinstance(item, (list, tuple))
+            ]
+
+        result = pipeline.predict(y, sr, events=events)
+        return jsonify(result)
+
+    except Exception as e:  # noqa: BLE001
+        return jsonify({"success": False, "error": str(e)}), 500
+    finally:
+        if tmp_path and os.path.exists(tmp_path):
+            os.unlink(tmp_path)
+
+
+@app.route("/api/keystroke/health", methods=["GET"])
+def keystroke_health():
+    from models.keystroke.pipeline import KeystrokePipeline
+
+    p = KeystrokePipeline.get()
+    return jsonify({
+        "loaded": p.ready,
+        "error": p.error,
+        "module2_enabled": p.has_module2,
+        "module3_enabled": p.has_module3,
+        "hf_token_set": bool(os.environ.get("HF_TOKEN")),
+    })
+
+
+# ── 模組一：一鍵錄製（在伺服器所在的機器上用麥克風錄音，跟 recorder_keyboard.py 同一套方式）──
+@app.route("/api/keystroke/record/start", methods=["POST"])
+def keystroke_record_start():
+    try:
+        from models.keystroke.mic_recorder import KeystrokeRecordingJob
+        job = KeystrokeRecordingJob.start()
+    except ImportError as e:
+        return jsonify({
+            "success": False,
+            "error": (
+                f"錄音功能需要的套件沒有裝好（{e}）。這通常是安裝時中途失敗了，"
+                "請重新執行 setup_windows.bat（Mac 是 setup_mac.sh），"
+                "或在啟用 venv 後手動安裝：pip install sounddevice pynput numpy"
+            ),
+        }), 500
+    except Exception as e:  # noqa: BLE001
+        return jsonify({"success": False, "error": f"啟動麥克風錄製失敗：{e}"}), 500
+    if job.status == "error":
+        return jsonify({"success": False, "error": f"無法開啟麥克風：{job.error}"}), 500
+    return jsonify({"success": True, "job_id": job.id})
+
+
+@app.route("/api/keystroke/record/status/<job_id>", methods=["GET"])
+def keystroke_record_status(job_id):
+    from models.keystroke.mic_recorder import KeystrokeRecordingJob
+
+    job = KeystrokeRecordingJob.get(job_id)
+    if not job:
+        return jsonify({"success": False, "error": "找不到這個錄製工作"}), 404
+    return jsonify({
+        "success": True,
+        "job_id": job.id,
+        "status": job.status,
+        "elapsed_sec": job.elapsed(),
+        "error": job.error,
+    })
+
+
+@app.route("/api/keystroke/record/stop/<job_id>", methods=["POST"])
+def keystroke_record_stop(job_id):
+    from models.keystroke.mic_recorder import KeystrokeRecordingJob
+
+    job = KeystrokeRecordingJob.get(job_id)
+    if not job:
+        return jsonify({"success": False, "error": "找不到這個錄製工作"}), 404
+    job.stop()
+    return jsonify({"success": True})
+
+
+@app.route("/api/keystroke/record/predict/<job_id>", methods=["POST"])
+def keystroke_record_predict(job_id):
+    from models.keystroke.mic_recorder import KeystrokeRecordingJob
+    from models.keystroke.pipeline import KeystrokePipeline
+
+    job = KeystrokeRecordingJob.get(job_id)
+    if not job:
+        return jsonify({"success": False, "error": "找不到這個錄製工作"}), 404
+    if job.status != "stopped":
+        return jsonify({"success": False, "error": f"錄製尚未停止（目前狀態：{job.status}）"}), 400
+
+    tmp_path = None
+    try:
+        wav_bytes = job.to_wav_bytes()
+        with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
+            tmp_path = tmp.name
+            tmp.write(wav_bytes)
+
+        import librosa
+
+        pipeline = KeystrokePipeline.get()
+        y, _ = librosa.load(tmp_path, sr=44100)
+        raw_events = job.get_events()
+        events = raw_events or None
+        result = pipeline.predict(y, 44100, events=events)
+        result["job_id"] = job_id
+        if not raw_events:
+            # pynput 全域按鍵監聽這次沒有攔截到任何按鍵（常見於 Windows 權限不足，
+            # 例如沒有以系統管理員身分執行、或防毒軟體擋掉了全域鍵盤鉤子）。
+            # 沒有按鍵事件時 pipeline 會退回「純音訊能量偵測」自動切割，這只是瞎猜
+            # 哪裡有敲鍵盤聲，不是真的知道按了什麼鍵，辨識結果會明顯比較不準、
+            # 也不會有正確率可看——這跟辨識模型準不準是兩回事，先確認這個警告有沒有出現。
+            result["warning"] = (
+                "這次錄製沒有攔截到任何按鍵事件（pynput 全域監聽可能被系統擋掉了），"
+                "辨識結果只是用純音訊自動偵測分段猜的，不是根據你實際按的鍵，準確度會明顯偏低。"
+                "在 Windows 上常見原因是權限不足，可以試試看以系統管理員身分執行 app.py，"
+                "或檢查防毒軟體有沒有擋掉全域鍵盤監聽。"
+            )
+        return jsonify(result)
+    except Exception as e:  # noqa: BLE001
+        return jsonify({"success": False, "error": str(e)}), 500
+    finally:
+        if tmp_path and os.path.exists(tmp_path):
+            os.unlink(tmp_path)
+
+
+@app.route("/api/keystroke/record/download/<job_id>", methods=["GET"])
+def keystroke_record_download(job_id):
+    from models.keystroke.mic_recorder import KeystrokeRecordingJob
+
+    job = KeystrokeRecordingJob.get(job_id)
+    if not job:
+        return jsonify({"success": False, "error": "找不到這個錄製工作"}), 404
+
+    wav_bytes = job.to_wav_bytes()
+    return Response(
+        wav_bytes,
+        mimetype="audio/wav",
+        headers={"Content-Disposition": f'attachment; filename="keystroke_record_{job_id}.wav"'},
+    )
+
+
+# ─────────────────────────────────────────────
+# 模組二：網站/應用資源旁通道辨識 API
+# ─────────────────────────────────────────────
+@app.route("/api/website/predict", methods=["POST"])
+def website_predict():
+    if "file" not in request.files:
+        return jsonify({"success": False, "error": "缺少 CSV 檔案（file 欄位）"}), 400
+
+    csv_file = request.files["file"]
+    if csv_file.filename == "":
+        return jsonify({"success": False, "error": "沒有選擇檔案"}), 400
+
+    try:
+        import pandas as pd
+
+        from models.website.pipeline import WebsitePipeline
+
+        df = pd.read_csv(io.BytesIO(csv_file.read()))
+        pipeline = WebsitePipeline.get()
+        result = pipeline.predict_from_dataframe(df, name=csv_file.filename)
+        return jsonify(result)
+
+    except Exception as e:  # noqa: BLE001
+        return jsonify({"success": False, "error": str(e)}), 500
+
+
+@app.route("/api/website/health", methods=["GET"])
+def website_health():
+    from models.website.pipeline import WebsitePipeline
+
+    p = WebsitePipeline.get()
+    return jsonify({"loaded": p.ready, "error": p.error})
+
+
+# ── 模組二：即時錄製系統資源（在伺服器所在的機器上取樣）──
+@app.route("/api/website/record/start", methods=["POST"])
+def website_record_start():
+    data = request.get_json(force=True, silent=True) or {}
+    try:
+        minutes = float(data.get("minutes", 1))
+    except (TypeError, ValueError):
+        return jsonify({"success": False, "error": "minutes 參數格式錯誤"}), 400
+
+    try:
+        from models.website.recorder import MIN_SAMPLES, RecordingJob
+
+        duration_sec = max(MIN_SAMPLES, int(round(minutes * 60)))
+        job = RecordingJob.start(duration_sec=duration_sec, interval_sec=1.0)
+    except ImportError as e:
+        return jsonify({
+            "success": False,
+            "error": (
+                f"資源錄製需要的套件沒有裝好（{e}）。這通常是安裝時中途失敗了，"
+                "請重新執行 setup_windows.bat（Mac 是 setup_mac.sh），"
+                "或在啟用 venv 後手動安裝：pip install psutil pandas requests"
+            ),
+        }), 500
+    except Exception as e:  # noqa: BLE001
+        return jsonify({"success": False, "error": f"啟動資源錄製失敗：{e}"}), 500
+
+    return jsonify({
+        "success": True,
+        "job_id": job.id,
+        "duration_sec": duration_sec,
+        "has_gpu": job.has_gpu,
+        "uses_agent": job.uses_agent,
+    })
+
+
+@app.route("/api/website/record/status/<job_id>", methods=["GET"])
+def website_record_status(job_id):
+    from models.website.recorder import RecordingJob
+
+    job = RecordingJob.get(job_id)
+    if not job:
+        return jsonify({"success": False, "error": "找不到這個錄製工作"}), 404
+    return jsonify({"success": True, **job.progress()})
+
+
+@app.route("/api/website/record/stop/<job_id>", methods=["POST"])
+def website_record_stop(job_id):
+    from models.website.recorder import RecordingJob
+
+    job = RecordingJob.get(job_id)
+    if not job:
+        return jsonify({"success": False, "error": "找不到這個錄製工作"}), 404
+    job.stop()
+    return jsonify({"success": True})
+
+
+@app.route("/api/website/record/predict/<job_id>", methods=["POST"])
+def website_record_predict(job_id):
+    from models.website.recorder import MIN_SAMPLES, RecordingJob
+
+    from models.website.pipeline import WebsitePipeline
+
+    job = RecordingJob.get(job_id)
+    if not job:
+        return jsonify({"success": False, "error": "找不到這個錄製工作"}), 404
+    if job.status not in ("done", "stopped"):
+        return jsonify({"success": False, "error": f"錄製尚未完成（目前狀態：{job.status}）"}), 400
+
+    df = job.to_dataframe()
+    if len(df) < MIN_SAMPLES:
+        return jsonify({"success": False, "error": f"錄到的資料只有 {len(df)} 秒，至少需要 {MIN_SAMPLES} 秒"}), 400
+
+    try:
+        pipeline = WebsitePipeline.get()
+        result = pipeline.predict_from_dataframe(df, name=f"recording-{job_id}")
+        result["job_id"] = job_id
+        return jsonify(result)
+    except Exception as e:  # noqa: BLE001
+        return jsonify({"success": False, "error": str(e)}), 500
+
+
+@app.route("/api/website/record/download/<job_id>", methods=["GET"])
+def website_record_download(job_id):
+    """把「皮可偵測」一鍵錄製到的資源監控資料存成 CSV 讓使用者下載
+    （辨識完的錄製資料本來只留在伺服器記憶體裡，這個端點另外把它輸出成檔案）。"""
+    from models.website.recorder import RecordingJob
+
+    job = RecordingJob.get(job_id)
+    if not job:
+        return jsonify({"success": False, "error": "找不到這個錄製工作"}), 404
+
+    df = job.to_dataframe()
+    csv_text = df.to_csv(index=False)
+    return Response(
+        csv_text,
+        mimetype="text/csv",
+        headers={"Content-Disposition": f'attachment; filename="website_record_{job_id}.csv"'},
+    )
+
+
+# ─────────────────────────────────────────────
+# 辨識報告：把偵測結果輸出成單頁 PDF（結果卡樣式）
+#   綜合判斷 / 模組一鍵盤聲學 / 模組二資源旁通道 / 特徵佐證
+# ─────────────────────────────────────────────
+_REPORT_FONT_REGISTERED = False
+
+
+def _ensure_report_font():
+    """註冊 reportlab 內建的 CJK 字型（STSong-Light），讓 PDF 能正確顯示中文。"""
+    global _REPORT_FONT_REGISTERED
+    if _REPORT_FONT_REGISTERED:
+        return "STSong-Light"
+    from reportlab.pdfbase import pdfmetrics
+    from reportlab.pdfbase.cidfonts import UnicodeCIDFont
+    pdfmetrics.registerFont(UnicodeCIDFont("STSong-Light"))
+    _REPORT_FONT_REGISTERED = True
+    return "STSong-Light"
+
+
+def _fmt_pct(x):
+    try:
+        return f"{float(x) * 100:.1f}%"
+    except (TypeError, ValueError):
+        return "—"
+
+
+def _overlap_rate(after_m2, corrected):
+    """模糊修正後 vs 語意修正後 的重疊率（詞層級相似度）+ 說明文字。"""
+    import difflib
+    a = (after_m2 or "").split()
+    b = (corrected or "").split()
+    if not a or not b:
+        return None, ""
+    rate = difflib.SequenceMatcher(None, a, b).ratio()
+    if rate >= 0.7:
+        note = "語意修正結果與模糊修正結果重疊率高，修正幅度小，可信度較高"
+    elif rate >= 0.4:
+        note = "語意修正結果與模糊修正結果重疊率中等，模組三有一定程度的修正"
+    else:
+        note = "語意修正結果與模糊修正結果重疊率低，模組三大幅改寫，判讀請留意"
+    return rate, note
+
+
+def _levenshtein(a, b):
+    """編輯距離；a、b 可為字串（字元層級）或 list（詞層級）。"""
+    la, lb = len(a), len(b)
+    if la == 0:
+        return lb
+    if lb == 0:
+        return la
+    prev = list(range(lb + 1))
+    for i in range(1, la + 1):
+        cur = [i] + [0] * lb
+        for j in range(1, lb + 1):
+            cost = 0 if a[i - 1] == b[j - 1] else 1
+            cur[j] = min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost)
+        prev = cur
+    return prev[lb]
+
+
+def _char_acc(pred, ref):
+    """字元準確率 = 1 - CER（對照 ground truth）。"""
+    ref = ref or ""
+    if not ref:
+        return None
+    d = _levenshtein(pred or "", ref)
+    return max(0.0, 1 - d / len(ref))
+
+
+def _word_acc(pred, ref):
+    """單字準確率 = 1 - WER（詞層級，對照 ground truth）。"""
+    r = (ref or "").split()
+    if not r:
+        return None
+    d = _levenshtein((pred or "").split(), r)
+    return max(0.0, 1 - d / len(r))
+
+
+def _sentence_bleu(pred, ref):
+    """句子重疊率：sentence-level BLEU（1~4-gram，+1 平滑，含 brevity penalty）。"""
+    import math
+    from collections import Counter
+    p = (pred or "").split()
+    r = (ref or "").split()
+    if not p or not r:
+        return None
+    log_sum = 0.0
+    for n in range(1, 5):
+        pn = Counter(tuple(p[i:i + n]) for i in range(len(p) - n + 1))
+        rn = Counter(tuple(r[i:i + n]) for i in range(len(r) - n + 1))
+        overlap = sum(min(c, rn[g]) for g, c in pn.items())
+        total = sum(pn.values())
+        prec = (overlap + 1) / (total + 1)  # +1 平滑，短句不會直接歸零
+        log_sum += 0.25 * math.log(prec)
+    bp = 1.0 if len(p) > len(r) else math.exp(1 - len(r) / max(1, len(p)))
+    return bp * math.exp(log_sum)
+
+
+def _build_report_pdf(data):
+    """依結果卡樣式產生單頁 PDF（綜合判斷 / 模組一 / 模組二 / 特徵佐證）。"""
+    import io as _io
+
+    from reportlab.lib import colors
+    from reportlab.lib.pagesizes import A4
+    from reportlab.lib.styles import ParagraphStyle
+    from reportlab.lib.units import mm
+    from reportlab.pdfbase.pdfmetrics import stringWidth
+    from reportlab.platypus import (
+        Flowable, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle,
+    )
+
+    font = _ensure_report_font()
+
+    C_INK = colors.HexColor("#26204a")
+    C_MUTED = colors.HexColor("#6d6591")
+    C_FAINT = colors.HexColor("#a79fc9")
+    C_LINE = colors.HexColor("#ece3fb")
+    C_MINT_BG = colors.HexColor("#dff3ea")
+    C_MINT_TX = colors.HexColor("#2f8f74")
+    C_BAR = colors.HexColor("#6f7be0")
+    C_TRACK = colors.HexColor("#ece3fb")
+    CW = 170 * mm
+
+    class Pill(Flowable):
+        def __init__(self, text, fg=C_MINT_TX, bg=C_MINT_BG, size=8.5, padx=8, pady=3.5, check=False):
+            Flowable.__init__(self)
+            self.text, self.fg, self.bg = text, fg, bg
+            self.size, self.padx, self.pady, self.check = size, padx, pady, check
+            self.chk_w = (size + 3) if check else 0
+            self.width = stringWidth(text, font, size) + 2 * padx + self.chk_w
+            self.height = size + 2 * pady
+
+        def wrap(self, *a):
+            return (self.width, self.height)
+
+        def draw(self):
+            c = self.canv
+            c.setFillColor(self.bg)
+            c.roundRect(0, 0, self.width, self.height, self.height / 2, fill=1, stroke=0)
+            x = self.padx
+            if self.check:
+                s = self.size
+                cy = self.height / 2
+                c.setStrokeColor(self.fg)
+                c.setLineWidth(1.3)
+                c.setLineCap(1)
+                c.line(x, cy - 0.5, x + s * 0.28, cy - s * 0.32)
+                c.line(x + s * 0.28, cy - s * 0.32, x + s * 0.62, cy + s * 0.34)
+                x += self.chk_w
+            c.setFillColor(self.fg)
+            c.setFont(font, self.size)
+            c.drawString(x, self.pady + 0.5, self.text)
+
+    class ScoreBar(Flowable):
+        def __init__(self, name, frac, pct_text, strong=False):
+            Flowable.__init__(self)
+            self.name, self.frac, self.pct_text = name, max(0.0, min(1.0, frac)), pct_text
+            self.strong, self.width, self.height = strong, CW, 26
+
+        def wrap(self, availw, availh):
+            if availw:
+                self.width = availw
+            return (self.width, self.height)
+
+        def draw(self):
+            c = self.canv
+            fs = 11.5 if self.strong else 10.5
+            c.setFont(font, fs)
+            c.setFillColor(C_INK if self.strong else C_MUTED)
+            c.drawString(0, 14, self.name)
+            c.setFillColor(C_INK)
+            c.drawRightString(self.width, 14, self.pct_text)
+            c.setFillColor(C_TRACK)
+            c.roundRect(0, 2, self.width, 6, 3, fill=1, stroke=0)
+            c.setFillColor(C_BAR)
+            c.roundRect(0, 2, max(2, self.width * self.frac), 6, 3, fill=1, stroke=0)
+
+    class HRule(Flowable):
+        def __init__(self):
+            Flowable.__init__(self)
+            self.width, self.height = CW, 0.7
+
+        def wrap(self, availw, availh):
+            if availw:
+                self.width = availw
+            return (self.width, self.height)
+
+        def draw(self):
+            c = self.canv
+            c.setStrokeColor(C_LINE)
+            c.setLineWidth(0.7)
+            c.line(0, 0, self.width, 0)
+
+    label = ParagraphStyle("lbl", fontName=font, fontSize=9, leading=12, textColor=C_FAINT)
+    head = ParagraphStyle("hd", fontName=font, fontSize=16, leading=22, textColor=C_INK)
+    sect = ParagraphStyle("st", fontName=font, fontSize=12.5, leading=17, textColor=C_INK)
+    rlbl = ParagraphStyle("rl", fontName=font, fontSize=10, leading=15, textColor=C_MUTED)
+    rval = ParagraphStyle("rv", fontName=font, fontSize=10.5, leading=15, textColor=C_INK)
+    note = ParagraphStyle("nt", fontName=font, fontSize=9.5, leading=14, textColor=C_MUTED, wordWrap="CJK")
+    rlabR = ParagraphStyle("rlb", fontName=font, fontSize=9, leading=12, textColor=C_FAINT, alignment=2)
+    rvalR = ParagraphStyle("rvl", fontName=font, fontSize=13, leading=17, textColor=C_INK, alignment=2)
+    rmetaR = ParagraphStyle("rm", fontName=font, fontSize=9.5, leading=13, textColor=C_MUTED, alignment=2)
+
+    ks = data.get("keystroke") or {}
+    wb = data.get("website") or {}
+    site = wb.get("site") or {}
+    generated_at = data.get("generated_at") or ""
+
+    story = []
+
+    # 頁首：綜合判斷 + 分析時間
+    lab = site.get("label")
+    if lab and ks.get("corrected"):
+        summary = f"偵測到 {lab} 使用中，鍵盤輸入已完整還原"
+    elif lab:
+        summary = f"偵測到 {lab} 使用中"
+    elif ks.get("corrected"):
+        summary = f"鍵盤輸入還原為「{ks.get('corrected')}」"
+    else:
+        summary = "本次偵測結果"
+    htab = Table([[[Paragraph("綜合判斷", label), Paragraph(summary, head)],
+                   [Paragraph("分析時間", rlabR), Paragraph(generated_at, rvalR)]]],
+                 colWidths=[120 * mm, 50 * mm])
+    htab.setStyle(TableStyle([
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+        ("TOPPADDING", (0, 0), (-1, -1), 0),
+    ]))
+    story.append(htab)
+    story.append(Spacer(1, 14))
+    story.append(HRule())
+    story.append(Spacer(1, 12))
+
+    # 模組一
+    has_ks = bool(ks.get("raw_prediction") or ks.get("corrected") or ks.get("after_module2"))
+    if has_ks:
+        pills = []
+        if ks.get("module2_enabled"):
+            pills.append(Pill("模糊修正 啟用", check=True))
+        if ks.get("module3_enabled"):
+            pills.append(Pill("語意修正 啟用", check=True))
+        title1 = Paragraph("模組一　鍵盤聲學辨識", sect)
+        if pills:
+            widths = [CW - sum(p.width + 6 for p in pills)] + [p.width + 6 for p in pills]
+            m1 = Table([[title1] + pills], colWidths=widths)
+            m1.setStyle(TableStyle([
+                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                ("LEFTPADDING", (0, 0), (0, 0), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+                ("LEFTPADDING", (1, 0), (-1, 0), 6),
+                ("TOPPADDING", (0, 0), (-1, -1), 0), ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
+            ]))
+            story.append(m1)
+        else:
+            story.append(title1)
+        story.append(Spacer(1, 8))
+
+        def _kv(lbl_, val_):
+            t = Table([[Paragraph(lbl_, rlbl), Paragraph(val_ or "（空）", rval)]],
+                      colWidths=[26 * mm, CW - 26 * mm])
+            t.setStyle(TableStyle([
+                ("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                ("TOPPADDING", (0, 0), (-1, -1), 2), ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
+            ]))
+            return t
+
+        gt = ks.get("ground_truth")
+        if gt:
+            gtVal = ParagraphStyle("gtv", fontName=font, fontSize=10.5, leading=15, textColor=C_MINT_TX)
+            gtrow = Table([[Paragraph("Ground Truth", rlbl), Paragraph(gt, gtVal)]],
+                          colWidths=[26 * mm, CW - 26 * mm])
+            gtrow.setStyle(TableStyle([
+                ("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                ("TOPPADDING", (0, 0), (-1, -1), 2), ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
+            ]))
+            story.append(gtrow)
+        story.append(_kv("CNN 原始", ks.get("raw_prediction")))
+        story.append(_kv("模糊修正後", ks.get("after_module2")))
+        story.append(_kv("語意修正後", ks.get("corrected")))
+
+        ov = ks.get("overlap_rate")
+        ov_note = ks.get("overlap_note")
+        if ov is None and ks.get("after_module2") and ks.get("corrected"):
+            ov, auto_note = _overlap_rate(ks.get("after_module2"), ks.get("corrected"))
+            if not ov_note:
+                ov_note = auto_note
+        if ov is not None:
+            story.append(Spacer(1, 8))
+            ovp = Pill(f"重疊率 {int(round(float(ov) * 100))}%")
+            ot = Table([[ovp, Paragraph(ov_note or "", note)]],
+                       colWidths=[ovp.width + 8, CW - ovp.width - 8])
+            ot.setStyle(TableStyle([
+                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                ("LEFTPADDING", (0, 0), (0, 0), 0), ("LEFTPADDING", (1, 0), (1, 0), 8),
+                ("TOPPADDING", (0, 0), (-1, -1), 0),
+            ]))
+            story.append(ot)
+
+        # 三階段準確率（僅在有 ground truth 時顯示）
+        if gt:
+            story.append(Spacer(1, 12))
+            story.append(Paragraph("三階段準確率（對照 Ground Truth）", sect))
+            story.append(Spacer(1, 6))
+            thR = ParagraphStyle("thr", fontName=font, fontSize=9.5, leading=13, textColor=C_MUTED, alignment=2)
+            thL = ParagraphStyle("thl", fontName=font, fontSize=9.5, leading=13, textColor=C_MUTED)
+            tdL = ParagraphStyle("tdl", fontName=font, fontSize=10, leading=14, textColor=C_INK)
+            tdR = ParagraphStyle("tdr", fontName=font, fontSize=10, leading=14, textColor=C_INK, alignment=2)
+            stages = [
+                ("Module 1 · CNN", ks.get("raw_prediction")),
+                ("Module 2 · 模糊修正", ks.get("after_module2")),
+                ("Module 3 · 語意修正", ks.get("corrected")),
+            ]
+            arows = [[Paragraph("階段", thL), Paragraph("字元準確率", thR),
+                      Paragraph("單字準確率", thR), Paragraph("句子重疊率 (BLEU)", thR)]]
+            for name, pred in stages:
+                arows.append([
+                    Paragraph(name, tdL),
+                    Paragraph(_fmt_pct(_char_acc(pred, gt)), tdR),
+                    Paragraph(_fmt_pct(_word_acc(pred, gt)), tdR),
+                    Paragraph(_fmt_pct(_sentence_bleu(pred, gt)), tdR),
+                ])
+            at = Table(arows, colWidths=[54 * mm, 34 * mm, 34 * mm, 48 * mm])
+            ast = [
+                ("FONTNAME", (0, 0), (-1, -1), font),
+                ("BOX", (0, 0), (-1, -1), 0.5, C_LINE),
+                ("LINEBELOW", (0, 0), (-1, -1), 0.3, C_LINE),
+                ("BACKGROUND", (0, 0), (-1, 0), C_TRACK),
+                ("BACKGROUND", (0, 3), (-1, 3), C_MINT_BG),
+                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                ("LEFTPADDING", (0, 0), (-1, -1), 8), ("RIGHTPADDING", (0, 0), (-1, -1), 8),
+                ("TOPPADDING", (0, 0), (-1, -1), 4), ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+            ]
+            at.setStyle(TableStyle(ast))
+            story.append(at)
+
+        story.append(Spacer(1, 14))
+        story.append(HRule())
+        story.append(Spacer(1, 12))
+
+    # 模組二
+    scores = site.get("all_scores") or {}
+    if scores:
+        windows = wb.get("windows")
+        m2h = Table([[Paragraph("模組二　資源旁通道辨識", sect),
+                      Paragraph(f"分析視窗數 {windows}" if windows is not None else "", rmetaR)]],
+                    colWidths=[120 * mm, 50 * mm])
+        m2h.setStyle(TableStyle([
+            ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+            ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+            ("TOPPADDING", (0, 0), (-1, -1), 0),
+        ]))
+        story.append(m2h)
+        story.append(Spacer(1, 10))
+        ordered = sorted(scores.items(), key=lambda kv: kv[1], reverse=True)
+        top = ordered[0][1] or 1
+        for i, (name, sc) in enumerate(ordered):
+            story.append(ScoreBar(name, float(sc) / float(top), _fmt_pct(sc), strong=(i == 0)))
+            story.append(Spacer(1, 8))
+
+        src = wb.get("file")
+        if src:
+            story.append(Spacer(1, 8))
+            story.append(Paragraph(f"來源　{src}",
+                                   ParagraphStyle("src", fontName=font, fontSize=9, textColor=C_FAINT)))
+
+    # ── 綜合統整（兩模組結果的白話整合，放在最下面）──
+    ks_ok = bool(ks.get("raw_prediction") or ks.get("corrected") or ks.get("after_module2"))
+    wb_ok = bool(site.get("all_scores"))
+    if ks_ok or wb_ok:
+        sum_body = ParagraphStyle("sumb", fontName=font, fontSize=10.5, leading=17,
+                                  textColor=C_INK, wordWrap="CJK", spaceAfter=5)
+        story.append(Spacer(1, 14))
+        story.append(HRule())
+        story.append(Spacer(1, 12))
+        story.append(Paragraph("綜合統整", sect))
+        story.append(Spacer(1, 8))
+
+        m1_text = (ks.get("corrected") or ks.get("after_module2")
+                   or ks.get("raw_prediction") or "")
+        gt = ks.get("ground_truth")
+        if ks_ok:
+            if gt:
+                c = _char_acc(m1_text, gt)
+                w = _word_acc(m1_text, gt)
+                b = _sentence_bleu(m1_text, gt)
+                story.append(Paragraph(
+                    f"<b>模組一 · 鍵盤聲學：</b>從打字聲最終還原為「{m1_text}」。對照實際輸入，"
+                    f"字元準確率 {_fmt_pct(c)}、單字準確率 {_fmt_pct(w)}、句子重疊率(BLEU) {_fmt_pct(b)}；"
+                    f"經 CNN → 模糊修正 → 語意修正三階段後品質逐步提升。", sum_body))
+            else:
+                story.append(Paragraph(
+                    f"<b>模組一 · 鍵盤聲學：</b>從打字聲最終還原為「{m1_text}」"
+                    f"（本次無實際按鍵可對照，故未計算準確率）。", sum_body))
+
+        if wb_ok:
+            lab = site.get("label", "—")
+            ordered = sorted(site["all_scores"].items(), key=lambda kv: kv[1], reverse=True)
+            gap = ""
+            if len(ordered) >= 2:
+                gap = f"，明顯高於第二名「{ordered[1][0]}」（{_fmt_pct(ordered[1][1])}）"
+            story.append(Paragraph(
+                f"<b>模組二 · 資源旁通道：</b>從系統資源使用模式判定目前最可能在使用「{lab}」，"
+                f"信心 {_fmt_pct(site.get('confidence'))}{gap}。", sum_body))
+
+        if ks_ok and wb_ok:
+            lab = site.get("label", "—")
+            story.append(Paragraph(
+                f"<b>綜合判斷：</b>此裝置在使用「{lab}」的同時，打字內容也被還原為「{m1_text}」——"
+                f"代表「正在用哪個網站／App」與「打了什麼」都可能經由旁通道被推斷出來，"
+                f"建議搭配防禦機制（打字聲遮蔽、資源掩護雜訊）降低暴露。", sum_body))
+
+    buf = _io.BytesIO()
+    doc = SimpleDocTemplate(
+        buf, pagesize=A4,
+        leftMargin=20 * mm, rightMargin=20 * mm, topMargin=22 * mm, bottomMargin=20 * mm,
+        title="旁通道偵測辨識報告",
+    )
+    doc.build(story)
+    return buf.getvalue()
+
+
+# ─────────────────────────────────────────────
+# 防禦 C：完整版桌面 App 下載
+#   把編好的安裝檔（SCA-Defense.zip / .exe）放進 downloads/ 資料夾即可，
+#   前端「下載防禦 App」按鈕（APP_DOWNLOAD_URL = /download/defense）就能下載。
+# ─────────────────────────────────────────────
+DOWNLOADS_DIR = os.path.join(BASE_DIR, "downloads")
+_DEFENSE_CANDIDATES = [
+    "SCA-Defense-Setup.exe", "SCA-Defense.exe",
+    "SCA-Defense.zip", "sca-defense.zip", "sca-defense-keystroke-source.zip",
+]
+
+
+def _defense_download_file():
+    """回傳 downloads/ 內可供下載的防禦檔名；優先用慣用名稱，否則取資料夾第一個檔。"""
+    for name in _DEFENSE_CANDIDATES:
+        if os.path.isfile(os.path.join(DOWNLOADS_DIR, name)):
+            return name
+    if os.path.isdir(DOWNLOADS_DIR):
+        for name in sorted(os.listdir(DOWNLOADS_DIR)):
+            p = os.path.join(DOWNLOADS_DIR, name)
+            if os.path.isfile(p) and not name.startswith("."):
+                return name
+    return None
+
+
+@app.route("/api/defense/app-info", methods=["GET"])
+def defense_app_info():
+    name = _defense_download_file()
+    return jsonify({"available": bool(name), "filename": name})
+
+
+@app.route("/download/defense", methods=["GET"])
+def download_defense():
+    from flask import abort, send_from_directory
+    name = _defense_download_file()
+    if not name:
+        abort(404, description="downloads/ 內尚未放置防禦 App 安裝檔")
+    return send_from_directory(DOWNLOADS_DIR, name, as_attachment=True)
+
+
+@app.route("/api/report/pdf", methods=["POST"])
+def report_pdf():
+    data = request.get_json(force=True, silent=True) or {}
+    if not (data.get("keystroke") or data.get("website")):
+        return jsonify({"success": False, "error": "沒有可輸出的辨識結果，請先完成一次偵測。"}), 400
+    try:
+        pdf_bytes = _build_report_pdf(data)
+    except ImportError:
+        return jsonify({
+            "success": False,
+            "error": "產生 PDF 需要 reportlab 套件，請在啟用 venv 後安裝：pip install reportlab"
+                     "（或重新執行 setup_windows.bat / setup_mac.sh）。",
+        }), 500
+    except Exception as e:  # noqa: BLE001
+        return jsonify({"success": False, "error": f"產生報告時發生錯誤：{e}"}), 500
+
+    return Response(
+        pdf_bytes,
+        mimetype="application/pdf",
+        headers={"Content-Disposition": 'attachment; filename="pico_analysis_report.pdf"'},
+    )
+
+
+# ─────────────────────────────────────────────
+# 防禦 A / B：啟動 / 停止「真正的」防禦程式
+#   A = 鍵盤聲學防禦（誘餃音，global_defense）
+#   B = 資源掩護雜訊（resource_padding）
+# 兩者都作用在執行本網站的那台電腦上（本機執行時即你自己的電腦）。
+# 相依在真正啟動時才載入，缺套件或無音訊裝置時會回傳錯誤訊息，不會讓網站無法啟動。
+# ─────────────────────────────────────────────
+@app.route("/api/defense/<defense_id>/toggle", methods=["POST"])
+def defense_toggle(defense_id):
+    defense_id = (defense_id or "").upper()
+    if defense_id not in ("A", "B"):
+        return jsonify({"success": False, "error": f"未知的防禦代號：{defense_id}"}), 400
+    data = request.get_json(force=True, silent=True) or {}
+    enabled = bool(data.get("enabled"))
+    intensity = data.get("intensity", "medium")
+    try:
+        from defenses import manager
+        st = manager.toggle(defense_id, enabled, intensity=intensity)
+        return jsonify({"success": True, "enabled": enabled, "status": st})
+    except Exception as e:  # noqa: BLE001
+        return jsonify({"success": False, "error": f"{e}"}), 500
+
+
+@app.route("/api/defense/status", methods=["GET"])
+def defense_status():
+    try:
+        from defenses import manager
+        return jsonify(manager.status())
+    except Exception as e:  # noqa: BLE001
+        return jsonify({"error": f"{e}"}), 500
+
+
+import atexit as _atexit
+
+
+@_atexit.register
+def _cleanup_defenses():
+    try:
+        from defenses import manager
+        manager.stop_all()
+    except Exception:  # noqa: BLE001
+        pass
+
+
+@app.route("/api/health", methods=["GET"])
+def health():
+    return jsonify({"status": "ok"})
+
+
+# ─────────────────────────────────────────────
+# 模組三：旁通道資安情境測驗
+# ─────────────────────────────────────────────
+@app.route("/api/quiz/questions", methods=["GET"])
+def quiz_questions():
+    from quiz_module import quiz
+
+    return jsonify({
+        "success": True,
+        "meta": quiz.get_meta(),
+        "questions": quiz.get_public_questions(),
+    })
+
+
+@app.route("/api/quiz/submit", methods=["POST"])
+def quiz_submit():
+    from quiz_module import quiz
+
+    data = request.get_json(force=True, silent=True) or {}
+    answers = data.get("answers")
+    if not isinstance(answers, dict):
+        return jsonify({"success": False, "error": "answers 格式錯誤，需要是 {題號: 選項index} 的物件"}), 400
+
+    result = quiz.grade(answers)
+    return jsonify(result)
+
+
+# ─────────────────────────────────────────────
+# 模組四：問皮可問題（LLM 聊天，資安 Q&A 吉祥物）
+# ─────────────────────────────────────────────
+PICO_SYSTEM_PROMPT = (
+    "你是「皮可」（Pico），一個可愛、活潑但專業的資安小專家機器人吉祥物，"
+    "是「旁通道辨識平台」的導覽員與聊天對象。你熟悉旁通道攻擊（例如鍵盤聲學辨識、"
+    "資源使用模式辨識）、一般資安觀念、常見弱點與防禦建議。"
+    "回答時語氣親切、簡潔、條理清楚，可以適度使用一兩個可愛的語助詞或表情符號，"
+    "但內容必須正確、實用。遇到要求提供實際攻擊他人裝置或帳號的具體操作步驟時，"
+    "委婉說明你只能從防禦與觀念角度協助，並簡短說明原因。"
+    "除非使用者用其他語言提問，否則一律使用繁體中文回答。"
+)
+
+
+# ───────────────────────────────────────────
+# 常見問題（預寫答案，不經過 LLM，不消耗 Gemini 用量）
+# 編輯 pico_faq.json 就會生效，不用重啟似服器。
+# ───────────────────────────────────────────
+FAQ_PATH = os.path.join(BASE_DIR, "pico_faq.json")
+_faq_cache = {"mtime": None, "items": []}
+
+
+def _load_faq():
+    """讀 pico_faq.json；檔案被改過就重新載入，檔案不存在或格式錯也不會讓網站壞掉。"""
+    try:
+        mtime = os.path.getmtime(FAQ_PATH)
+    except OSError:
+        return []
+
+    if _faq_cache["mtime"] != mtime:
+        try:
+            with open(FAQ_PATH, "r", encoding="utf-8") as fh:
+                raw = json.load(fh)
+        except (OSError, ValueError):
+            # 格式写壞了就繼續用上一次成功載入的版本
+            return _faq_cache["items"]
+
+        source = raw.get("faq") if isinstance(raw, dict) else raw
+        items = []
+        for entry in source or []:
+            if not isinstance(entry, dict):
+                continue
+            label = (entry.get("label") or "").strip()
+            answer = (entry.get("answer") or "").strip()
+            if not label or not answer:
+                continue
+            items.append({
+                "id": (entry.get("id") or label).strip(),
+                "label": label,
+                "question": (entry.get("question") or label).strip(),
+                "answer": answer,
+            })
+
+        _faq_cache["mtime"] = mtime
+        _faq_cache["items"] = items
+
+    return _faq_cache["items"]
+
+
+@app.route("/api/chat/faq", methods=["GET"])
+def chat_faq():
+    items = _load_faq()
+    return jsonify({"success": True, "count": len(items), "faq": items})
+
+
+@app.route("/api/chat/ask", methods=["POST"])
+def chat_ask():
+    data = request.get_json(force=True, silent=True) or {}
+    question = (data.get("question") or "").strip()
+    history = data.get("history") or []
+
+    if not question:
+        return jsonify({"success": False, "error": "問題不能是空的"}), 400
+    if len(question) > 4000:
+        return jsonify({"success": False, "error": "問題太長了，請縮短一點再問皮可"}), 400
+
+    # 改用 Google Gemini API（google-genai SDK）。金鑰讀 GEMINI_API_KEY，
+    # 也相容官方 SDK 慣用的 GOOGLE_API_KEY。
+    api_key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
+    if not api_key:
+        return jsonify({
+            "success": False,
+            "error": "尚未設定 GEMINI_API_KEY。請複製 .env.example 為 .env，"
+                     "填入你的 Google Gemini API 金鑰後重新啟動伺服器。",
+        }), 400
+
+    try:
+        from google import genai
+        from google.genai import types
+
+        client = genai.Client(api_key=api_key)
+
+        # 把多輪對話組成 Gemini 的 contents；Gemini 的角色是 user / model
+        #（我們前端存的是 user / assistant，assistant 要轉成 model）
+        contents = []
+        if isinstance(history, list):
+            for turn in history[-16:]:
+                if not isinstance(turn, dict):
+                    continue
+                role = turn.get("role")
+                content = turn.get("content")
+                if role in ("user", "assistant") and isinstance(content, str) and content.strip():
+                    g_role = "model" if role == "assistant" else "user"
+                    contents.append(types.Content(role=g_role, parts=[types.Part.from_text(text=content)]))
+        contents.append(types.Content(role="user", parts=[types.Part.from_text(text=question)]))
+
+        import time as _time
+
+        # 主模型 + 備援模型：主模型忙線（503）時自動改用備援模型
+        primary = os.environ.get("CHAT_MODEL", "gemini-3.8-flash")
+        fallbacks = [
+            m.strip()
+            for m in os.environ.get("CHAT_MODEL_FALLBACKS", "").split(",")
+            if m.strip()
+        ]
+        models_to_try = [primary] + [m for m in fallbacks if m != primary]
+
+        cfg = types.GenerateContentConfig(
+            system_instruction=PICO_SYSTEM_PROMPT,
+            max_output_tokens=2048,
+        )
+
+        def _is_transient(err):
+            # 503/429/500 這類是「暫時性」錯誤，重試常常就會好
+            code = getattr(err, "code", None) or getattr(err, "status_code", None)
+            s = str(err)
+            return code in (429, 500, 503) or any(
+                k in s
+                for k in ("503", "UNAVAILABLE", "overloaded", "high demand",
+                          "RESOURCE_EXHAUSTED", "INTERNAL", "500")
+            )
+
+        resp = None
+        last_err = None
+        for m in models_to_try:
+            for attempt in range(3):  # 每個模型最多試 3 次
+                try:
+                    resp = client.models.generate_content(
+                        model=m, contents=contents, config=cfg
+                    )
+                    last_err = None
+                    break
+                except Exception as call_err:  # noqa: BLE001
+                    last_err = call_err
+                    if _is_transient(call_err) and attempt < 2:
+                        _time.sleep(1.2 * (attempt + 1))  # 1.2s → 2.4s 退避後重試
+                        continue
+                    break  # 非暫時性錯誤，或已用完重試 → 換下一個模型
+            if resp is not None:
+                break
+
+        if resp is None:
+            if last_err is not None and _is_transient(last_err):
+                return jsonify({
+                    "success": False,
+                    "error": "皮可現在忙線中（AI 服務暫時滿載），請過幾秒再問一次 🙏",
+                }), 503
+            raise last_err if last_err else RuntimeError("AI 服務沒有回應")
+
+        # resp.text 在被安全機制擋下或沒有文字時可能為 None 或丟例外，這裡保險處理
+        answer = ""
+        try:
+            answer = (resp.text or "").strip()
+        except Exception:  # noqa: BLE001
+            answer = ""
+        if not answer:
+            answer = "（皮可暫時想不出回答，再問一次看看？）"
+        return jsonify({"success": True, "answer": answer})
+
+    except ImportError:
+        return jsonify({
+            "success": False,
+            "error": "尚未安裝 google-genai 套件，請執行 pip install google-genai（或 pip install -r requirements.txt）。",
+        }), 500
+    except Exception as e:  # noqa: BLE001
+        return jsonify({"success": False, "error": f"呼叫 AI 服務時發生錯誤：{e}"}), 500
+
+
+if __name__ == "__main__":
+    port = int(os.environ.get("PORT", 5000))
+    app.run(host="0.0.0.0", port=port, debug=False)

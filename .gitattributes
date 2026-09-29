@@ -1,0 +1,12 @@
+# 統一換行,避免 Windows/Mac 混用造成整檔 diff
+* text=auto
+*.py text eol=lf
+*.bat text eol=crlf
+# 二進位檔不要做換行轉換
+*.pth binary
+*.safetensors binary
+*.keras binary
+*.pkl binary
+*.mp4 binary
+*.jpg binary
+*.png binary

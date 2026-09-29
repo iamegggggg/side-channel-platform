@@ -1,0 +1,284 @@
+# 側通道辨識平台 Side-Channel Recognition Platform
+
+把你的兩個模型整合成一個可以用瀏覽器操作的辨識平台：
+
+| 模組 | 輸入 | 輸出 | 來源 |
+|---|---|---|---|
+| 模組 1：鍵盤聲學辨識（ASCA） | 打字聲音 `.wav` | 還原出的文字（CNN → 模糊比對 → LLM 語意校正） | `2026717.zip` |
+| 模組 2：資源側通道網站辨識 | 系統資源監控 `.csv`（CPU/記憶體/GPU/網速） | 目前最可能使用的網站/應用（Google/Netflix/Teams/Game） | `網頁辨識V3.zip` |
+
+兩個模組各自獨立運作，共用同一個 Flask 後端與同一個網頁前端（用分頁切換）。
+
+```
+platform/
+├── app.py                      ← Flask 後端，兩組 API
+├── requirements.txt
+├── .env.example                ← 複製成 .env 並填入你的 HF_TOKEN
+├── setup_windows.bat / setup_mac.sh   ← 組員第一次用，雙擊/執行一次
+├── start_windows.bat / start_mac.sh   ← 組員之後每次啟動用
+├── templates/index.html        ← 前端頁面
+├── static/css/style.css
+├── static/js/script.js
+├── hardware_agent/              ← （選填）C# 小程式，讀真實硬體感測器
+│   ├── HardwareAgent.csproj
+│   ├── Program.cs
+│   ├── app.manifest
+│   ├── publish_windows.bat      ← 你執行一次，打包成免裝 SDK 的 .exe
+│   └── vendor/LibreHardwareMonitorLib/  ← 你提供的 0.9.6 原始碼（ProjectReference）
+└── models/
+    ├── keystroke/               ← 模組 1：CNN + fuzzy + LLM adapter
+    │   ├── pipeline.py
+    │   ├── mic_recorder.py      ← 一鍵錄製：伺服器端麥克風錄音＋全域按鍵擷取（跟 recorder_simple.py 同一套）
+    │   ├── keystroke_cnn_v20.pth
+    │   ├── module2_fuzzy_match.py
+    │   ├── top10k_words.txt
+    │   └── my_asca_model_v24/   ← LoRA adapter（只保留最終版本，訓練 checkpoint 已移除）
+    └── website/                 ← 模組 2：Keras 模型
+        ├── pipeline.py
+        ├── lhm_recorder.py      ← 優先資料來源：直接連 LibreHardwareMonitor 網頁伺服器（跟訓練資料一致）
+        ├── recorder.py          ← 即時錄製（優先用 lhm_recorder，再 hardware_agent，最後 psutil）
+        └── saved_model_site/
+```
+
+## 給組員：怎麼在自己電腦上跑起來
+
+因為「即時錄製系統資源」這個功能本來就是要抓**使用者自己電腦**的資源狀況，
+所以沒辦法架一台伺服器讓大家連過去用——那樣錄到的會是伺服器的資源，不是
+組員自己電腦的。**每個人還是要在自己電腦上跑一份**，但我把安裝跟啟動都包
+成腳本了，組員不用打指令，用雙擊的就好：
+
+**Windows：**
+1. 把整個 `platform` 資料夾傳給組員
+2. 組員雙擊 `setup_windows.bat`（只需要跑這一次）
+3. 之後每次要用，雙擊 `start_windows.bat`，會自動開瀏覽器到 `localhost:5000`
+
+**Mac / Linux：**
+1. 把整個 `platform` 資料夾傳給組員
+2. 開終端機執行一次：`bash setup_mac.sh`
+3. 之後每次要用執行：`bash start_mac.sh`
+
+如果要用「即時錄製系統資源」，還需要另外啟動 `hardware_agent`（見下面
+HardwareAgent 那段）。只用 CSV 上傳或鍵盤聲學辨識的話，不需要這一步。
+
+### 讓組員不用裝 .NET SDK 也能跑 HardwareAgent
+
+正常情況下組員要跑 `hardware_agent` 得自己裝 .NET SDK。想省掉這一步的話，
+**你自己**在你的 Windows 電腦上執行一次：
+
+```powershell
+cd hardware_agent
+publish_windows.bat
+```
+
+會產生一支 `hardware_agent\publish\HardwareAgent.exe`，這支檔案本身就包含
+所有需要的東西，把它傳給組員，他們**不用裝 .NET SDK**，直接雙擊執行就好
+（一樣要「以系統管理員身分執行」）。
+
+⚠️ 這個 exe 是編給 Windows x64 用的，組員如果是 Mac 就沒辦法用這支 exe，
+只能自己裝 .NET SDK 跑 `dotnet run`（Mac 上大部分感測器讀不到 vendor 數值，
+GPU 也大多讀不到，實用性有限，主要還是設計給 Windows 用的）。
+
+### 如果只是想讓大家「看同一份 demo」，不是要各自測資源
+
+如果你們有場合是想要一次讓大家在自己的手機/筆電上，看同一份「已經錄好的
+結果」（不是各自即時錄自己電腦），可以把 Flask 服務跑在你的電腦上，改成
+區網分享：
+
+```bash
+python app.py
+```
+把 `app.py` 最後的 `app.run(host="0.0.0.0", ...)` 保持不變（本來就是這樣設定
+的），然後找到你電腦在區網內的 IP（Windows 用 `ipconfig`、Mac 用
+`ifconfig` 看 `192.168.x.x` 那組），组員只要跟你在同一個 Wi-Fi/區網下，
+瀏覽器打 `http://你的IP:5000` 就能連上，不用自己裝任何東西。但這種情況下
+「即時錄製系統資源」錄到的一樣是**你的電腦**，不是組員的，僅適合展示用途。
+
+
+
+## 手動安裝（進階 / 開發用）
+
+上面的腳本背後其實就是做這件事，如果你想自己手動控制每一步：
+
+```bash
+cd platform
+python3 -m venv venv
+source venv/bin/activate        # Windows: venv\Scripts\activate
+pip install -r requirements.txt
+cp .env.example .env
+```
+
+編輯 `.env`：
+
+- `HF_TOKEN`：如果要啟用模組 1 的第三階段（LLM 語意校正），需要一個有同意
+  `meta-llama/Llama-3.2-1B-Instruct` 使用條款的 Hugging Face token。**沒有
+  設定的話系統會自動跳過這一步，仍可正常顯示 CNN + 模糊比對的結果，只是少了
+  最後一層修正。**
+- 硬體建議：有 NVIDIA GPU（4-6GB VRAM 以上）跑起來會順很多，純 CPU 也能跑，
+  但 LLM 那一步會慢非常多。
+
+## 啟動
+
+```bash
+python app.py
+```
+
+打開瀏覽器到 `http://localhost:5000`，會看到分頁：
+
+- **鍵盤聲學辨識**：上傳 `.wav`，可選填手動按鍵時間點（或直接上傳 `seconds_elapsed,key`
+  格式的按鍵事件 CSV，會自動偵測並優先使用），否則用能量偵測自動切割。也可以直接點
+  「開始一鍵錄製」，在**執行這個 Flask 伺服器的機器上**同時錄音＋記錄你按的每一個鍵
+  （跟你的 `recorder_simple.py` 用的是同一套 `sounddevice` 錄音 + `pynput` 全域按鍵監聽，
+  不是瀏覽器的 `getUserMedia`），錄到指定分鐘數後自動送出辨識——因為有真正按了什麼鍵
+  當 ground truth，辨識結果會直接算出這次的正確率；辨識完可以下載這次的錄音音檔跟
+  按鍵事件 CSV（含每個按鍵的預測結果、信心分數、跟實際按的鍵是否一致）。
+- **資源側通道網站辨識**：上傳含指定欄位的 CSV（至少 60 列），可以直接用
+  `models/website/test_*.csv` 測試。也可以點「開始一鍵錄製」，同樣在**執行這個 Flask
+  伺服器的機器上**即時取樣 CPU / 記憶體 / GPU / 網速至少 60 秒後自動辨識，辨識完
+  可以下載這次錄到的資源監控 CSV。
+
+因為音訊跟系統資源現在都是在伺服器端錄製，「開始一鍵錄製」不會跳瀏覽器的麥克風權限
+視窗，但第一次執行可能需要允許終端機/Python 存取麥克風（Mac 要在「系統設定 >
+隱私權與安全性 > 麥克風」允許；Windows 通常第一次會自動跳出系統的麥克風權限提示）。
+麥克風錄音需要系統有裝 PortAudio（`sounddevice` 的相依套件）：Windows/Mac 的
+`sounddevice` wheel 已經內建，不用另外裝；Linux 系統套件管理員可能要另外
+`apt install libportaudio2`。
+
+**⚠️ 按鍵監聽是系統全域的，請注意隱私**：一鍵錄製期間會用 `pynput` 開一個全域鍵盤
+監聽，記錄的是「這台機器上所有的按鍵」，不是只有瀏覽器分頁裡打的字——跟你在終端機
+執行 `recorder_simple.py` 時的行為完全一樣。**錄音期間請不要在其他視窗打密碼等敏感
+內容**。Mac 上 `pynput` 要監聽全域按鍵，可能需要額外允許「系統設定 > 隱私權與安全性
+> 輔助使用」給執行的終端機/Python，否則錄音會成功但按鍵記錄不到（`key_events` 是空的，
+辨識結果就不會有正確率）。
+
+### 關於「即時錄製系統資源」的重要限制
+
+這個功能是在**伺服器端**（也就是跑 `python app.py` 的那台機器）取樣，不是在
+瀏覽器裡取樣 —— 瀏覽器的 JavaScript 本來就沒有讀取 CPU/GPU 使用率的權限，
+所以沒辦法做成純前端功能。這代表：
+
+- 如果你在自己電腦上跑 `python app.py`，然後用同一台電腦的瀏覽器打開
+  `localhost:5000`，「開始錄製」錄到的就是這台電腦當下的資源使用狀況，符合預期。
+- 如果之後把這個 Flask 服務部署到別的伺服器上，「開始錄製」錄到的會是
+  **那台伺服器**的資源狀況，不是使用者自己電腦的狀況。
+
+### 取樣資料來源：LibreHardwareMonitor 網頁伺服器（優先）→ HardwareAgent → psutil 近似值
+
+`recorder.py` 會依序嘗試三種資料來源：
+
+**1. LibreHardwareMonitor 網頁伺服器（`models/website/lhm_recorder.py`，優先，跟訓練資料完全一致）**
+
+原始訓練資料就是用 `record_fixed.py` 直接連 **LibreHardwareMonitor 桌面版程式**
+內建的「Remote Web Server」錄的：連到 `http://localhost:8085/data.json`，
+用感測器的 `SensorId` 路徑比對，解析數值字串裡的數字——**沒有做任何額外的
+單位換算**，抓到什麼數字就是什麼數字。`lhm_recorder.py` 完全比照這個方式，
+是跟訓練資料最一致的取值來源，**建議優先設定這個**。
+
+啟動方式：
+1. 安裝並開啟 [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) 桌面版
+2. 選單 `Options > Remote Web Server > Run`，把內建網頁伺服器打開（預設 port 8085）
+3. 瀏覽器打開 `http://localhost:8085/data.json` 應該要看到一大包 JSON，代表成功
+
+⚠️ **`SENSOR_PATH_MAP` 裡的 `SensorId` 路徑是跟著硬體走的**：CPU 型號、GPU 型號、
+網卡的 Windows 裝置 GUID 都直接寫在路徑字串裡（例如 `/nic/{裝置GUID}/throughput/8`）。
+換一台電腦、換一張網卡，這份對照表大概率要重新對應，對不到就會補 0。找法：
+瀏覽器打開 `http://localhost:8085/data.json`，展開樹狀節點找到你要的感測器
+（CPU Total、Upload Speed 等），把它的 `"SensorId"` 欄位複製過去
+`models/website/lhm_recorder.py` 裡的 `SENSOR_PATH_MAP`。
+
+Port 不是 8085 的話，在 `.env` 裡設定 `LHM_URL=http://localhost:你的port/data.json`。
+
+**2. HardwareAgent（`hardware_agent/`，備援）**
+
+如果沒開 LibreHardwareMonitor 的網頁伺服器，會退回嘗試這個：用 C# +
+`LibreHardwareMonitorLib` 包成的小型 HTTP 服務，一樣是讀真實硬體感測器數值。
+**注意**：這是另一套獨立實作（直接呼叫函式庫，不是連 LHM 桌面程式本身），
+取值方式不保證跟第 1 項完全一致，只在第 1 項不可用時當備援用。
+
+啟動方式（需要先安裝 [.NET 8 SDK](https://dotnet.microsoft.com/download)）：
+
+```powershell
+cd hardware_agent
+dotnet run
+```
+
+看到 `[HardwareAgent] 監聽中：http://localhost:8585/sample` 就代表啟動成功。
+
+`hardware_agent/vendor/LibreHardwareMonitorLib/` 裡放的就是 LibreHardwareMonitor
+0.9.6 的原始碼（MPL-2.0 授權，附完整 LICENSE），`HardwareAgent.csproj` 直接
+用 `ProjectReference` 參照這個資料夾，跟它一起編譯，**不是**去 NuGet 抓一個
+版本號用猜的套件。
+
+⚠️ 這不代表完全不用連網路：`LibreHardwareMonitorLib` 自己還是有幾個
+NuGet 相依套件（`HidSharp`、`System.Management`、`DiskInfoToolkit` 等），
+第一次 `dotnet run` 一樣需要能連到 NuGet 才能把這些子相依套件還原下來，
+之後就會被快取，離線也能用。
+
+⚠️ **Windows 上請用「以系統管理員身分執行」的終端機來跑**，否則大部分感測器
+（尤其是 CPU Package 功耗）讀不到，回傳的值會是 0。
+
+`hardware_agent/` 是完全獨立的 .NET 專案，跟 Python 的 Flask 服務是分開執行的
+兩支程式：先啟動 HardwareAgent，再啟動 `python app.py`（順序不影響，
+Flask 那邊會自動偵測 agent 有沒有在跑）。如果你想改用別的埠號：
+
+```powershell
+dotnet run -- 9000
+```
+
+然後在 `.env` 裡把 `HARDWARE_AGENT_URL` 改成 `http://127.0.0.1:9000`。
+
+**3. psutil / pynvml 近似值（最後手段的 fallback，不需要額外安裝任何東西）**
+
+前兩個都沒有的話，`python app.py` 才會退回這個方式自己算：
+
+- GPU 數據只支援 NVIDIA（透過 `pynvml`）。沒有 NVIDIA GPU 或沒裝 `nvidia-ml-py`
+  的話，GPU 欄位會補 0，可能影響辨識準確率。
+- `CPU Package` 沒有 vendor-specific 感測器可讀，這裡直接用整體 CPU 使用率
+  代替，跟訓練資料的實際功耗數值不是同一種東西。
+- `Upload Speed`/`Download Speed` 是用 `psutil` 的位元組計數器自己算出來的
+  （MB/s），跟第 1、2 項「直接讀硬體感測器原始數值」的邏輯完全不同，
+  數值量級對不上訓練資料是正常的，不是 bug——**這只是最後沒辦法的近似值**，
+  如果辨識結果跟預期有落差，優先確認第 1 項（LibreHardwareMonitor 網頁伺服器）
+  有沒有正確設定並跑起來，比較容易解決問題。
+- 可以先用 `models/website/test_*.csv` 驗證模型本身沒問題。
+
+一鍵錄製回傳的 `data_source` 欄位（`lhm` / `agent` / `psutil`）可以用來確認
+目前實際用的是哪一種資料來源。
+
+模型是延遲載入的（lazy-load）：第一次呼叫某個模組的 API 時才會真的把權重載進
+記憶體，之後的請求會重複使用已載入的模型，不用每次都重新載入。
+
+## API
+
+| Method | Path | 說明 |
+|---|---|---|
+| POST | `/api/keystroke/predict` | `file`（wav）+ 選填 `events`（JSON 字串） |
+| GET | `/api/keystroke/health` | 模組 1 載入狀態 |
+| POST | `/api/keystroke/record/start` | 開始一鍵錄製麥克風＋全域按鍵擷取（跟 recorder_simple.py 同一套） |
+| GET | `/api/keystroke/record/status/<job_id>` | 查詢錄製狀態、已錄秒數 |
+| POST | `/api/keystroke/record/stop/<job_id>` | 停止錄製 |
+| POST | `/api/keystroke/record/predict/<job_id>` | 用錄到的音訊辨識 |
+| GET | `/api/keystroke/record/download/<job_id>` | 下載這次錄到的音檔（.wav） |
+| POST | `/api/website/predict` | `file`（csv） |
+| GET | `/api/website/health` | 模組 2 載入狀態 |
+| POST | `/api/website/record/start` | 開始一鍵錄製系統資源，`minutes` |
+| GET | `/api/website/record/status/<job_id>` | 查詢錄製進度 |
+| POST | `/api/website/record/stop/<job_id>` | 提早停止錄製 |
+| POST | `/api/website/record/predict/<job_id>` | 用錄到的資料辨識 |
+| GET | `/api/website/record/download/<job_id>` | 下載這次錄到的資源監控 CSV |
+
+---
+
+## ⚠️ 重要：關於你原本 zip 裡的 `token.txt`
+
+`2026717.zip` 裡有一個 `token.txt`，裡面是**明文的 Hugging Face token 和 Groq
+API key**。這兩把金鑰已經隨著檔案分享出去了，等於已經外洩，**建議你現在就去
+Hugging Face 和 Groq 的後台把這兩把 key 刪掉／重新產生**，不要繼續使用同一把。
+之後這類金鑰請一律放在 `.env`（已加進 `.gitignore`，不會被提交或分享），程式
+用 `os.environ.get("HF_TOKEN")` 讀取，就像這個專案裡示範的做法。這個新專案裡
+沒有放任何金鑰，也沒有複製 `token.txt` 進來。
+
+## 使用倫理提醒
+
+你自己的手冊裡也提到這是側通道攻擊研究系統。這個平台只適合用在：
+研究、教學展示、或你自己／已取得同意的裝置與測試資料上。不要用來在未取得
+同意的情況下監控他人打字內容或網路使用行為。

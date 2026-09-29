@@ -1,0 +1,13 @@
+FIRST
+cd C:\Users\iameg\Downloads\sca\sca
+deactivate
+ren venv venv_old
+python -m venv venv
+venv\Scripts\activate
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+python app.py
+
+cd C:\Users\iameg\Downloads\sca\sca
+venv\Scripts\activate
+python app.py

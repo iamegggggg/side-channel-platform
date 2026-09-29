@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>隱私守門員 — 旁通道攻擊的破綻</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#10161d;
+    --panel:#1b2530;
+    --paper:#f3efe4;
+    --paper-dim:#e7e1d1;
+    --alarm:#c1443b;
+    --signal:#3e8f82;
+    --amber:#e8a233;
+    --serif: "Noto Serif TC", serif;
+    --sans: "Noto Sans TC", sans-serif;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-behavior:smooth;}
+  body{
+    font-family:var(--sans);
+    background:var(--ink);
+    color:var(--paper);
+    overflow-x:hidden;
+  }
+  a{color:inherit;}
+
+  /* ---------- HERO ---------- */
+  .hero{
+    position:relative;
+    height:100vh;
+    min-height:560px;
+    width:100%;
+    overflow:hidden;
+    background:#000;
+    cursor:pointer;
+  }
+  .skip-hint{
+    position:absolute;
+    top:28px; left:50%;
+    transform:translateX(-50%);
+    z-index:5;
+    padding:7px 16px;
+    border-radius:999px;
+    border:1px solid rgba(243,239,228,0.30);
+    background:rgba(16,22,29,0.35);
+    color:var(--paper);
+    font-size:0.82rem;
+    letter-spacing:0.03em;
+    pointer-events:none;
+    opacity:0.85;
+    animation:skip-pulse 2s ease-in-out infinite;
+    transition:opacity .4s ease;
+  }
+  .skip-hint.hidden{ opacity:0; }
+  @keyframes skip-pulse{ 0%,100%{ opacity:0.5; } 50%{ opacity:0.9; } }
+  .hero video{
+    position:absolute;
+    inset:0;
+    width:100%;
+    height:100%;
+    object-fit:cover;
+    filter:saturate(0.95);
+  }
+  .hero::after{
+    content:"";
+    position:absolute;
+    inset:0;
+    background:linear-gradient(180deg, rgba(16,22,29,0.15) 0%, rgba(16,22,29,0.35) 55%, rgba(16,22,29,0.92) 100%);
+  }
+  .hero-topbar{
+    position:absolute;
+    top:0; left:0; right:0;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:28px 6vw;
+    z-index:5;
+  }
+  .mark{
+    font-family:var(--serif);
+    font-weight:700;
+    font-size:1.15rem;
+    letter-spacing:0.04em;
+    color:var(--paper);
+  }
+  .mute-btn{
+    width:40px; height:40px;
+    border-radius:50%;
+    border:1px solid rgba(243,239,228,0.35);
+    background:rgba(16,22,29,0.35);
+    color:var(--paper);
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer;
+    transition:border-color .2s ease, background .2s ease;
+  }
+  .mute-btn:hover{ border-color:rgba(243,239,228,0.8); }
+  .mute-btn svg{ width:18px; height:18px; }
+
+  .hero-content{
+    position:absolute;
+    left:6vw; right:6vw;
+    bottom:9vh;
+    z-index:5;
+  }
+  .hero-headline{
+    font-family:var(--serif);
+    font-weight:700;
+    line-height:1.25;
+    font-size:clamp(1.7rem, 4.2vw, 3.1rem);
+    max-width:640px;
+    opacity:0;
+    transform:translateY(14px);
+    transition:opacity .9s ease, transform .9s ease;
+  }
+  .hero-sub{
+    margin-top:18px;
+    font-size:clamp(0.95rem, 1.3vw, 1.05rem);
+    color:var(--paper-dim);
+    max-width:46ch;
+    line-height:1.7;
+    opacity:0;
+    transform:translateY(14px);
+    transition:opacity .9s ease .12s, transform .9s ease .12s;
+  }
+  .hero-content.revealed .hero-headline,
+  .hero-content.revealed .hero-sub,
+  .hero-content.revealed .enter-btn{
+    opacity:1;
+    transform:none;
+  }
+  .enter-btn{
+    margin-top:34px;
+    display:inline-flex;
+    align-items:center;
+    gap:12px;
+    background:var(--alarm);
+    color:var(--paper);
+    font-family:var(--sans);
+    font-weight:700;
+    font-size:1rem;
+    padding:15px 30px;
+    border-radius:2px;
+    text-decoration:none;
+    opacity:0;
+    transform:translateY(14px);
+    transition:opacity .9s ease .24s, transform .9s ease .24s, background .2s ease;
+  }
+  .enter-btn:hover{ background:#a8362e; }
+  .enter-btn svg{ width:16px; height:16px; transition:transform .2s ease; }
+  .enter-btn:hover svg{ transform:translateX(4px); }
+
+  .scroll-cue{
+    position:absolute;
+    right:6vw; bottom:9vh;
+    z-index:5;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:8px;
+    color:var(--paper-dim);
+    font-size:0.75rem;
+    letter-spacing:0.08em;
+  }
+  .scroll-cue span{
+    writing-mode:vertical-rl;
+  }
+  .scroll-cue .line{
+    width:1px; height:44px;
+    background:rgba(243,239,228,0.4);
+  }
+
+  /* ---------- SECTION SHELL ---------- */
+  section{
+    padding:min(14vw,140px) 6vw;
+  }
+  .section-eyebrow{
+    font-family:var(--serif);
+    font-size:0.95rem;
+    color:var(--signal);
+    margin-bottom:10px;
+  }
+  .section-title{
+    font-family:var(--serif);
+    font-weight:700;
+    font-size:clamp(1.6rem, 3.2vw, 2.5rem);
+    line-height:1.35;
+    max-width:560px;
+  }
+
+  /* ---------- SECTION: 旁通道攻擊是什麼 ---------- */
+  .sec-what{
+    background:var(--ink);
+    display:grid;
+    grid-template-columns:1.1fr 0.9fr;
+    gap:60px;
+  }
+  .sec-what .lead{
+    font-size:clamp(1rem,1.4vw,1.15rem);
+    line-height:1.9;
+    color:var(--paper-dim);
+    max-width:60ch;
+    margin-top:26px;
+  }
+  .trait-list{
+    border-top:1px solid rgba(243,239,228,0.18);
+    align-self:start;
+  }
+  .trait-list div{
+    border-bottom:1px solid rgba(243,239,228,0.18);
+    padding:20px 0;
+    display:flex;
+    gap:18px;
+    align-items:baseline;
+  }
+  .trait-list .flag{
+    font-family:var(--serif);
+    color:var(--alarm);
+    font-size:1.05rem;
+    flex-shrink:0;
+    width:6ch;
+  }
+  .trait-list p{
+    color:var(--paper-dim);
+    font-size:0.98rem;
+    line-height:1.7;
+  }
+
+  /* ---------- SECTION: 常見情境 ---------- */
+  .sec-platform{
+    background:var(--panel);
+  }
+  .platform-grid{
+    margin-top:56px;
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:1px;
+    background:rgba(243,239,228,0.16);
+    border:1px solid rgba(243,239,228,0.16);
+  }
+  .platform-card{
+    background:var(--panel);
+    padding:34px 26px;
+    min-height:230px;
+    display:flex;
+    flex-direction:column;
+    gap:16px;
+  }
+  .platform-card .icon{
+    width:34px; height:34px;
+    color:var(--amber);
+  }
+  .platform-card h3{
+    font-family:var(--serif);
+    font-size:1.15rem;
+    font-weight:700;
+  }
+  .platform-card p{
+    color:var(--paper-dim);
+    font-size:0.92rem;
+    line-height:1.65;
+  }
+
+  /* ---------- SECTION: 數據 ---------- */
+  .sec-data{
+    background:var(--paper);
+    color:var(--ink);
+  }
+  .sec-data .section-title{ color:var(--ink); }
+  .sec-data .lead{
+    margin-top:22px;
+    max-width:56ch;
+    color:#3a3730;
+    line-height:1.8;
+    font-size:1.02rem;
+  }
+  .stat-row{
+    margin-top:60px;
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    border-top:1px solid rgba(16,22,29,0.15);
+  }
+  .stat{
+    padding:36px 20px 0 0;
+    border-right:1px solid rgba(16,22,29,0.15);
+  }
+  .stat:last-child{ border-right:none; }
+  .stat .num{
+    font-family:var(--sans);
+    font-weight:900;
+    font-size:clamp(2.4rem,5vw,3.6rem);
+    letter-spacing:-0.01em;
+    font-variant-numeric:tabular-nums;
+  }
+  .stat:nth-child(1) .num{ color:var(--signal); }
+  .stat:nth-child(2) .num{ color:var(--alarm); }
+  .stat:nth-child(3) .num{ color:var(--amber); }
+  .stat .label{
+    margin-top:10px;
+    font-size:0.98rem;
+    color:#3a3730;
+  }
+
+  /* ---------- FOOTER CTA ---------- */
+  .sec-footer{
+    background:var(--ink);
+    text-align:left;
+    padding-top:min(10vw,100px);
+    padding-bottom:min(10vw,100px);
+  }
+  .sec-footer .section-title{ max-width:640px; }
+  .footer-row{
+    margin-top:34px;
+    display:flex;
+    align-items:center;
+    gap:28px;
+    flex-wrap:wrap;
+  }
+  .footer-note{
+    margin-top:70px;
+    font-size:0.82rem;
+    color:rgba(243,239,228,0.45);
+    border-top:1px solid rgba(243,239,228,0.15);
+    padding-top:24px;
+  }
+
+  @media (max-width:860px){
+    .sec-what{ grid-template-columns:1fr; }
+    .platform-grid{ grid-template-columns:repeat(2,1fr); }
+    .stat-row{ grid-template-columns:1fr; }
+    .stat{ border-right:none; border-bottom:1px solid rgba(16,22,29,0.15); padding:28px 0; }
+    .scroll-cue{ display:none; }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .hero-headline,.hero-sub,.enter-btn{ transition:none; }
+    .skip-hint{ animation:none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ HERO ============ -->
+<section class="hero" style="padding:0;">
+  <video id="introVideo" muted playsinline autoplay poster="{{ url_for('static', filename='media/intro-poster-v7.jpg') }}">
+    <source src="{{ url_for('static', filename='media/intro-v7.mp4') }}" type="video/mp4">
+  </video>
+
+  <div class="hero-topbar">
+    <div class="mark">隱私守門員</div>
+    <button class="mute-btn" id="muteBtn" aria-label="切換聲音">
+      <svg id="iconMuted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+        <path d="M4 9v6h4l5 5V4L8 9H4z"/><line x1="16" y1="9" x2="21" y2="15"/><line x1="21" y1="9" x2="16" y2="15"/>
+      </svg>
+      <svg id="iconUnmuted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="display:none;">
+        <path d="M4 9v6h4l5 5V4L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a9 9 0 0 1 0 12"/>
+      </svg>
+    </button>
+  </div>
+
+  <div class="hero-content" id="heroContent">
+    <h1 class="hero-headline">攻擊不需要駭進你的電腦，<br>但它會留下訊號。</h1>
+    <p class="hero-sub">打字聲、CPU 使用率、網路流量——我們拆解這些旁通道訊號，找出它們共同的破綻，讓辨識攻擊不再只靠猜測。</p>
+    <a class="enter-btn" href="{{ url_for('index') }}">
+      進入網站
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="12" x2="20" y2="12"/><polyline points="13 5 20 12 13 19"/></svg>
+    </a>
+  </div>
+
+  <div class="skip-hint" id="skipHint">點擊任意處跳過開場 ▸</div>
+
+  <div class="scroll-cue"><span>向下了解更多</span><div class="line"></div></div>
+</section>
+
+<!-- ============ 旁通道攻擊是什麼 ============ -->
+<section class="sec-what">
+  <div>
+    <p class="section-eyebrow">Understanding the leak</p>
+    <h2 class="section-title">旁通道攻擊是什麼</h2>
+    <p class="lead">
+      旁通道攻擊，指的不是直接攻破系統本身，而是從系統運作時「附帶」洩漏出來的物理或行為訊號，
+      反推出原本應該被保護的資訊。這些訊號不是系統的漏洞，而是它正常運作下必然產生的副產物，
+      因此往往容易被忽略，卻已經被學術研究多次證實是真實可行的資安風險。
+    </p>
+  </div>
+  <div class="trait-list">
+    <div><span class="flag">特徵一</span><p>攻擊者不需要突破系統的防護機制，只需要在旁邊觀察它運作時洩漏出的訊號。</p></div>
+    <div><span class="flag">特徵二</span><p>訊號的形式很廣，可能是聲音、電磁波、耗電量、處理時間差等，種類多元且不易察覺。</p></div>
+    <div><span class="flag">特徵三</span><p>由於多數攻擊屬於被動觀察，故傳統資安工具難以察覺。</p></div>
+    <div><span class="flag">特徵四</span><p>只要蒐集到足夠的訊號，統計與機器學習方法就有機會將其還原成有意義的資訊。</p></div>
+  </div>
+</section>
+
+<!-- ============ 常見情境 ============ -->
+<section class="sec-platform">
+  <p class="section-eyebrow">Where it happens</p>
+  <h2 class="section-title">容易發生旁通道洩漏的情境</h2>
+  <div class="platform-grid">
+    <div class="platform-card">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M15 10l5-3v10l-5-3"/><rect x="2" y="6" width="13" height="12" rx="2"/></svg>
+      <h3>視訊會議與通話</h3>
+      <p>開著麥克風視訊或通話時，環境音可能意外把打字聲一起錄了下來。</p>
+    </div>
+    <div class="platform-card">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/></svg>
+      <h3>公用或共享電腦</h3>
+      <p>咖啡廳、圖書館等公共空間裡，鍵盤聲更容易被附近的裝置採集到。</p>
+    </div>
+    <div class="platform-card">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="18" height="6" rx="1.5"/><rect x="3" y="15" width="18" height="6" rx="1.5"/><line x1="7" y1="6" x2="7.01" y2="6"/><line x1="7" y1="18" x2="7.01" y2="18"/></svg>
+      <h3>雲端主機與伺服器</h3>
+      <p>共享運算資源的環境中，系統資源的使用模式可能被同一台主機上的其他用戶側錄。</p>
+    </div>
+    <div class="platform-card">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="7"/><path d="M12 9v3l2 2"/><path d="M9 2h6"/><path d="M9 22h6"/></svg>
+      <h3>智慧家庭與穿戴裝置</h3>
+      <p>常駐麥克風或感測器的裝置，都是潛在的旁通道竊聽入口，容易被忽略。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 數據 ============ -->
+<section class="sec-data">
+  <p class="section-eyebrow" style="color:var(--signal);">Model performance</p>
+  <h2 class="section-title">系統辨識成效</h2>
+  <p class="lead">
+    我們用真實錄製的打字聲音與系統資源監控資料，測試鍵盤聲學辨識與資源旁通道辨識兩個模型的表現，
+    以下是目前的測試結果。
+  </p>
+  <div class="stat-row">
+    <div class="stat">
+      <div class="num">92.46%</div>
+      <div class="label">字元辨識</div>
+    </div>
+    <div class="stat">
+      <div class="num">75.27%</div>
+      <div class="label">語句還原</div>
+    </div>
+    <div class="stat">
+      <div class="num">97.93%</div>
+      <div class="label">網站辨識</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ footer CTA ============ -->
+<section class="sec-footer">
+  <p class="section-eyebrow">Take the next step</p>
+  <h2 class="section-title">看懂了破綻，接著親自動手驗證</h2>
+  <div class="footer-row">
+    <a class="enter-btn" href="{{ url_for('index') }}">
+      進入網站
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="12" x2="20" y2="12"/><polyline points="13 5 20 12 13 19"/></svg>
+    </a>
+  </div>
+  <p class="footer-note">隱私守門員 — 本頁內容為資安教學與研究展示用途，所有示範資料皆已取得當事人同意。</p>
+</section>
+
+<script src="{{ url_for('static', filename='js/landing.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SCA Monitor · 智慧硬體資安檢測與風險改善平台</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Michroma&family=Noto+Sans+TC:wght@400;500;700;900&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<div class="starfield" aria-hidden="true"></div>
+
+<header class="site-header">
+  <div class="header-inner">
+    <button class="brand" id="brand-home" type="button" aria-label="SCA Monitor，回到介紹頁">
+      <span class="brand-lockup">
+        <span class="brand-name">SCA Monitor</span>
+      </span>
+      <span class="brand-sub">智慧硬體資安檢測與風險改善平台</span>
+      <span class="brand-back" aria-hidden="true">← 回介紹頁</span>
+    </button>
+    <nav class="choice-menu" role="tablist">
+      <button class="choice-btn active" data-tab="home" role="tab" aria-selected="true">
+        <span class="choice-label">首頁</span>
+      </button>
+      <button class="choice-btn" data-tab="detect" role="tab" aria-selected="false">
+        <span class="choice-label">皮可偵測</span>
+      </button>
+      <button class="choice-btn" data-tab="defense" role="tab" aria-selected="false">
+        <span class="choice-label">防禦</span>
+      </button>
+    </nav>
+    <button class="info-btn" id="info-btn" type="button" aria-describedby="info-tip">
+      ⓘ 使用須知
+      <span class="info-tip" id="info-tip">本平台為旁通道資安研究／教學展示工具，僅可用於已取得同意的裝置與測試資料，不得用於未經授權監控他人輸入或網路活動。</span>
+    </button>
+  </div>
+</header>
+
+<main class="shell">
+
+  <div class="stage">
+
+    <!-- ───────────── 內容區 ───────────── -->
+    <div class="content-col">
+
+      <!-- ───────────── 首頁：大皮可＋平台介紹 ───────────── -->
+      <section class="panel active" id="panel-home">
+        <div class="hero-row">
+          <div class="hero-mascot-frame">
+            <img class="mascot hero-mascot-img" src="{{ url_for('static', filename='img/pico-3d.png') }}" alt="皮可" width="600" height="757">
+          </div>
+
+          <div class="hero-bubble">
+            <h1 class="hero-title">嗨，我是皮可！</h1>
+            <p class="hero-tagline">一個把「旁通道攻擊」變成可以動手玩的辨識平台。</p>
+
+            <div class="hero-dynamic">
+              <p class="hero-dynamic-text" id="hero-dynamic-text">點選下面的功能方塊，我來介紹給你聽 ✦</p>
+              <button class="hero-goto-btn" id="hero-goto-btn" type="button" hidden>
+                <span id="hero-goto-label">前往 →</span>
+              </button>
+            </div>
+
+          </div>
+        </div>
+
+        <div class="feature-grid">
+          <button class="feature-card" type="button" data-goto="detect">
+            <span class="feature-icon">🛰️</span>
+            <span class="feature-title">偵測</span>
+          </button>
+
+          <button class="feature-card" type="button" data-goto="defense">
+            <span class="feature-icon">🛡️</span>
+            <span class="feature-title">防禦</span>
+          </button>
+
+          <button class="feature-card" type="button" id="feature-ask">
+            <span class="feature-icon">💬</span>
+            <span class="feature-title">問題</span>
+          </button>
+        </div>
+
+        <div class="home-footnote">
+          <span class="home-footnote-item">🎓 教學展示</span>
+          <span class="home-footnote-item">🔬 研究用途</span>
+          <span class="home-footnote-item">🔒 僅限已取得同意的資料</span>
+        </div>
+      </section>
+
+      <!-- 皮可偵測：合併鍵盤聲學＋資源旁通道 -->
+      <section class="panel" id="panel-detect">
+        <div class="detect-layout">
+
+          <!-- 上傳／一鍵錄製 + 合併辨識結果（聊天已移至右下角浮動皮可） -->
+          <div class="detect-main">
+
+            <div class="card upload-card">
+              <h2>把資料交給皮可</h2>
+              <p class="hint">皮可會自動判斷檔案類型：音訊檔 → 鍵盤聲學辨識；CSV → 資源旁通道辨識，也可以一次丟多個檔案。</p>
+
+              <label class="dropzone" id="detect-dropzone">
+                <input type="file" id="detect-files" accept=".wav,.csv,audio/*" multiple hidden>
+                <span class="dz-icon">⌁</span>
+                <span class="dz-text">拖放音訊或 CSV 檔案，或點擊選擇（可一次選多個）</span>
+                <span class="dz-filename" id="detect-filenames"></span>
+              </label>
+
+              <details class="advanced">
+                <summary>進階：鍵盤聲學手動時間點（選填，若已上傳按鍵事件 CSV 則以 CSV 為準）</summary>
+                <textarea id="ks-events" rows="3" placeholder='例如：[[0.5,"a"],[1.2,"b"],[2.1,"space"]]'></textarea>
+                <p class="hint small">留空則使用能量偵測自動切割按鍵片段。上傳 <code>seconds_elapsed,key</code> 格式的按鍵事件 CSV 會自動偵測並優先使用，不用手動貼這裡。資源旁通道 CSV 需要欄位：Time, CPU Total, CPU Package, Memory Used, Memory, GPU Core, GPU Power, Upload Speed, Download Speed（至少 60 列）。</p>
+              </details>
+
+              <div class="divider"><span>或</span></div>
+
+              <div class="recorder-block">
+                <div class="recorder-row">
+                  <label class="rec-label" for="rec-minutes">一鍵錄製（同時錄音訊＋系統資源）</label>
+                  <input type="number" id="rec-minutes" class="rec-minutes" value="1" min="1" max="15" step="0.5">
+                  <span class="rec-unit">分鐘</span>
+                </div>
+                <div class="rec-controls">
+                  <button class="rec-btn" id="rec-btn">
+                    <span class="rec-dot"></span>
+                    <span id="rec-btn-label">開始一鍵錄製</span>
+                  </button>
+                  <span class="rec-timer mono" id="rec-timer"></span>
+                </div>
+              </div>
+
+              <button class="run-btn" id="detect-run">
+                <span class="run-label">開始辨識已選擇的檔案</span>
+                <span class="run-arrow">→</span>
+              </button>
+
+              <div class="module-status" id="detect-status"></div>
+            </div>
+
+            <div class="card result-merged-card" id="detect-result-card" hidden>
+              <h2>偵測結果</h2>
+
+              <div class="progress-row">
+                <span class="progress-caption" id="detect-progress-caption">錄製進度</span>
+                <div class="progress-track"><div class="progress-fill" id="detect-progress-fill"></div></div>
+              </div>
+
+              <div class="result-line" id="detect-result-line">尚未有辨識結果，上傳資料或按下方一鍵錄製開始吧。</div>
+
+              <button class="dl-btn" id="detect-download-btn" type="button" disabled>⬇ 下載辨識報告 PDF</button>
+
+              <div class="result-detail-wrap">
+                <div class="result-detail-heading">各模組辨識結果</div>
+
+                <div class="result-detail-block">
+                  <div class="result-detail-label">模組一 · 鍵盤聲學辨識</div>
+                  <div class="stage-progress" id="ks-progress" hidden></div>
+                  <div id="ks-empty" class="empty-state">尚未有輸出，上傳或錄製音訊後皮可的分析會顯示在這裡。</div>
+                  <div id="ks-result" class="result-body" hidden>
+
+                    <div class="pipeline-trace">
+                      <div class="trace-step gt" id="ks-groundtruth-row" hidden>
+                        <span class="trace-tag">Ground Truth · 實際輸入</span>
+                        <span class="trace-out mono" id="ks-groundtruth"></span>
+                      </div>
+                      <div class="trace-step">
+                        <span class="trace-tag">Module 1 · CNN</span>
+                        <span class="trace-out mono" id="ks-raw"></span>
+                      </div>
+                      <div class="trace-arrow">↓ rapidfuzz</div>
+                      <div class="trace-step">
+                        <span class="trace-tag">Module 2 · 模糊修正</span>
+                        <span class="trace-out mono" id="ks-mod2"></span>
+                      </div>
+                      <div class="trace-arrow">↓ LLM QLoRA</div>
+                      <div class="trace-step final">
+                        <span class="trace-tag">Module 3 · 最終還原</span>
+                        <span class="trace-out mono emphasis" id="ks-final"></span>
+                      </div>
+                    </div>
+
+                    <div class="meta-row" id="ks-meta"></div>
+
+                    <div class="dl-row" id="ks-download-row" hidden>
+                      <a class="dl-link" id="ks-download-csv" download>⬇ 下載按鍵事件 CSV</a>
+                      <a class="dl-link" id="ks-download-audio" download hidden>⬇ 下載錄音音檔</a>
+                    </div>
+
+                    <details class="raw-json">
+                      <summary>逐鍵細節 / 原始 JSON</summary>
+                      <pre id="ks-json" class="mono"></pre>
+                    </details>
+                  </div>
+                </div>
+
+                <div class="result-detail-block">
+                  <div class="result-detail-label">模組二 · 資源旁通道辨識</div>
+                  <div class="stage-progress is-website" id="wb-progress" hidden></div>
+                  <div id="wb-empty" class="empty-state">尚未有輸出，上傳或錄製 CSV 後皮可的判斷會顯示在這裡。</div>
+                  <div id="wb-result" class="result-body" hidden>
+                    <div class="verdict">
+                      <span class="verdict-label">判斷結果</span>
+                      <span class="verdict-value mono" id="wb-label"></span>
+                      <span class="verdict-conf mono" id="wb-conf"></span>
+                    </div>
+                    <div class="meta-row" id="wb-meta"></div>
+                    <div class="dl-row" id="wb-download-row" hidden>
+                      <a class="dl-link" id="wb-download-csv" download>⬇ 下載這次錄到的資源監控 CSV</a>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+      <!-- 防禦：防禦機制開關 + 皮可原理說明 -->
+      <section class="panel" id="panel-defense">
+        <div class="detect-layout">
+
+          <!-- 防禦開關卡片 + 推薦工具（說明改由右下角浮動皮可顯示） -->
+          <div class="detect-main">
+
+            <div class="card defense-methods-card">
+              <h2>防禦機制</h2>
+              <p class="hint">防禦 A、B 可以直接在網站上一鍵啟用、當場體驗效果；防禦 C 是完整的系統級防禦，為桌面 App 獨享，需要下載安裝。點「說明原理」右下角的皮可會跳出來解釋。</p>
+
+              <div class="defense-grid">
+                <!-- 防禦 A：瀏覽器可一鍵啟用體驗（打字聲遮蔽） -->
+                <div class="defense-card" data-defense="A">
+                  <div class="defense-card-head">
+                    <span class="defense-card-title">防禦 A · 打字聲遮蔽</span>
+                    <label class="toggle-switch">
+                      <input type="checkbox" class="defense-toggle" data-defense="A">
+                      <span class="toggle-slider"></span>
+                    </label>
+                  </div>
+                  <span class="defense-badge live">🖥️ 一鍵啟用（本機）</span>
+                  <p class="defense-card-desc">打開後，在任何視窗打字都會從喇叭隨機播出誘餌鍵盤聲（共 1007 個誘餌音），混入攻擊者錄到的音訊、讓聲學辨識模型誤判。記得開喇叭 🔊</p>
+                  <textarea class="defense-demo-input" id="defense-demo-A" rows="2" placeholder="開啟後任何視窗打字都會觸發；也可以在這裡試打…"></textarea>
+                  <button class="defense-info-btn" type="button" data-defense="A">ℹ️ 說明原理</button>
+                  <div class="defense-card-status" id="defense-status-A"></div>
+                </div>
+
+                <!-- 防禦 B：瀏覽器可一鍵啟用體驗（資源掩護雜訊） -->
+                <div class="defense-card" data-defense="B">
+                  <div class="defense-card-head">
+                    <span class="defense-card-title">防禦 B · 資源掩護雜訊</span>
+                    <label class="toggle-switch">
+                      <input type="checkbox" class="defense-toggle" data-defense="B">
+                      <span class="toggle-slider"></span>
+                    </label>
+                  </div>
+                  <span class="defense-badge live">🖥️ 一鍵啟用（本機）</span>
+                  <p class="defense-card-desc">打開後，會在背景製造隨機、非週期性的假負載（CPU／記憶體／網路），把真實使用模式蓋掉、拉平不同網站的特徵差異。</p>
+                  <label class="defense-intensity-row">強度
+                    <select id="defense-intensity-B" class="defense-intensity-sel">
+                      <option value="low">low（輕）</option>
+                      <option value="medium" selected>medium（中）</option>
+                      <option value="high">high（強）</option>
+                    </select>
+                  </label>
+                  <div class="defense-demo-meter" id="defense-meter-B" hidden>
+                    <div class="defense-meter-bar"><span id="defense-meter-fill-B"></span></div>
+                    <span class="defense-meter-text" id="defense-meter-text-B">背景掩護中…</span>
+                  </div>
+                  <button class="defense-info-btn" type="button" data-defense="B">ℹ️ 說明原理</button>
+                  <div class="defense-card-status" id="defense-status-B"></div>
+                </div>
+
+                <!-- 防禦 C：完整系統級防禦，App 獨享、需下載 -->
+                <div class="defense-card is-app" data-defense="C">
+                  <div class="defense-card-head">
+                    <span class="defense-card-title">防禦 C · 完整系統級防禦</span>
+                    <span class="defense-badge app">🔒 App 獨享</span>
+                  </div>
+                  <p class="defense-card-desc">全系統層級的防護：跨所有程式的誘餌鍵盤聲＋FFT 帶通遮蔽、記憶體／網路掩護、CPU 突波保護。需存取系統資源，瀏覽器做不到，須下載桌面 App。</p>
+                  <button class="defense-info-btn" type="button" data-defense="C">ℹ️ 說明原理</button>
+                  <div class="defense-card-status" id="defense-status-C"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card defense-apps-card">
+              <h2>付費 APP</h2>
+              <div class="app-promo">
+                <img class="app-promo-pico" src="{{ url_for('static', filename='img/pico-3d.png') }}" alt="SCA Monitor">
+                <div class="app-promo-info">
+                  <div class="defense-card-title">SCA Monitor</div>
+                  <p class="defense-card-desc app-promo-desc">全系統層級的防護</p>
+                </div>
+                <a class="defense-download-btn app-promo-download" href="/download/defense" download role="button">⬇ 下載</a>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+</main>
+
+<!-- ═══════════ 浮動皮可（偵測／防禦頁的客服式聊天） ═══════════ -->
+<div class="pico-scrim" id="pico-scrim"></div>
+
+<div class="pico-dock hidden" id="pico-dock">
+  <div class="pico-bubble" id="pico-bubble"></div>
+  <button class="pico-launch" id="pico-launch" type="button" aria-label="打開皮可聊天">
+    <span class="pico-ring"></span>
+    <span class="pico-ndot" id="pico-ndot">1</span>
+    <img class="pico-launch-img" src="{{ url_for('static', filename='img/pico-3d.png') }}" alt="皮可">
+  </button>
+</div>
+
+<div class="pico-panel hidden" id="pico-panel" role="dialog" aria-label="皮可聊天">
+  <div class="pico-panel-head">
+    <span class="pico-panel-av"><img class="pico-panel-avatar detect-chat-avatar-img" src="{{ url_for('static', filename='img/pico-3d-avatar.png') }}" alt=""></span>
+    <span class="pico-panel-t"><b>皮可 Pico</b><span>線上・隨時為你解答</span></span>
+    <button class="pico-hbtn" id="pico-expand" type="button" title="放大／縮小" aria-label="放大或縮小">⛶</button>
+    <button class="pico-hbtn" id="pico-close" type="button" title="關閉" aria-label="關閉">&times;</button>
+  </div>
+  <div class="pico-body" id="pico-body"></div>
+  <form class="pico-foot" id="pico-form">
+    <button type="button" class="pico-plus" id="pico-plus" title="附加音訊或 CSV 檔案給偵測用">+</button>
+    <textarea class="pico-input" id="pico-input" rows="1" placeholder="問皮可…" maxlength="2000"></textarea>
+    <button class="pico-sendbtn" type="submit" id="pico-send" title="送出">➤</button>
+  </form>
+</div>
+
+<script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

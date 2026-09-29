@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>HardwareAgent</AssemblyName>
+    <!-- LibreHardwareMonitor 需要讀取硬體感測器，Windows 上通常需要以系統管理員身分執行 -->
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- 直接參照使用者提供的 LibreHardwareMonitor 0.9.6 原始碼（見 vendor/），
+         而不是猜版本號去抓 NuGet 上的 LibreHardwareMonitorLib 套件。
+         這個函式庫本身還是有幾個自己的 NuGet 相依套件（HidSharp、System.Management 等），
+         第一次 dotnet build/run 一樣需要能連到 NuGet 才能還原這些套件。 -->
+    <ProjectReference Include="vendor\LibreHardwareMonitorLib\LibreHardwareMonitorLib.csproj" />
+  </ItemGroup>
+
+</Project>

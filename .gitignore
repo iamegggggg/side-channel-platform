@@ -1,0 +1,55 @@
+# ===== 機密:絕對不要上傳 =====
+.env
+.env.*
+token.txt
+*.key
+*.pem
+
+# ===== Python =====
+venv/
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# ===== 大型二進位改用 Git LFS(見 .gitattributes) =====
+# 若你「不想用 LFS」,把下面幾行的註解拿掉,改成直接忽略模型,
+# 再於 README 說明組員去哪下載模型:
+# *.pth
+# *.safetensors
+# models/keystroke/my_asca_model_v24/tokenizer.json
+
+# ===== 錄音 / 暫存 / 產出 =====
+*.wav
+uploads_tmp/*
+!uploads_tmp/.gitkeep
+defense_website_results.csv
+
+# ===== 作業系統 =====
+.DS_Store
+Thumbs.db
+
+# ===== 備份檔(自動排除)=====
+*.bak
+*.bak*
+*.bakvid
+
+# ===== 建置產物 =====
+*.exe
+downloads/*.exe
+
+# ===== 舊版/重複的開場影片(只保留 intro-v7 與 demo)=====
+static/media/intro-v2.mp4
+static/media/intro-v3.mp4
+static/media/intro-v4.mp4
+static/media/intro-v5.mp4
+static/media/intro-v6.mp4
+static/media/intro-poster-v2.jpg
+static/media/intro-poster-v3.jpg
+static/media/intro-poster-v4.jpg
+static/media/intro-poster-v5.jpg
+static/media/intro-poster-v6.jpg
+static/media/demo-1.mp4
+
+# ===== 允許提交 env 範本 =====
+!.env.example

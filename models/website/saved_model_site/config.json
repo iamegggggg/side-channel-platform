@@ -1,0 +1,27 @@
+{
+  "model_type": "site",
+  "label_names": [
+    "Google",
+    "Netflix",
+    "Teams",
+    "Game"
+  ],
+  "features": [
+    "CPU Total",
+    "CPU Package",
+    "Memory Used",
+    "Memory",
+    "GPU Core",
+    "GPU Power",
+    "Upload Speed",
+    "Download Speed"
+  ],
+  "window_size": 60,
+  "num_classes": 4,
+  "prefix_map": {
+    "google": 0,
+    "netflix": 1,
+    "teams": 2,
+    "game": 3
+  }
+}

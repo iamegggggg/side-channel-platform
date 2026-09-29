@@ -1,0 +1,35 @@
+flask
+python-dotenv
+
+# Module 1: keyboard acoustic recognition
+torch
+numpy
+pandas
+librosa
+opencv-python-headless
+rapidfuzz
+transformers
+peft
+accelerate
+bitsandbytes
+sounddevice   # one-click recording: server-side microphone (needs system PortAudio)
+pynput        # one-click recording: server-side global key events
+soundfile     # Defense A (keystroke acoustic masking): read decoy_sounds wav files
+
+# Module 2: resource side-channel website recognition
+tensorflow
+scikit-learn
+scipy
+psutil
+requests
+
+# Optional: only if you have an NVIDIA GPU (for GPU usage/power in live recording).
+# No NVIDIA GPU? You can delete this line; GPU columns will be filled with 0.
+nvidia-ml-py
+
+# Module 3: ask-Pico chat (LLM) via Google Gemini
+google-genai
+
+# Analysis report: export detection results as a 2-page PDF (P1 details / P2 defense).
+# Uses reportlab's built-in CJK font (STSong-Light); no extra font file needed.
+reportlab
