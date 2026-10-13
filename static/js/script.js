@@ -838,23 +838,45 @@ let combinedTimerHandle = null;
 let combinedAutoStopHandle = null;
 let combinedStart = 0;
 let combinedDurationSec = 60;
+let recStarting = false;  // 正在啟動錄製（等待伺服器回應）中，用來防止重複點擊
 
 async function startCombinedRecording() {
+  if (recStarting || combinedRecording) return;  // 防止重複點擊造成重複啟動
+  recStarting = true;
+  // 點下去立刻給回饋，避免等待伺服器回應的空窗期看起來像「沒反應」
+  recBtn.disabled = true;
+  recBtn.classList.add("starting");
+  recLabel.textContent = "啟動中…";
+  detectStatus.classList.remove("err");
+  detectStatus.textContent = "正在啟動錄製…";
+
   const minutes = Math.max(parseFloat(recMinutesInput.value) || 1, 0.5);
   combinedDurationSec = minutes * 60;
-  detectStatus.classList.remove("err");
-  detectStatus.textContent = "";
 
-  const micOk = await startMicRecording();
-  const resOk = await startResourceRecording(minutes);
+  let micOk = false, resOk = false;
+  try {
+    micOk = await startMicRecording();
+    resOk = await startResourceRecording(minutes);
+  } catch (err) {
+    detectStatus.textContent = "啟動錄製時發生錯誤：" + err.message;
+    detectStatus.classList.add("err");
+  }
 
   if (!micOk && !resOk) {
-    setMascot("error", "麥克風跟系統資源錄製都啟動失敗了，看看下面的錯誤訊息。");
+    setMascot("error", "麥克風跟系統資源錄製都啟動失敗了，看看下面的錯誤訊息。可以稍等一下再按一次。");
+    // 還原按鈕，讓使用者可以重試
+    recBtn.disabled = false;
+    recBtn.classList.remove("starting");
+    recLabel.textContent = "開始一鍵錄製";
+    recStarting = false;
     return;
   }
 
   showDetectResultCard();
   combinedRecording = true;
+  recStarting = false;
+  recBtn.disabled = false;
+  recBtn.classList.remove("starting");
   combinedStart = Date.now();
   detectProgressFill.classList.remove("busy");
   detectProgressFill.style.width = "0%";
@@ -893,19 +915,85 @@ async function stopCombinedRecording() {
   if (combinedAutoStopHandle) clearTimeout(combinedAutoStopHandle);
   recBtn.classList.remove("recording");
   recLabel.textContent = "開始一鍵錄製";
+  recBtn.disabled = true;  // 辨識期間先鎖住按鈕，避免在上一筆還在處理時又啟動新錄製
 
-  // 音訊跟系統資源現在都是伺服器端錄製工作，兩邊都先停止、再各自觸發辨識
-  await Promise.all([stopMicRecording(), stopResourceRecording()]);
-  detectProgressFill.classList.add("busy");
-  setMascot("analyzing", "錄製結束，兩邊資料都在整理中…");
-  detectStatus.textContent = "錄製結束，辨識中…";
-  await pollResourceUntilDone();
-  await Promise.all([finishMicRecording(), finishResourceRecording()]);
+  // 這次實際錄了多久；計時器自動停止會有些微誤差，給一點容忍值
+  const elapsedSec = (Date.now() - combinedStart) / 1000;
+  const REACH_TOLERANCE = 0.75;
+  const reachedTarget = elapsedSec >= (combinedDurationSec - REACH_TOLERANCE);
+
+  try {
+    // 不論有沒有達標，都先停止伺服器端的錄製工作，釋放麥克風
+    await Promise.all([stopMicRecording(), stopResourceRecording()]);
+
+    if (!reachedTarget) {
+      // 未達要求時間：直接結束，不把資料丟進模型辨識（省去漫長等待）
+      detectProgressFill.classList.remove("busy");
+      detectProgressFill.style.width = "0%";
+      const need = fmtTimer(combinedDurationSec);
+      const got = fmtTimer(elapsedSec);
+      detectStatus.textContent = `錄製資料未達要求時間（需 ${need}，實際只錄到 ${got}），已略過辨識，請重新錄製到設定時間。`;
+      detectStatus.classList.add("err");
+      setMascot("error", `這次只錄到 ${got}，還沒到設定的 ${need}，我就先不送去辨識囉～麻煩重錄到時間再試一次！`);
+      // 丟棄這次的工作，之後不會對它做辨識
+      ksJobId = null;
+      wbJobId = null;
+      return;
+    }
+
+    // 有達標：照常跑辨識
+    detectProgressFill.classList.add("busy");
+    setMascot("analyzing", "錄製結束，兩邊資料都在整理中…");
+    detectStatus.textContent = "錄製結束，辨識中…";
+    await pollResourceUntilDone();
+    await Promise.all([finishMicRecording(), finishResourceRecording()]);
+  } finally {
+    recBtn.disabled = false;  // 不論成功或失敗都解鎖，讓使用者可再次錄製
+  }
 }
 
+// 一鍵錄製・使用須知確認視窗
+// recConsented 只存在記憶體中：同一次瀏覽同意一次後就不再跳出，
+// 但重新整理網頁後變數重置，會再次要求確認。
+let recConsented = false;
+const consentScrim = document.getElementById("consent-scrim");
+const consentAgreeBtn = document.getElementById("consent-agree");
+const consentCancelBtn = document.getElementById("consent-cancel");
+
+function openConsent() {
+  if (!consentScrim) { startCombinedRecording(); return; }
+  consentScrim.classList.add("show");
+  consentScrim.setAttribute("aria-hidden", "false");
+  if (consentAgreeBtn) consentAgreeBtn.focus();
+}
+function closeConsent() {
+  if (!consentScrim) return;
+  consentScrim.classList.remove("show");
+  consentScrim.setAttribute("aria-hidden", "true");
+}
+if (consentAgreeBtn) {
+  consentAgreeBtn.addEventListener("click", () => {
+    recConsented = true;
+    closeConsent();
+    startCombinedRecording();
+  });
+}
+if (consentCancelBtn) consentCancelBtn.addEventListener("click", closeConsent);
+if (consentScrim) {
+  // 點遮罩空白處關閉（視為尚未同意）
+  consentScrim.addEventListener("click", (e) => {
+    if (e.target === consentScrim) closeConsent();
+  });
+}
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && consentScrim && consentScrim.classList.contains("show")) closeConsent();
+});
+
 recBtn.addEventListener("click", () => {
-  if (combinedRecording) stopCombinedRecording();
-  else startCombinedRecording();
+  if (recStarting) return;  // 啟動中，忽略重複點擊
+  if (combinedRecording) { stopCombinedRecording(); return; }
+  if (!recConsented) { openConsent(); return; }
+  startCombinedRecording();
 });
 
 // 保險：錄製中時，空白鍵／Enter 不要觸發這顆按鈕（避免打字時誤停錄製）

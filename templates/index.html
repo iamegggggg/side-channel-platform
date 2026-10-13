@@ -287,7 +287,6 @@
             </div>
 
             <div class="card defense-apps-card">
-              <h2>付費 APP</h2>
               <div class="app-promo">
                 <img class="app-promo-pico" src="{{ url_for('static', filename='img/pico-3d.png') }}" alt="SCA Monitor">
                 <div class="app-promo-info">
@@ -332,6 +331,29 @@
     <textarea class="pico-input" id="pico-input" rows="1" placeholder="問皮可…" maxlength="2000"></textarea>
     <button class="pico-sendbtn" type="submit" id="pico-send" title="送出">➤</button>
   </form>
+</div>
+
+
+<!-- ═══════════ 一鍵錄製・使用須知確認視窗 ═══════════ -->
+<div class="consent-scrim" id="consent-scrim" aria-hidden="true">
+  <div class="consent-modal" role="dialog" aria-modal="true" aria-labelledby="consent-title" aria-describedby="consent-body">
+    <div class="consent-badge">⚠ 使用須知</div>
+    <h2 class="consent-title" id="consent-title">開始錄製前，請先確認</h2>
+    <div class="consent-body" id="consent-body">
+      <p>一鍵錄製會<b>同時開啟你的麥克風、並記錄系統資源用量</b>，用來示範旁通道攻擊如何「只靠聲音與資源變化」就推測你打了什麼。</p>
+      <ul class="consent-list">
+        <li>本平台僅供<b>資安教學與研究展示</b>，請勿用於未經授權的監控或蒐證。</li>
+        <li>只能在<b>你自己的裝置</b>、或已<b>取得當事人同意</b>的情況下錄製。</li>
+        <li>錄製期間請<b>避免輸入真實密碼、個資或機密內容</b>。</li>
+        <li>錄到的資料<b>僅用於團隊研究使用</b>，不會另作他用。</li>
+      </ul>
+      <p class="consent-fine">點選「我已了解並同意」即表示你已閱讀並接受以上條款。本次瀏覽後將不再提醒；重新整理網頁會再次顯示。</p>
+    </div>
+    <div class="consent-actions">
+      <button class="consent-btn consent-cancel" id="consent-cancel" type="button">再想想</button>
+      <button class="consent-btn consent-agree" id="consent-agree" type="button">我已了解並同意，開始錄製 →</button>
+    </div>
+  </div>
 </div>
 
 <script src="{{ url_for('static', filename='js/script.js') }}"></script>
