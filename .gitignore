@@ -53,3 +53,10 @@ static/media/demo-1.mp4
 
 # ===== 允許提交 env 範本 =====
 !.env.example
+
+# ===== 本機雜物 =====
+Users/
+_to_delete/
+
+# ===== Claude Code 個人設定（共用的 .claude/settings.json 要提交）=====
+.claude/settings.local.json

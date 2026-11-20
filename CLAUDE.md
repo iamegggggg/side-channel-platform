@@ -1,0 +1,82 @@
+# SCA Monitor — 給 AI 助手的專案說明
+
+> 這份檔案會在每次對話開始時自動載入。請先讀完再動手。
+> 人類版的完整流程說明在 `docs/WORKFLOW.md`。
+
+## 這是什麼
+
+旁通道（side-channel）資安教育平台，資管系畢業專題，參加競賽用。
+Flask 後端 + 單頁前端，兩個辨識模組、兩種網頁版防禦，另有桌面防護程式 SCA-Defense（不在這個 repo）。
+
+- 模組一・鍵盤聲學辨識：`.wav` → CoAtNetLite CNN 逐鍵辨識 → rapidfuzz 模糊字典修正 → Llama-3.2-3B QLoRA 語意還原
+- 模組二・資源旁通道辨識：60 列 LHM 資源紀錄（CPU/記憶體/GPU/網速）→ Keras 模型 → 搜尋/影音/聊天/遊戲
+- 防禦 A：誘餌按鍵聲（1007 個 wav）；防禦 B：資源掩護雜訊
+- 皮可聊天：Google Gemini（`/api/chat/ask`），常見問題在 `pico_faq.json`
+
+## 怎麼跑
+
+```bat
+REM Windows（第一次：setup_windows.bat；之後：start_windows.bat）
+venv\Scripts\activate
+python app.py          REM http://localhost:5000
+```
+
+- 沒有自動化測試。改完至少要：`python -m py_compile app.py`，再開瀏覽器手動走一遍改到的頁面。
+- 模型載入很慢、需要 GPU 才會快；只改前端時不必等模型。
+
+## 檔案地圖
+
+| 位置 | 內容 |
+|---|---|
+| `app.py` | Flask 路由與全部 API（`/api/keystroke/*`、`/api/website/*`、`/api/defense/*`、`/api/report/pdf`、`/api/chat/*`、`/api/quiz/*`） |
+| `templates/index.html` | 主平台單頁（hash 路由切換分頁） |
+| `templates/landing.html` | 介紹頁 |
+| `static/js/script.js`、`static/css/style.css` | 前端邏輯與樣式 |
+| `models/keystroke/`、`models/website/` | 兩個模組的 pipeline 與權重（大檔走 Git LFS） |
+| `defenses/` | 防禦 A、B 的實作 |
+| `quiz_module/` | 小測驗題庫 |
+| `docs/design/redesign-demo.html` | **改版的設計規格**：新平台長相與互動都以這份 demo 為準 |
+| `docs/WORKFLOW.md` | 人類看的協作流程 |
+
+## 工作流程（一定要照做）
+
+1. **先有 issue 才動工。** 沒有 issue 編號就先用 `/issue` 寫一張，讓使用者確認後建立。
+2. **從 issue 開分支，不准直接改 `main`。** 用 `/start <issue 編號>`。分支名：`feat/<編號>-<簡述>`、`fix/…`、`docs/…`、`chore/…`、`style/…`。
+3. **小步提交。** commit 訊息格式：`<type>(<範圍>): <中文說明> (#<編號>)`，例：`feat(home): 新增防禦前後對照卡片 (#12)`。
+4. **提交前驗證。** 用 `/check`。
+5. **開 PR，由人合併。** 用 `/pr`，內文要有 `Closes #<編號>`。**不要自己 merge、不要 force push、不要 `reset --hard`。**
+6. 一個 issue 只做一件事。做到一半發現別的問題，開新 issue，不要順手改。
+
+## 絕對規則
+
+- **機密**：不要讀、印出或提交 `.env`（裡面有 GEMINI_API_KEY、HF_TOKEN）。需要設定值時看 `.env.example`。
+- **不要再產生 `*.bak` 備份檔**（專案裡已經有一堆）。git 就是備份；要保留舊版就開分支。
+- **數據不能捏造。** 畫面或文件上的實測數字只能用下面「已核實數字」。示範用的假資料一定要在畫面上標「示範」。
+- **競賽規則**：
+  - 作品不得已商品化：不要寫「購買、訂閱、價格、試用、立即下單」這類字眼，用「規劃中」「企業版構想」。
+  - 不得使用中國或中資的模型與服務（目前用 Meta Llama、Google Gemini，換模型前先問）。
+  - 不要放成員姓名、學校、指導老師（匿名審查）。
+- **介面文字用繁體中文**，語氣白話、簡短；英文只用在專有名詞或語言切換的英文版。
+- 不確定需求時先問，不要猜。
+
+## 已核實的實測數字（只能引用這些）
+
+| 項目 | 數字 |
+|---|---|
+| 鍵盤：字元正確率（CNN → 模糊修正 → LLM） | 88.41% → 89.53% → 92.46% |
+| 鍵盤：單字正確率 | 54.31% → 87.22% |
+| 鍵盤：整句完全正確 | 2.5% → 57.5% |
+| 防禦 A：字元正確率 | 92.46% → 64.60% |
+| 防禦 A：BLEU（0–100 分，不是 %） | 75.27 → 39.53 |
+| 網站辨識準確率 / Macro-F1 | 97.93%（0.98） |
+| 防禦 B：網站辨識 / Macro-F1 | 44.23%（0.34），防禦後模型多半猜成「遊戲」 |
+| 網站辨識跨電腦 | 93.28% |
+| 手機錄音的鍵盤辨識 | 12–20% |
+| 鍵盤跨裝置 | 文件中有 73% 與 78.92% 兩種說法，**未確認，不要引用** |
+
+文獻數字可以引用，但必須標出處，不能寫成專題實測。
+
+## 改版（進行中）
+
+前端要改成 `docs/design/redesign-demo.html` 的樣子：深色資安風格、首頁「防禦前後」與「攻擊者錄到的你」、偵測 → 報告 → 防禦 → 回報告的流程、右下角皮可、網站導覽、中英切換。
+做法：**一頁一個 issue**，把 demo 裡的版面搬進 `templates/` 與 `static/`，並把 demo 的模擬資料換成真正的 API 回傳。demo 裡的模擬邏輯（`simulate`、`siteProbs`）只是示意，不要搬進正式版。

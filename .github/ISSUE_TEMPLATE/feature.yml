@@ -1,0 +1,41 @@
+name: 功能 / 改版
+description: 新增功能、改版某個頁面
+title: "[功能] "
+labels: ["feature"]
+body:
+  - type: textarea
+    id: background
+    attributes:
+      label: 背景
+      description: 為什麼要做這件事？
+    validations:
+      required: true
+  - type: textarea
+    id: todo
+    attributes:
+      label: 要做的事
+      description: 條列，具體到頁面或檔案
+      placeholder: |
+        - 首頁改成 docs/design/redesign-demo.html 的版型
+        - …
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: 驗收標準
+      description: 每一條都要能實際檢查
+      placeholder: |
+        - [ ] 首頁在電腦與手機寬度都正常顯示
+        - [ ] …
+    validations:
+      required: true
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: 不在這次範圍
+  - type: textarea
+    id: reference
+    attributes:
+      label: 參考資料
+      description: 設計稿、截圖、相關 issue
