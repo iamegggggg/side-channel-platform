@@ -1,0 +1,37 @@
+name: 錯誤回報
+description: 有東西壞掉或跟預期不同
+title: "[錯誤] "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: 發生了什麼
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 重現步驟
+      placeholder: |
+        1. 開啟 …
+        2. 點 …
+        3. 看到 …
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 預期應該是
+    validations:
+      required: true
+  - type: textarea
+    id: env
+    attributes:
+      label: 環境與錯誤訊息
+      description: 作業系統、瀏覽器、終端機的錯誤訊息（記得遮掉金鑰）
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: 修好的標準
+      placeholder: "- [ ] 照上面步驟操作不再出錯"
