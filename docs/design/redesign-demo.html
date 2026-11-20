@@ -2788,30 +2788,6 @@ setLang(LANG,true);
 
   if(RM) return;
 
-  /* 首頁大標：像攻擊者還原一樣，先亂碼再一個字一個字對上 */
-  var POOL="旁通道攻擊鍵盤聲音資源洩漏模型還原密碼按鍵頻率雜訊誘餌";
-  function decode(h){
-    if(!h||h.dataset.done) return; h.dataset.done="1";
-    /* 直接改原本的文字節點（不重建 innerHTML），語言切換才找得到原文 */
-    var nodes=[], w=document.createTreeWalker(h,NodeFilter.SHOW_TEXT); while(w.nextNode()) if(w.currentNode.nodeValue.trim()) nodes.push(w.currentNode);
-    var finals=nodes.map(function(n){ return n.nodeValue; }), total=finals.join("").length, t0=performance.now(), D=1100;
-    var stop=false;
-    /* 動畫中途切換語言：先把字放回定稿，再交給翻譯處理 */
-    addEventListener("sca-lang-before",function(){ if(stop) return; stop=true; nodes.forEach(function(n,idx){ n.nodeValue=finals[idx]; }); },{once:true});
-    (function step(t){
-      if(stop) return;
-      var k=Math.min(1,(t-t0)/D), shown=Math.floor(k*total), c=0;
-      var PL=document.documentElement.lang==="en"?"ABCDEFGHIJKLMNOPQRSTUVWXYZ#%&@":POOL;
-      nodes.forEach(function(n,idx){
-        if(k>=1){ n.nodeValue=finals[idx]; return; }
-        n.nodeValue=finals[idx].split("").map(function(ch){ var i=c++; if(i<shown||/[，。,.\s]/.test(ch)) return ch; return PL[Math.floor(Math.random()*PL.length)]; }).join("");
-      });
-      if(k<1) requestAnimationFrame(step); else stop=true;
-    })(t0);
-  }
-  function maybeDecode(){ if(!$("#v-home").hidden) decode($("#v-home .hero h1")); }
-  addEventListener("hashchange",function(){ setTimeout(maybeDecode,20); }); maybeDecode();
-
   /* 數字從 0 跳到目標值 */
   var NUMSEL=".rk-t b, .meta b, .paper .stat, .sitebar .lab .mono, .cmp td.n, .cx-c .s, .verdict .mono, .hv-row .lab .mono";
   function countUp(el){
