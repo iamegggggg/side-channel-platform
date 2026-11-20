@@ -2754,6 +2754,7 @@ mo.observe(document.body,{childList:true,subtree:true,characterData:true,attribu
 var btn=document.createElement("button"); btn.type="button"; btn.className="lang-btn"; btn.id="lang-btn";
 var hw=document.querySelector("header.top .wrap"); if(hw) hw.appendChild(btn);
 function setLang(l,first){
+  if(!first) dispatchEvent(new Event("sca-lang-before"));
   LANG=l; window.SCA_LANG=l; try{ localStorage.setItem("sca-lang",l); }catch(e){}
   document.documentElement.lang=(l==="en"?"en":"zh-Hant");
   if(l==="en") walk(document.body); else if(!first) restore();
@@ -2791,12 +2792,21 @@ setLang(LANG,true);
   var POOL="旁通道攻擊鍵盤聲音資源洩漏模型還原密碼按鍵頻率雜訊誘餌";
   function decode(h){
     if(!h||h.dataset.done) return; h.dataset.done="1";
-    var lines=h.innerHTML.split(/<br\s*\/?>/i).map(function(x){ var d=document.createElement("div"); d.innerHTML=x; return d.textContent; });
-    var total=lines.join("").length, t0=performance.now(), D=1100;
+    /* 直接改原本的文字節點（不重建 innerHTML），語言切換才找得到原文 */
+    var nodes=[], w=document.createTreeWalker(h,NodeFilter.SHOW_TEXT); while(w.nextNode()) if(w.currentNode.nodeValue.trim()) nodes.push(w.currentNode);
+    var finals=nodes.map(function(n){ return n.nodeValue; }), total=finals.join("").length, t0=performance.now(), D=1100;
+    var stop=false;
+    /* 動畫中途切換語言：先把字放回定稿，再交給翻譯處理 */
+    addEventListener("sca-lang-before",function(){ if(stop) return; stop=true; nodes.forEach(function(n,idx){ n.nodeValue=finals[idx]; }); },{once:true});
     (function step(t){
+      if(stop) return;
       var k=Math.min(1,(t-t0)/D), shown=Math.floor(k*total), c=0;
-      h.innerHTML=lines.map(function(L){ return L.split("").map(function(ch){ var i=c++; if(i<shown||/[，。,.\s]/.test(ch)) return ch; var PL=document.documentElement.lang==="en"?"ABCDEFGHIJKLMNOPQRSTUVWXYZ#%&@":POOL; return PL[Math.floor(Math.random()*PL.length)]; }).join(""); }).join("<br>");
-      if(k<1) requestAnimationFrame(step); else h.innerHTML=lines.join("<br>");
+      var PL=document.documentElement.lang==="en"?"ABCDEFGHIJKLMNOPQRSTUVWXYZ#%&@":POOL;
+      nodes.forEach(function(n,idx){
+        if(k>=1){ n.nodeValue=finals[idx]; return; }
+        n.nodeValue=finals[idx].split("").map(function(ch){ var i=c++; if(i<shown||/[，。,.\s]/.test(ch)) return ch; return PL[Math.floor(Math.random()*PL.length)]; }).join("");
+      });
+      if(k<1) requestAnimationFrame(step); else stop=true;
     })(t0);
   }
   function maybeDecode(){ if(!$("#v-home").hidden) decode($("#v-home .hero h1")); }
