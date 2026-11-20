@@ -1057,14 +1057,22 @@ def chat_ask():
         )
 
         def _is_transient(err):
-            # 503/429/500 這類是「暫時性」錯誤，重試常常就會好
+            # 503/429/500 以及「連線被切斷 / 逾時」這類都是暫時性錯誤，重試常常就會好
             code = getattr(err, "code", None) or getattr(err, "status_code", None)
             s = str(err)
-            return code in (429, 500, 503) or any(
+            cls = err.__class__.__name__
+            return code in (429, 500, 502, 503, 504) or any(
                 k in s
-                for k in ("503", "UNAVAILABLE", "overloaded", "high demand",
-                          "RESOURCE_EXHAUSTED", "INTERNAL", "500")
-            )
+                for k in ("503", "502", "504", "UNAVAILABLE", "overloaded", "high demand",
+                          "RESOURCE_EXHAUSTED", "INTERNAL", "500",
+                          "Server disconnected", "disconnected", "reset by peer",
+                          "Connection reset", "connection reset", "ConnectionError",
+                          "RemoteProtocolError", "EOF occurred",
+                          "timed out", "timeout", "Timeout", "Read timed out",
+                          "Temporary failure in name resolution")
+            ) or cls in ("RemoteProtocolError", "ConnectError", "ConnectTimeout",
+                         "ReadTimeout", "ReadError", "WriteError", "PoolTimeout",
+                         "ConnectionError", "NetworkError", "ServerError")
 
         resp = None
         last_err = None
