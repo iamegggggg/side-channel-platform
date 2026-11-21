@@ -30,7 +30,6 @@ python app.py          REM http://localhost:5000
 |---|---|
 | `app.py` | Flask 路由與全部 API（`/api/keystroke/*`、`/api/website/*`、`/api/defense/*`、`/api/report/pdf`、`/api/chat/*`、`/api/quiz/*`） |
 | `templates/index.html` | 主平台單頁（hash 路由切換分頁） |
-| `templates/landing.html` | 介紹頁 |
 | `static/js/script.js`、`static/css/style.css` | 前端邏輯與樣式 |
 | `models/keystroke/`、`models/website/` | 兩個模組的 pipeline 與權重（大檔走 Git LFS） |
 | `defenses/` | 防禦 A、B 的實作 |
