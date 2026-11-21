@@ -78,5 +78,10 @@ python app.py          REM http://localhost:5000
 
 ## 改版（進行中）
 
-前端要改成 `docs/design/redesign-demo.html` 的樣子：深色資安風格、首頁「防禦前後」與「攻擊者錄到的你」、偵測 → 報告 → 防禦 → 回報告的流程、右下角皮可、網站導覽、中英切換。
+前端要改成 `docs/design/redesign-demo.html`（草案 v22，已定案）的樣子，細節看 `docs/design/README.md`：
+- 淺色主題（淺紅漸層背景、白卡片、深青綠強調色）、背景大鍵盤特效
+- 選單：首頁、小測驗、偵測、防禦、企業方案；**檢測報告併進防禦頁**，流程是 偵測 → 防禦（含報告）
+- 九種皮可表情圖在 `static/img/pico/`，用法見 `docs/design/README.md`
+- 右下角皮可聊天（保留現有 Gemini 串接）、網站導覽、中英切換
+
 做法：**一頁一個 issue**，把 demo 裡的版面搬進 `templates/` 與 `static/`，並把 demo 的模擬資料換成真正的 API 回傳。demo 裡的模擬邏輯（`simulate`、`siteProbs`）只是示意，不要搬進正式版。
