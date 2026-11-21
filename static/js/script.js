@@ -43,7 +43,7 @@ const IDLE_LINES = {
 };
 
 // ── 分頁切換：用網址 hash（#home、#detect、#defense）當路由 ──
-// 頁首選單是 <a href="#xxx" data-tab="xxx">；換頁靠 hashchange，所以 /app#detect 能直接開、上一頁也會動。
+// 頁首選單是 <a href="#xxx" data-tab="xxx">；換頁靠 hashchange，所以 /#detect 能直接開、上一頁也會動（舊連結 /app#detect 由伺服器轉到 /，hash 會保留）。
 const tabBtns = document.querySelectorAll("nav.main a[data-tab]");
 const panels = {
   home: document.getElementById("panel-home"),
@@ -1388,6 +1388,6 @@ if (cDownloadBtn) {
   });
 }
 
-// ── 載入時依網址 hash 決定顯示哪一頁（例如 /app#detect）──
+// ── 載入時依網址 hash 決定顯示哪一頁（例如 /#detect）──
 activateTab(tabFromHash());
 scrollToHashTarget();

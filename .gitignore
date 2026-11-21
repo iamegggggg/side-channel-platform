@@ -38,7 +38,7 @@ Thumbs.db
 *.exe
 downloads/*.exe
 
-# ===== 舊版/重複的開場影片(只保留 intro-v7 與 demo)=====
+# ===== 舊版/重複的開場影片(前導網站已移除，這些檔案不再使用；只是避免本機殘留檔被誤提交)=====
 static/media/intro-v2.mp4
 static/media/intro-v3.mp4
 static/media/intro-v4.mp4

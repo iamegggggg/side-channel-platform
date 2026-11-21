@@ -12,7 +12,7 @@ import json
 import os
 import tempfile
 
-from flask import Flask, Response, jsonify, render_template, request
+from flask import Flask, Response, jsonify, redirect, render_template, request
 
 try:
     from dotenv import load_dotenv
@@ -46,13 +46,16 @@ def _no_cache_static(resp):
 # 頁面
 # ─────────────────────────────────────────────
 @app.route("/")
-def landing():
-    return render_template("landing.html")
+def index():
+    return render_template("index.html")
 
 
 @app.route("/app")
-def index():
-    return render_template("index.html")
+def legacy_app_redirect():
+    # 舊連結（前導網站時代的 /app、/app#detect、/app?lang=en）轉到 /。
+    # 網址上的 #hash 由瀏覽器自己保留；?query 要在這裡帶過去。目標一律以 / 開頭，不會被導到別的網站。
+    qs = request.query_string.decode("utf-8", "ignore")
+    return redirect("/" + ("?" + qs if qs else ""), code=301)
 
 
 # ─────────────────────────────────────────────
