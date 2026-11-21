@@ -1275,15 +1275,13 @@ const DEFENSE_INFO = {
   // 對外介面：分頁切換、防禦說明、首頁「問題」卡片
   window.__pico = {
     onTab(tab) {
-      if (tab === "detect" || tab === "defense") {
-        ctx = tab;
-        dock.classList.remove("hidden");
-        plusBtn.style.display = (ctx === "detect") ? "" : "none";
-        resetBubble();
-        if (!started && !isOpen()) renderEmpty();
-      } else {
-        dock.classList.add("hidden");
-      }
+      // 每一頁都顯示皮可。偵測／防禦頁有自己的說明與提示，其餘頁面用一般問答（ask）。
+      // 小測驗頁遊戲裡有自己的皮可，右下角小助手由 CSS（body[data-view="game"]）藏起來。
+      ctx = (tab === "detect" || tab === "defense") ? tab : "ask";
+      dock.classList.remove("hidden");
+      plusBtn.style.display = (ctx === "detect") ? "" : "none";
+      resetBubble();
+      if (!started && !isOpen()) renderEmpty();
     },
     explain(title, body) {
       if (isOpen()) appendPico("【" + title + "】" + body);

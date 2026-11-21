@@ -350,7 +350,6 @@ body {
   min-width: 60px;
 }
 
-
 .run-btn {
   margin-top: 18px;
   width: 100%;
@@ -415,7 +414,6 @@ body {
 #panel-detect .result-card:nth-of-type(2) .dl-link,
 #wb-result .dl-link { color: var(--mint-deep); }
 #wb-result .dl-link:hover { border-color: var(--mint-deep); background: rgba(127, 224, 196, 0.12); }
-
 
 /* ── Results ── */
 .empty-state {
@@ -551,43 +549,6 @@ body {
   font-size: 13px;
   text-align: center;
   padding: 30px 10px;
-}
-.chat-msg {
-  max-width: 82%;
-  padding: 10px 14px;
-  border-radius: var(--radius-md);
-  font-size: 13.5px;
-  line-height: 1.6;
-  white-space: pre-wrap;
-  word-break: break-word;
-}
-.chat-msg.user {
-  align-self: flex-end;
-  background: linear-gradient(135deg, var(--periwinkle), var(--periwinkle-deep));
-  color: #fdfaff;
-  border-bottom-right-radius: 4px;
-}
-.chat-msg.pico {
-  align-self: flex-start;
-  background: var(--paper-soft);
-  border: 1px solid var(--line-soft);
-  color: var(--ink);
-  border-bottom-left-radius: 4px;
-}
-.chat-msg.pico::before {
-  content: "皮可";
-  display: block;
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 11px;
-  color: var(--mint-deep);
-  margin-bottom: 3px;
-}
-.chat-msg.error {
-  align-self: flex-start;
-  background: rgba(255, 143, 163, 0.14);
-  border: 1px solid var(--coral-deep);
-  color: var(--coral-deep);
 }
 
 .chat-input-row { display: flex; gap: 10px; }
@@ -1240,7 +1201,6 @@ body {
   .hero-title { font-size: 24px; }
 }
 
-
 /* ─────────────────────────────────────────────
    分析階段進度條（Analysis stage progress）
    移植自「有防禦機制」版：後端的辨識是「一次 POST、一次回結果」，
@@ -1369,40 +1329,8 @@ body {
 }
 
 /* ── 皮可「思考中」等待動畫（送出→回覆之間）── */
-.chat-msg.typing {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.chat-msg.typing::before { width: 100%; }
-.typing-dots { display: inline-flex; align-items: flex-end; gap: 4px; }
-.typing-dots i {
-  width: 6px; height: 6px; border-radius: 50%;
-  background: var(--mint-deep); opacity: 0.4;
-  animation: pico-typing 1.2s ease-in-out infinite;
-}
-.typing-dots i:nth-child(2) { animation-delay: 0.15s; }
-.typing-dots i:nth-child(3) { animation-delay: 0.3s; }
-.typing-text { color: var(--ink-muted); font-size: 13px; }
-@keyframes pico-typing {
-  0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
-  30% { transform: translateY(-5px); opacity: 1; }
-}
 
 /* 頭像微動畫：思考時輕輕上下浮動＋擺頭 */
-.detect-chat-avatar-img.pico-thinking {
-  animation: pico-bob 0.9s ease-in-out infinite;
-  transform-origin: 50% 90%;
-}
-@keyframes pico-bob {
-  0%, 100% { transform: translateY(0) rotate(0deg); }
-  50% { transform: translateY(-3px) rotate(-4deg); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .typing-dots i, .detect-chat-avatar-img.pico-thinking { animation: none; }
-}
 
 /* Ground Truth（實際輸入）：綠色標示，當作辨識對照的基準 */
 .trace-step.gt .trace-tag { color: var(--mint-deep); }
@@ -1421,194 +1349,11 @@ body {
 .chat-empty { font-size: 15px; }        /* 還沒有對話紀錄… */
 
 /* ── 皮可聊天：常見問題引導按鈕 ── */
-.chat-suggest{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:12px 0 4px; }
-.chat-suggest-label{ font-size:12px; color:var(--ink-muted); font-family:var(--font-display); margin-right:2px; }
-.chat-suggest button{
-  font-family:var(--font-body); font-size:13px; color:var(--periwinkle-deep);
-  background:#fff; border:1px solid var(--line); border-radius:999px;
-  padding:7px 14px; cursor:pointer; transition:.15s ease;
-}
-.chat-suggest button:hover{ border-color:var(--periwinkle); background:var(--paper-soft); transform:translateY(-1px); }
-.chat-suggest button:focus-visible{ outline:2px solid var(--periwinkle); outline-offset:2px; }
 
-/* ═════════════════════════════════════════════
-   浮動皮可（偵測／防禦頁：右下角漂浮小皮可 + 彈出聊天框）
-   ── 訊息泡泡、常見問題、打字動畫沿用既有 .chat-msg / .chat-suggest / .typing
-═════════════════════════════════════════════ */
+/* 浮動皮可小助手（右下角）的樣式已搬到 shell.css（改版後每一頁都有）。 */
 /* 偵測／防禦：右欄改為佔滿整頁（原左側聊天欄已移到浮動皮可） */
 #panel-detect .detect-layout,
 #panel-defense .detect-layout { display: block; }
-
-.pico-scrim {
-  position: fixed; inset: 0; z-index: 39;
-  background: rgba(21, 15, 44, 0.45);
-  opacity: 0; pointer-events: none; transition: opacity 0.25s ease;
-}
-.pico-scrim.show { opacity: 1; pointer-events: auto; }
-
-.pico-dock {
-  position: fixed; right: 22px; bottom: 22px; z-index: 40;
-  display: flex; flex-direction: column; align-items: flex-end; gap: 9px;
-  transition: opacity 0.26s ease, transform 0.26s ease;
-}
-.pico-dock.hidden { display: none; }
-.pico-dock.away { opacity: 0; transform: translateY(12px) scale(0.85); pointer-events: none; }
-
-.pico-bubble {
-  position: relative; align-self: flex-end; cursor: pointer;
-  background: var(--paper); border: 1px solid var(--line);
-  border-radius: 16px; padding: 10px 14px; max-width: 200px;
-  font-size: 13.5px; line-height: 1.5; color: var(--ink);
-  box-shadow: var(--shadow-soft);
-  animation: pico-pop 0.5s cubic-bezier(0.2, 1.3, 0.4, 1) both;
-}
-.pico-bubble b { color: var(--periwinkle-deep); }
-.pico-bubble::after {
-  content: ""; position: absolute; right: 30px; bottom: -7px;
-  width: 12px; height: 12px; background: var(--paper);
-  border-right: 1px solid var(--line); border-bottom: 1px solid var(--line);
-  transform: rotate(45deg);
-}
-.pico-bubble .pd1, .pico-bubble .pd2 {
-  position: absolute; right: 24px; background: var(--paper);
-  border: 1px solid var(--line); border-radius: 50%;
-}
-.pico-bubble .pd1 { width: 8px; height: 8px; bottom: -16px; }
-.pico-bubble .pd2 { width: 5px; height: 5px; bottom: -24px; right: 20px; }
-.pico-bubble.explain {
-  max-width: 288px; text-align: left; border-color: var(--periwinkle);
-  animation: pico-popbig 0.34s cubic-bezier(0.2, 1.2, 0.4, 1) both;
-}
-.pico-btitle {
-  display: block; font-family: var(--font-display); font-weight: 600;
-  color: var(--periwinkle-deep); font-size: 12.5px; margin-bottom: 5px;
-}
-.pico-bx {
-  position: absolute; top: 6px; right: 9px; color: var(--ink-faint);
-  font-size: 15px; line-height: 1; cursor: pointer;
-}
-.pico-bx:hover { color: var(--ink); }
-.pico-bmore { display: block; margin-top: 9px; color: var(--periwinkle-deep); font-size: 12px; font-weight: 600; }
-@keyframes pico-pop { 0% { opacity: 0; transform: translateY(8px) scale(0.9); } 100% { opacity: 1; transform: none; } }
-@keyframes pico-popbig { 0% { opacity: 0; transform: translateY(8px) scale(0.85); } 100% { opacity: 1; transform: none; } }
-
-.pico-launch {
-  position: relative; border: 0; background: none; padding: 8px; margin: -8px;
-  cursor: pointer; display: block; -webkit-tap-highlight-color: transparent;
-}
-.pico-launch-img {
-  width: 128px; height: auto; display: block;
-  filter: drop-shadow(0 15px 20px rgba(0, 0, 0, 0.42));
-  animation: bob 3.4s ease-in-out infinite; transform-origin: bottom center;
-}
-.pico-launch:hover .pico-launch-img { animation: pico-hi 0.65s ease-in-out infinite; }
-@keyframes pico-hi {
-  0%, 100% { transform: translateY(0) rotate(0deg) scale(1.05); }
-  25% { transform: translateY(-12px) rotate(-7deg) scale(1.08); }
-  50% { transform: translateY(-2px) rotate(0deg) scale(1.06); }
-  75% { transform: translateY(-9px) rotate(7deg) scale(1.08); }
-}
-.pico-launch:hover .pico-ring { animation-duration: 0.65s; }
-.pico-launch.react .pico-launch-img { animation: pico-react 0.5s ease; }
-@keyframes pico-react {
-  0% { transform: translateY(0); }
-  30% { transform: translateY(-16px) rotate(4deg); }
-  60% { transform: translateY(0) rotate(-3deg); }
-  100% { transform: none; }
-}
-.pico-ring {
-  position: absolute; right: 24px; bottom: 8px; width: 92px; height: 17px;
-  border-radius: 50%; z-index: -1;
-  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.32), transparent 70%);
-  animation: pico-shadow 3.4s ease-in-out infinite;
-}
-@keyframes pico-shadow { 0%, 100% { transform: scaleX(1); opacity: 0.8; } 50% { transform: scaleX(0.82); opacity: 0.5; } }
-.pico-ndot {
-  position: absolute; top: 10px; right: 6px;
-  min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px;
-  background: var(--coral-deep); color: #fff; font-size: 12px; font-weight: 700;
-  display: none; align-items: center; justify-content: center;
-  box-shadow: 0 0 0 2px var(--paper);
-}
-@media (prefers-reduced-motion: reduce) {
-  .pico-launch-img, .pico-ring { animation: none; }
-}
-
-.pico-panel {
-  position: fixed; right: 22px; bottom: 22px; z-index: 41;
-  width: min(400px, calc(100vw - 32px));
-  height: min(640px, calc(100vh - 44px));
-  background: var(--paper); border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  box-shadow: 0 30px 70px rgba(21, 15, 44, 0.5);
-  display: flex; flex-direction: column; overflow: hidden;
-  transform-origin: bottom right;
-  animation: pico-pin 0.34s cubic-bezier(0.2, 1, 0.3, 1) both;
-  transition: width 0.28s ease, height 0.28s ease;
-}
-.pico-panel.hidden { display: none; }
-.pico-panel.big {
-  width: min(780px, calc(100vw - 40px));
-  height: min(82vh, calc(100vh - 60px));
-  inset: 0; margin: auto;
-}
-@keyframes pico-pin { 0% { opacity: 0; transform: translateY(20px) scale(0.7); } 100% { opacity: 1; transform: none; } }
-.pico-panel.closing { animation: pico-pout 0.26s ease forwards; }
-@keyframes pico-pout { to { opacity: 0; transform: translateY(20px) scale(0.7); } }
-
-.pico-panel-head {
-  display: flex; align-items: center; gap: 11px; padding: 13px 14px;
-  background: linear-gradient(135deg, var(--periwinkle), var(--periwinkle-deep));
-  color: #fdfaff; flex-shrink: 0;
-}
-.pico-panel-av { width: 40px; height: 40px; border-radius: 50%; overflow: hidden; flex: 0 0 auto; background: rgba(255, 255, 255, 0.18); }
-.pico-panel-av img { width: 40px; height: 40px; object-fit: cover; display: block; border: 0; }
-.pico-panel-t { flex: 1; min-width: 0; line-height: 1.3; }
-.pico-panel-t b { display: block; font-family: var(--font-display); font-weight: 600; font-size: 15px; }
-.pico-panel-t span { font-size: 11.5px; opacity: 0.92; display: flex; align-items: center; gap: 5px; }
-.pico-panel-t span::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 0 3px rgba(127, 224, 196, 0.3); }
-.pico-hbtn { border: 0; background: rgba(255, 255, 255, 0.16); color: #fff; width: 30px; height: 30px; border-radius: 9px; font-size: 15px; cursor: pointer; flex: 0 0 auto; }
-.pico-hbtn:hover { background: rgba(255, 255, 255, 0.3); }
-
-.pico-body {
-  flex: 1; overflow-y: auto; padding: 16px 14px;
-  background: var(--paper-soft);
-  display: flex; flex-direction: column; gap: 10px;
-}
-.pico-empty { color: var(--ink-faint); font-size: 13.5px; text-align: center; line-height: 1.7; padding: 16px 8px 4px; }
-.pico-body .chat-suggest { justify-content: center; margin: 4px 0 6px; }
-
-.pico-foot {
-  border-top: 1px solid var(--line-soft); padding: 10px; background: var(--paper);
-  display: flex; gap: 8px; align-items: flex-end; flex-shrink: 0;
-}
-.pico-plus {
-  flex: 0 0 auto; width: 38px; height: 38px; border-radius: 50%;
-  border: 1px solid var(--line); background: var(--paper-soft); color: var(--ink-muted);
-  font-size: 19px; line-height: 1; cursor: pointer;
-}
-.pico-plus:hover { border-color: var(--periwinkle-deep); color: var(--periwinkle-deep); }
-.pico-input {
-  flex: 1; min-width: 0; resize: none; max-height: 90px;
-  border: 1px solid var(--line); border-radius: 14px;
-  padding: 10px 12px; font-family: var(--font-body); font-size: 13.5px;
-  color: var(--ink); background: #fff; line-height: 1.4;
-}
-.pico-input:focus { outline: none; border-color: var(--periwinkle-deep); }
-.pico-sendbtn {
-  flex: 0 0 auto; width: 38px; height: 38px; border-radius: 12px; border: 0;
-  background: linear-gradient(135deg, var(--periwinkle), var(--periwinkle-deep));
-  color: #fdfaff; font-size: 15px; cursor: pointer; transition: transform 0.12s ease;
-}
-.pico-sendbtn:hover { transform: translateY(-1px); }
-.pico-sendbtn:disabled, .pico-plus:disabled { opacity: 0.5; cursor: not-allowed; }
-
-@media (max-width: 480px) {
-  .pico-dock { right: 14px; bottom: 14px; }
-  .pico-launch-img { width: 104px; }
-  .pico-ring { width: 74px; right: 20px; }
-  .pico-panel { right: 12px; bottom: 12px; }
-}
 
 /* ── 付費 APP：SCA Monitor 推廣列（皮可透明去背融入卡片 + 下載按鈕）── */
 .defense-apps-card .app-promo{ display:flex; align-items:center; gap:16px; margin-top:8px; }
@@ -1621,7 +1366,6 @@ body {
 .defense-apps-card .app-promo-info{ flex:1; min-width:0; }
 .defense-apps-card .app-promo-desc{ margin:2px 0 0; }
 .defense-apps-card .app-promo .app-promo-download{ align-self:center; margin-left:auto; font-size:15px; padding:11px 24px; }
-
 
 /* ── 首頁底部備註列（原 hero 三格徽章移到最底下）── */
 .home-footnote{
