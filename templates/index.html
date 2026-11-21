@@ -25,6 +25,7 @@
     </a>
     <nav class="main" aria-label="主選單">
       <a href="#home" data-tab="home">首頁</a>
+      <a href="#game" data-tab="game">小測驗</a>
       <a href="#detect" data-tab="detect">偵測</a>
       <a href="#defense" data-tab="defense">防禦</a>
       <a href="#enterprise" data-tab="enterprise">企業方案</a>
@@ -171,6 +172,18 @@
             </div>
             <p class="muted" style="font-size:13.5px">依競賽規定，成員姓名、學校與指導老師資訊不在此公開。</p>
           </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────────── 小測驗（改版：設計稿 v22；遊戲內容在前端，不呼叫 API）───────────── -->
+  <section class="panel" id="panel-game">
+    <div class="v2">
+      <div class="view" id="v-game">
+        <div class="wrap">
+          <div class="g-keys" id="g-keys" aria-label="已收集鑰匙"></div>
+          <div id="g-root" data-celebrate="{{ url_for('static', filename='img/pico/celebrate.png') }}"></div>
         </div>
       </div>
     </div>
@@ -554,6 +567,7 @@
 
 <script src="{{ url_for('static', filename='js/script.js') }}"></script>
 <script src="{{ url_for('static', filename='js/home.js') }}"></script>
+<script src="{{ url_for('static', filename='js/game.js') }}"></script>
 <script src="{{ url_for('static', filename='js/enterprise.js') }}"></script>
 </body>
 </html>

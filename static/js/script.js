@@ -47,6 +47,7 @@ const IDLE_LINES = {
 const tabBtns = document.querySelectorAll("nav.main a[data-tab]");
 const panels = {
   home: document.getElementById("panel-home"),
+  game: document.getElementById("panel-game"),
   detect: document.getElementById("panel-detect"),
   defense: document.getElementById("panel-defense"),
   enterprise: document.getElementById("panel-enterprise"),
