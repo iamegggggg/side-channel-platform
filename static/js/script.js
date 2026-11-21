@@ -49,6 +49,7 @@ const panels = {
   home: document.getElementById("panel-home"),
   detect: document.getElementById("panel-detect"),
   defense: document.getElementById("panel-defense"),
+  enterprise: document.getElementById("panel-enterprise"),
 };
 function activateTab(tab) {
   if (!panels[tab]) tab = "home";
@@ -64,13 +65,24 @@ function activateTab(tab) {
   setMascot("idle", IDLE_LINES[tab]);
   if (window.__pico) window.__pico.onTab(tab);   // 偵測／防禦顯示浮動皮可，其餘隱藏
 }
+// 網址 hash 可能是分頁名（#detect），也可能是某頁裡的錨點（#ent-console）：後者要切到那個錨點所在的分頁。
 function tabFromHash() {
   const h = window.location.hash.replace("#", "");
-  return panels[h] ? h : "home";
+  if (panels[h]) return h;
+  const el = h ? document.getElementById(h) : null;
+  const host = el ? el.closest(".panel") : null;
+  const found = host ? Object.keys(panels).find((k) => panels[k] === host) : null;
+  return found || "home";
+}
+function scrollToHashTarget() {
+  const h = window.location.hash.replace("#", "");
+  const el = (h && !panels[h]) ? document.getElementById(h) : null;
+  if (el) el.scrollIntoView(); else window.scrollTo(0, 0);
 }
 window.addEventListener("hashchange", () => {
   activateTab(tabFromHash());
-  window.scrollTo(0, 0);
+scrollToHashTarget();
+  scrollToHashTarget();
 });
 
 function fmtTimer(sec) {
@@ -1377,3 +1389,4 @@ if (cDownloadBtn) {
 
 // ── 載入時依網址 hash 決定顯示哪一頁（例如 /app#detect）──
 activateTab(tabFromHash());
+scrollToHashTarget();
