@@ -30,7 +30,10 @@ python app.py          REM http://localhost:5000
 |---|---|
 | `app.py` | Flask 路由與全部 API（`/api/keystroke/*`、`/api/website/*`、`/api/defense/*`、`/api/report/pdf`、`/api/chat/*`、`/api/quiz/*`） |
 | `templates/index.html` | 主平台單頁（hash 路由切換分頁） |
-| `static/js/script.js`、`static/css/style.css` | 前端邏輯與樣式 |
+| `static/js/script.js` | 路由（網址 hash 切換分頁）、偵測與防禦頁的邏輯、皮可聊天 |
+| `static/js/home.js`、`game.js`、`enterprise.js` | 首頁動畫與新聞篩選、小測驗遊戲（前端，不呼叫 API）、企業方案表單 |
+| `static/css/theme.css`、`shell.css`、`pages.css` | 改版的色彩變數、外框（頁首／頁尾／皮可）、首頁／小測驗／企業方案的樣式。新樣式都加 `.v2` 範圍（新元素要包在 `<div class="v2">` 裡），避免和舊的 `style.css` 同名衝突 |
+| `static/css/style.css` | 舊樣式：偵測、防禦頁還在用，第二階段（#14）改完後會移除 |
 | `models/keystroke/`、`models/website/` | 兩個模組的 pipeline 與權重（大檔走 Git LFS） |
 | `defenses/` | 防禦 A、B 的實作 |
 | `quiz_module/` | 小測驗題庫 |
