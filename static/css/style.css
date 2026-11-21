@@ -59,20 +59,7 @@ html, body {
 }
 
 body {
-  /* 馬卡龍漸變底 ────────────────────────────────────────────
-     五層徑向漸層疊出全口彩色的流動感，純 CSS、沒有任何圖檔。
-     調位置：改 at X% Y%。調淡：把 .82 那組透明度降低。
-     fixed 讓漸層不隨捲動跳動。
-  ──────────────────────────────────────────────────────── */
-  background-color: var(--canvas);
-  background-image:
-    radial-gradient(62% 56% at 10%  6%, rgba(var(--mac-pink),  .82) 0%, rgba(var(--mac-pink),  0) 70%),
-    radial-gradient(58% 52% at 90% 14%, rgba(var(--mac-sky),   .82) 0%, rgba(var(--mac-sky),   0) 70%),
-    radial-gradient(66% 60% at 84% 86%, rgba(var(--mac-mint),  .82) 0%, rgba(var(--mac-mint),  0) 72%),
-    radial-gradient(62% 56% at  6% 84%, rgba(var(--mac-lilac), .82) 0%, rgba(var(--mac-lilac), 0) 72%),
-    radial-gradient(52% 46% at 48% 46%, rgba(var(--mac-peach), .70) 0%, rgba(var(--mac-peach), 0) 70%);
-  background-repeat: no-repeat;
-  background-attachment: fixed;
+  /* 背景改由 theme.css 的淺紅漸層提供 */
 }
 
 /* 幾何裝飾層（預設關閉）
