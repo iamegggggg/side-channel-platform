@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/shell.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/pages.css') }}">
 </head>
 <body>
 
@@ -31,57 +32,157 @@
 </header>
 </div>
 
-<main class="shell">
+<main>
+
+  <!-- ───────────── 首頁（改版：設計稿 v22）───────────── -->
+  <section class="panel active" id="panel-home">
+    <div class="v2">
+      <div class="view" id="v-home">
+        <div class="wrap stack-lg">
+          <div class="hero">
+            <div class="stack">
+              <h1>看不見的威脅，<br>不代表不存在。</h1>
+              <p class="lead">你的打字聲、電腦的資源使用，都可能洩漏你正在做什麼。SCA Monitor 讓你親手測一次、看懂風險，再開啟防禦，看洩漏降下來。</p>
+              <div class="row" style="margin-top:4px">
+                <a class="btn primary lg" href="#game">你對 SCA 有多了解？</a>
+                <a class="btn lg" href="#detect">立即檢測</a>
+              </div>
+            </div>
+
+            <div class="v2-card stack hv2">
+              <div class="row" style="justify-content:space-between;flex-wrap:nowrap"><h3>防禦前後，實測對照</h3><span class="pill lo">專題實測</span></div>
+              <table class="compare big">
+                <thead><tr><th>攻擊項目</th><th>沒有防護</th><th>開啟防護</th></tr></thead>
+                <tbody>
+                  <tr><td>字元還原</td><td class="b">92.46%</td><td class="a">64.60%</td></tr>
+                  <tr><td>語句還原 <small class="muted">BLEU 分數</small></td><td class="b">75.27</td><td class="a">39.53</td></tr>
+                  <tr><td>瀏覽網站辨識</td><td class="b">97.93%</td><td class="a">44.23%</td></tr>
+                </tbody>
+              </table>
+              <p class="muted" style="font-size:13.5px">字元與語句還原以防禦 A（打字聲遮蔽）測試；網站辨識以防禦 B（資源掩護雜訊）測試。BLEU 為 0–100 的相似度分數，不是百分比。</p>
+            </div>
+          </div>
+
+
+          <!-- 即時訊號：攻擊者錄到的你 -->
+          <div class="sig-band" id="sig">
+            <div class="sig-head">
+              <h2>這是攻擊者錄到的你 <span class="pill mid">示範</span></h2>
+              <p>打字的聲音、電腦的資源使用，都可能被錄下來分析。左邊在鍵盤上打字，右邊切換你正在用的網站，看攻擊者猜出什麼。</p>
+              <p class="notice">示範動畫：辨識結果與百分比都是模擬的，不是專題實測。你按的鍵只會在你的瀏覽器裡畫成波形，不會傳到任何地方。</p>
+            </div>
+            <div class="sig-grid">
+              <div class="sig-pane">
+                <div class="sp-h"><b>鍵盤聲學辨識</b><span>麥克風錄到的聲音</span></div>
+                <svg id="sig-svg" viewBox="0 0 600 170" aria-hidden="true"><polyline id="sig-wave" points=""></polyline><g id="sig-g"></g></svg>
+                <p class="sig-foot"><span id="sig-n">還沒有錄到按鍵，試著在鍵盤上打 hello（手機請改用電腦體驗）</span><span id="sig-guess"></span></p>
+              </div>
+              <div class="sig-pane">
+                <div class="sp-h"><b>網頁辨識</b><span>系統資源使用曲線</span></div>
+                <div class="ws-pick" role="group" aria-label="你正在用的網站">
+                  <span>你正在用</span><button type="button" data-s="chat" aria-pressed="true">聊天</button><button type="button" data-s="search" aria-pressed="false">搜尋</button><button type="button" data-s="video" aria-pressed="false">影音</button><button type="button" data-s="game" aria-pressed="false">遊戲</button>
+                </div>
+                <svg id="ws-svg" viewBox="0 0 600 120" aria-hidden="true"><polyline id="ws-cpu" points=""></polyline><polyline id="ws-gpu" points=""></polyline><polyline id="ws-net" points=""></polyline></svg>
+                <div class="lg ws-lg"><span><i class="c"></i>CPU</span><span><i class="g"></i>GPU</span><span><i class="n"></i>網路</span></div>
+                <div class="ws-bars" id="ws-bars"></div>
+                <p class="sig-foot"><span id="ws-guess">攻擊者正在累積資料…</span></p>
+              </div>
+            </div>
+            <p class="sig-note">示意動畫：實際的模型分別從錄音切出每個按鍵聲，以及從 60 筆資源紀錄（CPU、記憶體、GPU、網速）判斷網站類別。</p>
+          </div>
+
+          <!-- SCA 真實新聞 -->
+          <div class="stack">
+            <div class="row" style="justify-content:space-between;align-items:flex-end">
+              <div class="stack" style="gap:4px">
+                <h2>SCA 真實新聞</h2>
+                <p class="muted">旁通道攻擊不是電影情節：從論文到新聞，一直在真實發生。</p>
+              </div>
+              <div class="nf" role="group" aria-label="篩選">
+                <button type="button" class="on" data-f="all">全部</button><button type="button" data-f="news">新聞</button><button type="button" data-f="paper">論文</button>
+              </div>
+            </div>
+            <div class="grid4" id="nf-list">
+              <a class="paper nw" data-k="news" href="https://fortune.com/2023/08/08/artificial-intelligence-listen-keyboard-typing-steal-sensitive-information-cybersecurity-research/" target="_blank" rel="noopener">
+                <span class="yr"><span class="kd n">新聞</span>2023.08 · Fortune</span>
+                <h3>AI 聽打字聲，就能偷走你輸入的內容</h3>
+                <p class="venue">英國研究團隊用深度學習辨識按鍵聲，連視訊會議的錄音都能用，消息引起各大媒體報導。</p>
+              </a>
+              <a class="paper nw" data-k="news" href="https://www.securityweek.com/new-gofetch-apple-cpu-attack-exposes-crypto-keys/" target="_blank" rel="noopener">
+                <span class="yr"><span class="kd n">新聞</span>2024.03 · SecurityWeek</span>
+                <h3>GoFetch：Apple M 系列晶片洩漏加密金鑰</h3>
+                <p class="venue">研究人員利用晶片的資料預取機制當作旁通道，從同一台電腦上取出加密金鑰。</p>
+              </a>
+              <a class="paper nw" data-k="news" href="https://www.bleepingcomputer.com/news/security/new-hertzbleed-side-channel-attack-affects-intel-amd-systems/" target="_blank" rel="noopener">
+                <span class="yr"><span class="kd n">新聞</span>2022.06 · BleepingComputer</span>
+                <h3>Hertzbleed：CPU 頻率變化也會洩密</h3>
+                <p class="venue">Intel、AMD 處理器的動態調頻會隨運算內容改變，攻擊者能藉由回應時間推回加密金鑰。</p>
+              </a>
+              <a class="paper nw" data-k="news" href="https://fortune.com/2018/01/04/meltdown-spectre-intel-amd-arm-security-bug-apple-microsoft-google-apple-amazon/" target="_blank" rel="noopener">
+                <span class="yr"><span class="kd n">新聞</span>2018.01 · Fortune</span>
+                <h3>Meltdown 與 Spectre 震撼全球</h3>
+                <p class="venue">Intel、AMD、ARM 處理器都受影響的旁通道漏洞，各大廠緊急釋出修補。</p>
+              </a>
+              <a class="paper" data-k="paper" href="https://ieeexplore.ieee.org/document/1301311" target="_blank" rel="noopener">
+                <span class="yr"><span class="kd p">論文</span>2004 · IEEE S&amp;P</span>
+                <h3>鍵盤聲學洩漏的首個實作</h3>
+                <p class="venue">Asonov &amp; Agrawal（IBM）用類神經網路分辨每個鍵的聲音，開創這個領域。</p>
+                <span class="stat">~80%<small>單鍵辨識率</small></span>
+              </a>
+              <a class="paper" data-k="paper" href="https://people.eecs.berkeley.edu/~tygar/papers/Keyboard_Acoustic_Emanations_Revisited/TISSEC.pdf" target="_blank" rel="noopener">
+                <span class="yr"><span class="kd p">論文</span>2005 · UC Berkeley</span>
+                <h3>加入語言模型後大幅提升</h3>
+                <p class="venue">Zhuang、Zhou、Tygar 不需要標註資料，靠語言模型把還原率推到近 96%。</p>
+                <span class="stat">~96%<small>字元還原率</small></span>
+              </a>
+              <a class="paper" data-k="paper" href="https://arxiv.org/abs/2308.01074" target="_blank" rel="noopener">
+                <span class="yr"><span class="kd p">論文</span>2023 · IEEE EuroS&amp;PW</span>
+                <h3>深度學習＋手機／視訊收音</h3>
+                <p class="venue">Harrison 等人用 CoAtNet 模型，手機錄音 95%、Zoom 錄音 93%，並建議用假按鍵聲防禦。</p>
+                <span class="stat">95%<small>手機錄音辨識率</small></span>
+              </a>
+              <a class="paper" data-k="paper" href="https://arxiv.org/abs/1811.07153" target="_blank" rel="noopener">
+                <span class="yr"><span class="kd p">論文</span>2019 · USENIX Security</span>
+                <h3>靠資源使用就能認出你在看哪個網站</h3>
+                <p class="venue">Shusterman 等人用瀏覽器快取占用訊號辨識網站，緩解方式是加入雜訊。</p>
+                <span class="stat">&gt;90%<small>網站辨識率</small></span>
+              </a>
+            </div>
+          </div>
+
+          <!-- 企業方案 CTA -->
+          <div class="cta">
+            <div class="stack" style="gap:8px">
+              <h2>公司裡的每一台電腦，都可能正在洩漏</h2>
+              <p>企業方案（規劃中）：集中部署防禦 A、B、C，定期產出整間公司的檢測報告。</p>
+            </div>
+            <a class="btn lg" href="#enterprise">看企業方案</a>
+          </div>
+
+          <!-- 關於團隊 -->
+          <div class="v2-card stack about">
+            <div class="about-h"><img class="about-pico" src="{{ url_for('static', filename='img/pico/wave.png') }}" alt="" width="352" height="370"><h2>關於團隊</h2></div>
+            <p>我們是資管系的畢業專題團隊，研究「旁通道攻擊」：不碰系統內部，只靠打字聲、資源使用這些副作用，就能讀出你在做什麼。我們做出兩套辨識模組與防禦機制，並整理成這個資安教育平台，以及桌面防護程式 SCA-Defense。</p>
+            <div class="grid3">
+              <div class="v2-panel stack" style="gap:4px"><b>模組一・鍵盤聲學辨識</b><span class="muted" style="font-size:14.5px">CNN → 模糊字典 → 語言模型，從打字聲還原句子</span></div>
+              <div class="v2-panel stack" style="gap:4px"><b>模組二・資源旁通道辨識</b><span class="muted" style="font-size:14.5px">從 CPU、記憶體、GPU、網速判斷網站類別</span></div>
+              <div class="v2-panel stack" style="gap:4px"><b>防禦 A、B、C</b><span class="muted" style="font-size:14.5px">誘餌按鍵聲、資源掩護雜訊、系統級常駐防護</span></div>
+            </div>
+            <p class="muted" style="font-size:13.5px">依競賽規定，成員姓名、學校與指導老師資訊不在此公開。</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 偵測、防禦頁（第二階段才改版，這個階段維持原樣、放在舊外殼裡）-->
+  <div class="shell" id="legacy-shell" hidden>
+
 
   <div class="stage">
 
     <!-- ───────────── 內容區 ───────────── -->
     <div class="content-col">
-
-      <!-- ───────────── 首頁：大皮可＋平台介紹 ───────────── -->
-      <section class="panel active" id="panel-home">
-        <div class="hero-row">
-          <div class="hero-mascot-frame">
-            <img class="mascot hero-mascot-img" src="{{ url_for('static', filename='img/pico-3d.png') }}" alt="皮可" width="600" height="757">
-          </div>
-
-          <div class="hero-bubble">
-            <h1 class="hero-title">嗨，我是皮可！</h1>
-            <p class="hero-tagline">一個把「旁通道攻擊」變成可以動手玩的辨識平台。</p>
-
-            <div class="hero-dynamic">
-              <p class="hero-dynamic-text" id="hero-dynamic-text">點選下面的功能方塊，我來介紹給你聽 ✦</p>
-              <button class="hero-goto-btn" id="hero-goto-btn" type="button" hidden>
-                <span id="hero-goto-label">前往 →</span>
-              </button>
-            </div>
-
-          </div>
-        </div>
-
-        <div class="feature-grid">
-          <button class="feature-card" type="button" data-goto="detect">
-            <span class="feature-icon">🛰️</span>
-            <span class="feature-title">偵測</span>
-          </button>
-
-          <button class="feature-card" type="button" data-goto="defense">
-            <span class="feature-icon">🛡️</span>
-            <span class="feature-title">防禦</span>
-          </button>
-
-          <button class="feature-card" type="button" id="feature-ask">
-            <span class="feature-icon">💬</span>
-            <span class="feature-title">問題</span>
-          </button>
-        </div>
-
-        <div class="home-footnote">
-          <span class="home-footnote-item">🎓 教學展示</span>
-          <span class="home-footnote-item">🔬 研究用途</span>
-          <span class="home-footnote-item">🔒 僅限已取得同意的資料</span>
-        </div>
-      </section>
 
       <!-- 皮可偵測：合併鍵盤聲學＋資源旁通道 -->
       <section class="panel" id="panel-detect">
@@ -296,6 +397,8 @@
     </div>
   </div>
 
+  </div>
+
 </main>
 
 <div class="v2">
@@ -368,5 +471,6 @@
 </div>
 
 <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+<script src="{{ url_for('static', filename='js/home.js') }}"></script>
 </body>
 </html>

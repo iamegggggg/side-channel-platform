@@ -57,6 +57,9 @@ function activateTab(tab) {
     else a.removeAttribute("aria-current");
   });
   Object.keys(panels).forEach((k) => panels[k].classList.toggle("active", k === tab));
+  // 偵測、防禦頁還放在舊外殼裡（第二階段才改版）；其他頁不需要它的內距
+  const legacyShell = document.getElementById("legacy-shell");
+  if (legacyShell) legacyShell.hidden = !(tab === "detect" || tab === "defense");
   document.body.dataset.view = tab;   // CSS 用它判斷目前在哪一頁
   setMascot("idle", IDLE_LINES[tab]);
   if (window.__pico) window.__pico.onTab(tab);   // 偵測／防禦顯示浮動皮可，其餘隱藏
@@ -69,50 +72,6 @@ window.addEventListener("hashchange", () => {
   activateTab(tabFromHash());
   window.scrollTo(0, 0);
 });
-
-// ── 首頁功能方塊：點選後皮可在對話框介紹該功能，按右下角按鈕才跳轉 ──
-const FEATURE_INFO = {
-  detect: {
-    label: "前往偵測 →",
-    text: "「偵測」可以把音訊或系統資源 CSV 交給我，我會自動判斷該用哪個模組分析：打字聲音 → 鍵盤聲學辨識，還原你打的內容；CPU／GPU／網速等資料 → 資源旁通道辨識，猜出你在用哪個網站。也可以直接一鍵錄製，我幫你邊錄邊分析。",
-  },
-  defense: {
-    label: "前往防禦 →",
-    text: "「防禦」可以開關對應的防禦機制，打開後會自動執行防禦程式碼；點每張卡片的「說明原理」，我也會解釋這個防禦法是怎麼運作、為什麼有效。",
-  },
-};
-
-const heroDynamicText = document.getElementById("hero-dynamic-text");
-const heroGotoBtn = document.getElementById("hero-goto-btn");
-const heroGotoLabel = document.getElementById("hero-goto-label");
-const featureCards = document.querySelectorAll(".feature-card[data-goto]");
-let heroGotoTab = null;
-
-featureCards.forEach((card) => {
-  card.addEventListener("click", () => {
-    const info = FEATURE_INFO[card.dataset.goto];
-    if (!info) return;
-    heroDynamicText.textContent = info.text;
-    heroGotoLabel.textContent = info.label;
-    heroGotoBtn.hidden = false;
-    heroGotoTab = card.dataset.goto;
-    featureCards.forEach((c) => c.classList.remove("active"));
-    card.classList.add("active");
-  });
-});
-
-heroGotoBtn.addEventListener("click", () => {
-  if (!heroGotoTab) return;
-  window.location.hash = "#" + heroGotoTab;
-});
-
-// 首頁「問題」卡片：聊天已整合到浮動皮可，點了直接打開浮動皮可（放大置中）
-const featureAskBtn = document.getElementById("feature-ask");
-if (featureAskBtn) {
-  featureAskBtn.addEventListener("click", () => {
-    if (window.__pico) window.__pico.openAsk();
-  });
-}
 
 function fmtTimer(sec) {
   const m = Math.floor(sec / 60).toString().padStart(2, "0");
