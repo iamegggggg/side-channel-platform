@@ -270,7 +270,111 @@
     </div>
   </section>
 
-  <!-- 偵測、防禦頁（第二階段才改版，這個階段維持原樣、放在舊外殼裡）-->
+  <!-- ───────────── 偵測（改版第二階段：設計稿 v22）───────────── -->
+  <section class="panel" id="panel-detect">
+    <div class="v2">
+      <div class="view" id="v-detect">
+        <div class="wrap stack-lg">
+          <div class="ph-head">
+            <div class="stack" style="gap:6px">
+              <h1>皮可偵測</h1>
+              <p class="muted">把打字聲音或系統資源紀錄交給皮可，看看攻擊者能從裡面讀出多少。</p>
+            </div>
+            <img class="ph-pico" src="{{ url_for('static', filename='img/pico/detect.png') }}" alt="" width="401" height="369">
+          </div>
+
+          <div class="v2-card stack">
+            <h2>把資料交給皮可</h2>
+            <p class="muted">皮可會自動判斷檔案類型：音訊檔 → 鍵盤聲學辨識；CSV → 資源旁通道辨識，也可以一次丟多個檔案。</p>
+
+            <label class="dz" id="dz" tabindex="0">
+              <input type="file" id="dz-files" accept=".wav,.csv,audio/*" multiple hidden>
+              <img class="dz-pico" src="{{ url_for('static', filename='img/pico/upload.png') }}" alt="" width="293" height="376">
+              <span class="dz-text">拖放音訊或 CSV 檔案，或點擊選擇（可一次選多個）</span>
+              <span class="dz-names v2-mono" id="dz-names"></span>
+            </label>
+
+            <details class="adv">
+              <summary>進階：鍵盤聲學手動時間點（選填，若已上傳按鍵事件 CSV 則以 CSV 為準）</summary>
+              <textarea id="ks-events" rows="3" placeholder='例如：[[0.5,"a"],[1.2,"b"],[2.1,"space"]]' aria-label="手動按鍵時間點"></textarea>
+              <p class="muted" style="font-size:13.5px">留空則使用能量偵測自動切割按鍵片段。上傳 <code>seconds_elapsed,key</code> 格式的按鍵事件 CSV 會自動偵測並優先使用，不用手動貼這裡。<b>有按鍵事件才有正確答案</b>，才算得出字元正確率。資源旁通道 CSV 需要欄位：Time、CPU Total、CPU Package、Memory Used、Memory、GPU Core、GPU Power、Upload Speed、Download Speed（至少 60 列）。</p>
+            </details>
+
+            <div class="dt-or"><span>或</span></div>
+
+            <div class="rec-box stack" style="gap:14px">
+              <div class="row" style="justify-content:space-between">
+                <label class="rec-lbl" for="rec-minutes">一鍵錄製（同時錄音訊＋系統資源）</label>
+                <span class="row rec-desktop" style="gap:6px"><input type="number" id="rec-minutes" value="1" min="1" max="15" step="0.5"><span class="muted">分鐘</span></span>
+              </div>
+              <p class="rec-mobile-note" id="rec-mobile-note">一鍵錄製請在電腦上使用。手機上仍然可以上傳音訊或 CSV。</p>
+              <div class="row rec-desktop">
+                <button class="rec-btn" id="rec-btn" type="button"><span class="rec-dot" aria-hidden="true"></span><span id="rec-lbl">開始一鍵錄製</span></button>
+                <span class="v2-mono muted" id="rec-timer" aria-live="polite"></span>
+              </div>
+              <div class="stack rec-desktop" id="rec-live" style="gap:8px" hidden>
+                <label for="rec-type" style="font-weight:700">錄製中：請在這裡用英文打一句話</label>
+                <input id="rec-type" class="typein v2-mono" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="the weather is nice today">
+                <div class="bar t" aria-hidden="true"><i id="rec-pg" style="width:0%"></i></div>
+              </div>
+            </div>
+
+            <button class="run-btn" id="dt-run" type="button" disabled><span>開始辨識已選擇的檔案</span><span aria-hidden="true">→</span></button>
+            <div class="dt-st-row"><img class="dt-think" id="dt-think" src="{{ url_for('static', filename='img/pico/think.png') }}" alt="" hidden width="308" height="362"><p class="dt-status" id="dt-status" role="status"></p></div>
+            <p class="muted" style="font-size:13px">一鍵錄製會用到<b>執行這個伺服器的那台電腦</b>的麥克風、全域鍵盤監聽與系統資源（開始前會先請你確認），錄製期間請不要輸入密碼等敏感內容。第一次辨識要載入模型，可能要等一下。</p>
+          </div>
+
+          <div class="v2-card stack" id="dt-result" hidden>
+            <div class="row" style="justify-content:space-between"><h2>偵測結果</h2><span class="pill" id="dt-level"></span></div>
+            <p class="dt-line" id="dt-line"></p>
+            <p class="muted" id="dt-lv-note" style="font-size:13.5px" hidden></p>
+            <div class="row"><a class="btn primary" href="#defense">看分析報告與防禦</a><button class="btn" id="dt-pdf" type="button">下載報告 PDF</button><button class="btn" id="dt-again" type="button">重新偵測</button></div>
+            <div class="dt-mods">
+              <div class="dt-mod stack m1">
+                <span class="dt-mod-h">模組一・鍵盤聲學辨識</span>
+                <div class="dt-empty" id="ks-empty">這次沒有打字聲資料。上傳音訊或一鍵錄製後，皮可的分析會顯示在這裡。</div>
+                <div class="trace" id="ks-res" hidden>
+                  <div class="tr gt" id="ks-gt-row" hidden><span class="tg">實際輸入（正確答案）</span><span class="out v2-mono" id="ks-gt"></span></div>
+                  <div class="tr"><span class="tg">Module 1・CNN 逐鍵辨識</span><span class="out v2-mono" id="ks-cnn"></span></div>
+                  <div class="tr-arrow">↓ 模糊字典修正</div>
+                  <div class="tr"><span class="tg">Module 2・模糊修正</span><span class="out v2-mono" id="ks-fz"></span></div>
+                  <div class="tr-arrow">↓ 語言模型語意校正</div>
+                  <div class="tr final"><span class="tg">Module 3・最終還原</span><span class="out v2-mono" id="ks-final"></span></div>
+                  <div class="meta" id="ks-meta"></div>
+                  <p class="muted ks-note" id="ks-note" hidden></p>
+                  <div class="dt-dl"><a id="ks-dl-csv" download>⬇ 下載按鍵事件 CSV</a><a id="ks-dl-audio" download hidden>⬇ 下載錄音音檔</a></div>
+                  <details class="adv"><summary>逐鍵細節／原始 JSON</summary><pre id="ks-json" class="v2-mono"></pre></details>
+                </div>
+              </div>
+              <div class="dt-mod stack m2">
+                <span class="dt-mod-h">模組二・資源旁通道辨識</span>
+                <div class="site-ask" id="site-ask" hidden>
+                  <span class="lab">你剛剛主要在用哪類網站？<span class="muted">（選填；選了才能顯示猜中／猜錯）</span></span>
+                  <div class="site-chips" role="group" aria-label="你剛剛主要在用哪類網站">
+                    <button type="button" class="site-chip" data-site="Chat" aria-pressed="false">聊天</button>
+                    <button type="button" class="site-chip" data-site="Search" aria-pressed="false">搜尋</button>
+                    <button type="button" class="site-chip" data-site="Video" aria-pressed="false">影音</button>
+                    <button type="button" class="site-chip" data-site="Game" aria-pressed="false">遊戲</button>
+                    <button type="button" class="site-chip" data-site="skip" aria-pressed="false">不想回答</button>
+                  </div>
+                </div>
+                <div class="dt-empty" id="wb-empty">這次沒有系統資源資料。上傳 CSV 或一鍵錄製後，皮可的判斷會顯示在這裡。</div>
+                <div class="stack" id="wb-res" style="gap:12px" hidden>
+                  <div class="v2-verdict"><span class="muted">判斷結果</span><b id="wb-lab"></b><span class="v2-mono muted" id="wb-conf"></span></div>
+                  <p class="wb-judge" id="wb-judge" hidden></p>
+                  <div id="wb-bars"></div>
+                  <p class="muted" style="font-size:13px">上面各類別的百分比是模型輸出的分數（模型信心），不是正確率。</p>
+                  <div class="dt-dl"><a id="wb-dl-csv" download hidden>⬇ 下載這次錄到的資源監控 CSV</a></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 防禦頁（PR 二才改版，目前維持原樣、放在舊外殼裡）-->
   <div class="shell" id="legacy-shell" hidden>
 
 
@@ -278,134 +382,6 @@
 
     <!-- ───────────── 內容區 ───────────── -->
     <div class="content-col">
-
-      <!-- 皮可偵測：合併鍵盤聲學＋資源旁通道 -->
-      <section class="panel" id="panel-detect">
-        <div class="detect-layout">
-
-          <!-- 上傳／一鍵錄製 + 合併辨識結果（聊天已移至右下角浮動皮可） -->
-          <div class="detect-main">
-
-            <div class="card upload-card">
-              <h2>把資料交給皮可</h2>
-              <p class="hint">皮可會自動判斷檔案類型：音訊檔 → 鍵盤聲學辨識；CSV → 資源旁通道辨識，也可以一次丟多個檔案。</p>
-
-              <label class="dropzone" id="detect-dropzone">
-                <input type="file" id="detect-files" accept=".wav,.csv,audio/*" multiple hidden>
-                <span class="dz-icon">⌁</span>
-                <span class="dz-text">拖放音訊或 CSV 檔案，或點擊選擇（可一次選多個）</span>
-                <span class="dz-filename" id="detect-filenames"></span>
-              </label>
-
-              <details class="advanced">
-                <summary>進階：鍵盤聲學手動時間點（選填，若已上傳按鍵事件 CSV 則以 CSV 為準）</summary>
-                <textarea id="ks-events" rows="3" placeholder='例如：[[0.5,"a"],[1.2,"b"],[2.1,"space"]]'></textarea>
-                <p class="hint small">留空則使用能量偵測自動切割按鍵片段。上傳 <code>seconds_elapsed,key</code> 格式的按鍵事件 CSV 會自動偵測並優先使用，不用手動貼這裡。資源旁通道 CSV 需要欄位：Time, CPU Total, CPU Package, Memory Used, Memory, GPU Core, GPU Power, Upload Speed, Download Speed（至少 60 列）。</p>
-              </details>
-
-              <div class="divider"><span>或</span></div>
-
-              <div class="recorder-block">
-                <div class="recorder-row">
-                  <label class="rec-label" for="rec-minutes">一鍵錄製（同時錄音訊＋系統資源）</label>
-                  <input type="number" id="rec-minutes" class="rec-minutes" value="1" min="1" max="15" step="0.5">
-                  <span class="rec-unit">分鐘</span>
-                </div>
-                <div class="rec-controls">
-                  <button class="rec-btn" id="rec-btn">
-                    <span class="rec-dot"></span>
-                    <span id="rec-btn-label">開始一鍵錄製</span>
-                  </button>
-                  <span class="rec-timer mono" id="rec-timer"></span>
-                </div>
-              </div>
-
-              <button class="run-btn" id="detect-run">
-                <span class="run-label">開始辨識已選擇的檔案</span>
-                <span class="run-arrow">→</span>
-              </button>
-
-              <div class="module-status" id="detect-status"></div>
-            </div>
-
-            <div class="card result-merged-card" id="detect-result-card" hidden>
-              <h2>偵測結果</h2>
-
-              <div class="progress-row">
-                <span class="progress-caption" id="detect-progress-caption">錄製進度</span>
-                <div class="progress-track"><div class="progress-fill" id="detect-progress-fill"></div></div>
-              </div>
-
-              <div class="result-line" id="detect-result-line">尚未有辨識結果，上傳資料或按下方一鍵錄製開始吧。</div>
-
-              <button class="dl-btn" id="detect-download-btn" type="button" disabled>⬇ 下載辨識報告 PDF</button>
-
-              <div class="result-detail-wrap">
-                <div class="result-detail-heading">各模組辨識結果</div>
-
-                <div class="result-detail-block">
-                  <div class="result-detail-label">模組一 · 鍵盤聲學辨識</div>
-                  <div class="stage-progress" id="ks-progress" hidden></div>
-                  <div id="ks-empty" class="empty-state">尚未有輸出，上傳或錄製音訊後皮可的分析會顯示在這裡。</div>
-                  <div id="ks-result" class="result-body" hidden>
-
-                    <div class="pipeline-trace">
-                      <div class="trace-step gt" id="ks-groundtruth-row" hidden>
-                        <span class="trace-tag">Ground Truth · 實際輸入</span>
-                        <span class="trace-out mono" id="ks-groundtruth"></span>
-                      </div>
-                      <div class="trace-step">
-                        <span class="trace-tag">Module 1 · CNN</span>
-                        <span class="trace-out mono" id="ks-raw"></span>
-                      </div>
-                      <div class="trace-arrow">↓ rapidfuzz</div>
-                      <div class="trace-step">
-                        <span class="trace-tag">Module 2 · 模糊修正</span>
-                        <span class="trace-out mono" id="ks-mod2"></span>
-                      </div>
-                      <div class="trace-arrow">↓ LLM QLoRA</div>
-                      <div class="trace-step final">
-                        <span class="trace-tag">Module 3 · 最終還原</span>
-                        <span class="trace-out mono emphasis" id="ks-final"></span>
-                      </div>
-                    </div>
-
-                    <div class="meta-row" id="ks-meta"></div>
-
-                    <div class="dl-row" id="ks-download-row" hidden>
-                      <a class="dl-link" id="ks-download-csv" download>⬇ 下載按鍵事件 CSV</a>
-                      <a class="dl-link" id="ks-download-audio" download hidden>⬇ 下載錄音音檔</a>
-                    </div>
-
-                    <details class="raw-json">
-                      <summary>逐鍵細節 / 原始 JSON</summary>
-                      <pre id="ks-json" class="mono"></pre>
-                    </details>
-                  </div>
-                </div>
-
-                <div class="result-detail-block">
-                  <div class="result-detail-label">模組二 · 資源旁通道辨識</div>
-                  <div class="stage-progress is-website" id="wb-progress" hidden></div>
-                  <div id="wb-empty" class="empty-state">尚未有輸出，上傳或錄製 CSV 後皮可的判斷會顯示在這裡。</div>
-                  <div id="wb-result" class="result-body" hidden>
-                    <div class="verdict">
-                      <span class="verdict-label">判斷結果</span>
-                      <span class="verdict-value mono" id="wb-label"></span>
-                      <span class="verdict-conf mono" id="wb-conf"></span>
-                    </div>
-                    <div class="meta-row" id="wb-meta"></div>
-                    <div class="dl-row" id="wb-download-row" hidden>
-                      <a class="dl-link" id="wb-download-csv" download>⬇ 下載這次錄到的資源監控 CSV</a>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-          </div>
-        </div>
-      </section>
 
       <!-- 防禦：防禦機制開關 + 皮可原理說明 -->
       <section class="panel" id="panel-defense">
@@ -544,30 +520,31 @@
 
 
 <!-- ═══════════ 一鍵錄製・使用須知確認視窗 ═══════════ -->
-<div class="consent-scrim" id="consent-scrim" aria-hidden="true">
-  <div class="consent-modal" role="dialog" aria-modal="true" aria-labelledby="consent-title" aria-describedby="consent-body">
-    <div class="consent-badge">⚠ 使用須知</div>
-    <h2 class="consent-title" id="consent-title">開始錄製前，請先確認</h2>
-    <div class="consent-body" id="consent-body">
-      <p>一鍵錄製會<b>同時開啟你的麥克風、並記錄系統資源用量</b>，用來示範旁通道攻擊如何「只靠聲音與資源變化」就推測你打了什麼。</p>
-      <ul class="consent-list">
+<div class="v2">
+  <div class="cs-scrim" id="cs-scrim" hidden>
+    <div class="cs-card" role="dialog" aria-modal="true" aria-labelledby="cs-title">
+      <span class="cs-badge">⚠ 使用須知</span>
+      <h2 id="cs-title" style="font-size:24px">開始錄製前，請先確認</h2>
+      <p>一鍵錄製會<b>同時開啟執行這個伺服器那台電腦的麥克風、並記錄系統資源用量</b>，用來示範旁通道攻擊如何「只靠聲音與資源變化」就推測你打了什麼。</p>
+      <ul>
         <li>本平台僅供<b>資安教學與研究展示</b>，請勿用於未經授權的監控或蒐證。</li>
         <li>只能在<b>你自己的裝置</b>、或已<b>取得當事人同意</b>的情況下錄製。</li>
         <li>錄製期間請<b>避免輸入真實密碼、個資或機密內容</b>。</li>
         <li>錄到的資料<b>僅用於團隊研究使用</b>，不會另作他用。</li>
       </ul>
-      <p class="consent-fine">點選「我已了解並同意」即表示你已閱讀並接受以上條款。本次瀏覽後將不再提醒；重新整理網頁會再次顯示。</p>
-    </div>
-    <div class="consent-actions">
-      <button class="consent-btn consent-cancel" id="consent-cancel" type="button">再想想</button>
-      <button class="consent-btn consent-agree" id="consent-agree" type="button">我已了解並同意，開始錄製 →</button>
+      <p class="cs-fine">點選「我已了解並同意」即表示你已閱讀並接受以上條款。本次瀏覽後將不再提醒；重新整理網頁會再次顯示。</p>
+      <div class="cs-btns"><button class="btn" id="cs-cancel" type="button">再想想</button><button class="btn primary" id="cs-agree" type="button">我已了解並同意，開始錄製 →</button></div>
     </div>
   </div>
 </div>
+
 
 <script src="{{ url_for('static', filename='js/script.js') }}"></script>
 <script src="{{ url_for('static', filename='js/home.js') }}"></script>
 <script src="{{ url_for('static', filename='js/game.js') }}"></script>
 <script src="{{ url_for('static', filename='js/enterprise.js') }}"></script>
+<script src="{{ url_for('static', filename='js/risk.js') }}"></script>
+<script src="{{ url_for('static', filename='js/engine.js') }}"></script>
+<script src="{{ url_for('static', filename='js/detect.js') }}"></script>
 </body>
 </html>
