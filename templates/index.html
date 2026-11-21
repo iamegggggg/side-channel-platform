@@ -8,37 +8,28 @@
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Michroma&family=Noto+Sans+TC:wght@400;500;700;900&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/shell.css') }}">
 </head>
 <body>
 
-<div class="starfield" aria-hidden="true"></div>
-
-<header class="site-header">
-  <div class="header-inner">
-    <button class="brand" id="brand-home" type="button" aria-label="SCA Monitor，回到介紹頁">
-      <span class="brand-lockup">
-        <span class="brand-name">SCA Monitor</span>
-      </span>
-      <span class="brand-sub">智慧硬體資安檢測與風險改善平台</span>
-      <span class="brand-back" aria-hidden="true">← 回介紹頁</span>
-    </button>
-    <nav class="choice-menu" role="tablist">
-      <button class="choice-btn active" data-tab="home" role="tab" aria-selected="true">
-        <span class="choice-label">首頁</span>
-      </button>
-      <button class="choice-btn" data-tab="detect" role="tab" aria-selected="false">
-        <span class="choice-label">皮可偵測</span>
-      </button>
-      <button class="choice-btn" data-tab="defense" role="tab" aria-selected="false">
-        <span class="choice-label">防禦</span>
-      </button>
+<div class="v2">
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#home" aria-label="SCA Monitor 首頁">
+      <svg class="glyph" viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M16 2 4 7v8c0 7 5 12 12 15 7-3 12-8 12-15V7L16 2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M10 15h3l2-5 3 10 2-5h2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span class="bt"><b>SCA Monitor</b><small>旁通道資安檢測與防護</small></span>
+    </a>
+    <nav class="main" aria-label="主選單">
+      <a href="#home" data-tab="home">首頁</a>
+      <a href="#detect" data-tab="detect">偵測</a>
+      <a href="#defense" data-tab="defense">防禦</a>
     </nav>
-    <button class="info-btn" id="info-btn" type="button" aria-describedby="info-tip">
-      ⓘ 使用須知
-      <span class="info-tip" id="info-tip">本平台為旁通道資安研究／教學展示工具，僅可用於已取得同意的裝置與測試資料，不得用於未經授權監控他人輸入或網路活動。</span>
-    </button>
   </div>
 </header>
+</div>
 
 <main class="shell">
 
@@ -306,6 +297,23 @@
   </div>
 
 </main>
+
+<div class="v2">
+<footer>
+  <div class="wrap" style="display:flex;flex-direction:column;gap:14px">
+    <div class="ref">
+      <b>參考文獻</b><br>
+      [1] D. Asonov, R. Agrawal, “Keyboard Acoustic Emanations,” IEEE Symposium on Security and Privacy, 2004.<br>
+      [2] L. Zhuang, F. Zhou, J. D. Tygar, “Keyboard Acoustic Emanations Revisited,” ACM TISSEC, 2009（初版 2005）.<br>
+      [3] J. Harrison, E. Toreini, M. Mehrnezhad, “A Practical Deep Learning-Based Acoustic Side Channel Attack on Keyboards,” IEEE EuroS&amp;PW, 2023.<br>
+      [4] A. Shusterman et al., “Robust Website Fingerprinting Through the Cache Occupancy Channel,” USENIX Security, 2019.
+    </div>
+    <p class="site-note"><b>使用須知：</b>本平台為旁通道資安研究／教學展示工具，僅可用於已取得同意的裝置與測試資料，不得用於未經授權監控他人輸入或網路活動。</p>
+    <p>SCA Monitor　資管系畢業專題　展示版　·　指導與團隊資訊依發表規定隱去</p>
+    <p class="ft-mark" aria-hidden="true">SCA Monitor</p>
+  </div>
+</footer>
+</div>
 
 <!-- ═══════════ 浮動皮可（偵測／防禦頁的客服式聊天） ═══════════ -->
 <div class="pico-scrim" id="pico-scrim"></div>

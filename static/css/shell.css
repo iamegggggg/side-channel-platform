@@ -1,0 +1,41 @@
+/* 共用外框：頁首、頁尾（設計稿 docs/design/redesign-demo.html 的 CSS 加上 .v2 範圍）；
+   皮可小助手的外觀在下面另外寫。 */
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:15;background:color-mix(in srgb,var(--surface) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.v2 .top .wrap{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:64px;flex-wrap:wrap;padding:8px 20px}
+.v2 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}
+.v2 .brand .glyph{width:30px;height:30px;flex:none}
+.v2 .brand .bt{display:flex;flex-direction:column;line-height:1.15}
+.v2 .brand b{font-size:18px;font-weight:900;letter-spacing:.3px}
+.v2 .brand small{font-size:11px;color:var(--muted);letter-spacing:.5px}
+nav.main{display:flex;gap:2px;overflow-x:auto;max-width:100%;scrollbar-width:none}
+nav.main::-webkit-scrollbar{display:none}
+nav.main a{flex:none;display:inline-flex;align-items:center;min-height:40px;padding:0 13px;border-radius:999px;text-decoration:none;color:var(--muted);font-weight:500;font-size:15.5px;white-space:nowrap}
+nav.main a:hover{background:var(--surface-2);color:var(--ink)}
+nav.main a[aria-current="page"]{background:var(--teal-soft);color:var(--teal);font-weight:700}
+main{padding:44px 0 120px}
+footer{border-top:1px solid var(--line);padding:26px 0;color:var(--muted);font-size:14px}
+.v2 .ref{font-size:13.5px;color:var(--muted);line-height:1.9}
+.v2 .ref b{color:var(--ink)}
+.v2 .refrow{display:grid;grid-template-columns:96px 1fr;gap:10px;align-items:center;margin:6px 0}
+.v2 .refrow span{font-size:14px;font-weight:700}
+header.top{background:var(--surface);backdrop-filter:none;-webkit-backdrop-filter:none;border-bottom:0;box-shadow:0 1px 0 var(--line)}
+nav.main a{border-radius:999px}
+nav.main a:hover{background:var(--surface-2)}
+nav.main a[aria-current="page"]{background:transparent;color:var(--teal);box-shadow:inset 0 -2px 0 var(--teal);border-radius:0}
+main{padding:56px 0 140px}
+footer{border-top:0;background:var(--night);padding:48px 0 36px}
+.v2 .ft-mark{margin:28px 0 0;font-size:clamp(54px,12.5vw,184px);font-weight:900;letter-spacing:-.05em;line-height:.88;color:var(--night-3);white-space:nowrap;overflow:hidden}
+header.top{position:sticky}
+nav.main{position:relative}
+nav.main a[aria-current="page"]{box-shadow:none}
+header.top{box-shadow:0 1px 0 var(--line),0 4px 16px rgba(16,24,40,.04)}
+footer{background:#dbe2ea}
+.v2 .ft-mark{color:#cbd4de}
+main,footer{position:relative;z-index:1}
+footer{background:rgba(246,214,216,.75)}
+.v2 .ft-mark{color:rgba(214,150,155,.35)}
+
+/* ---- 本專案補充 ---- */
+/* 頁尾的使用須知（原本在舊頁首的「ⓘ 使用須知」按鈕） */
+.v2 .site-note{margin:0;font-size:13.5px;line-height:1.7;color:var(--muted)}
+.v2 .site-note b{color:var(--ink)}

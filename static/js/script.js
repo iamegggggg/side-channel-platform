@@ -42,34 +42,33 @@ const IDLE_LINES = {
   chat: "有任何資安問題都可以問我，我會盡量幫忙 ✦",
 };
 
-// ── Tab / choice-menu switching ──
-const tabBtns = document.querySelectorAll(".choice-btn");
+// ── 分頁切換：用網址 hash（#home、#detect、#defense）當路由 ──
+// 頁首選單是 <a href="#xxx" data-tab="xxx">；換頁靠 hashchange，所以 /app#detect 能直接開、上一頁也會動。
+const tabBtns = document.querySelectorAll("nav.main a[data-tab]");
 const panels = {
   home: document.getElementById("panel-home"),
   detect: document.getElementById("panel-detect"),
   defense: document.getElementById("panel-defense"),
 };
 function activateTab(tab) {
-  if (!panels[tab]) return;
-  tabBtns.forEach((b) => {
-    const on = b.dataset.tab === tab;
-    b.classList.toggle("active", on);
-    b.setAttribute("aria-selected", on ? "true" : "false");
+  if (!panels[tab]) tab = "home";
+  tabBtns.forEach((a) => {
+    if (a.dataset.tab === tab) a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
   });
   Object.keys(panels).forEach((k) => panels[k].classList.toggle("active", k === tab));
+  document.body.dataset.view = tab;   // CSS 用它判斷目前在哪一頁
   setMascot("idle", IDLE_LINES[tab]);
   if (window.__pico) window.__pico.onTab(tab);   // 偵測／防禦顯示浮動皮可，其餘隱藏
 }
-
-tabBtns.forEach((btn) => {
-  btn.addEventListener("click", () => activateTab(btn.dataset.tab));
-});
-
-// 左上角的 SCA Monitor 標誌：回到外層的介紹頁（landing，也就是網站根目錄）
-const brandHome = document.getElementById("brand-home");
-if (brandHome) {
-  brandHome.addEventListener("click", () => { window.location.href = "/"; });
+function tabFromHash() {
+  const h = window.location.hash.replace("#", "");
+  return panels[h] ? h : "home";
 }
+window.addEventListener("hashchange", () => {
+  activateTab(tabFromHash());
+  window.scrollTo(0, 0);
+});
 
 // ── 首頁功能方塊：點選後皮可在對話框介紹該功能，按右下角按鈕才跳轉 ──
 const FEATURE_INFO = {
@@ -104,8 +103,7 @@ featureCards.forEach((card) => {
 
 heroGotoBtn.addEventListener("click", () => {
   if (!heroGotoTab) return;
-  const target = document.querySelector(`.choice-btn[data-tab="${heroGotoTab}"]`);
-  if (target) target.click();
+  window.location.hash = "#" + heroGotoTab;
 });
 
 // 首頁「問題」卡片：聊天已整合到浮動皮可，點了直接打開浮動皮可（放大置中）
@@ -1420,9 +1418,5 @@ if (cDownloadBtn) {
   });
 }
 
-// ── 從外層網站帶 hash 進來（例如 /app#detect）時，直接切到對應分頁 ──
-const initialTab = window.location.hash.replace("#", "");
-if (panels[initialTab]) {
-  const initialBtn = document.querySelector(`.choice-btn[data-tab="${initialTab}"]`);
-  if (initialBtn) initialBtn.click();
-}
+// ── 載入時依網址 hash 決定顯示哪一頁（例如 /app#detect）──
+activateTab(tabFromHash());
