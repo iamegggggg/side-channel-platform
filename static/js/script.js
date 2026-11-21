@@ -42,79 +42,49 @@ const IDLE_LINES = {
   chat: "有任何資安問題都可以問我，我會盡量幫忙 ✦",
 };
 
-// ── Tab / choice-menu switching ──
-const tabBtns = document.querySelectorAll(".choice-btn");
+// ── 分頁切換：用網址 hash（#home、#detect、#defense）當路由 ──
+// 頁首選單是 <a href="#xxx" data-tab="xxx">；換頁靠 hashchange，所以 /app#detect 能直接開、上一頁也會動。
+const tabBtns = document.querySelectorAll("nav.main a[data-tab]");
 const panels = {
   home: document.getElementById("panel-home"),
+  game: document.getElementById("panel-game"),
   detect: document.getElementById("panel-detect"),
   defense: document.getElementById("panel-defense"),
+  enterprise: document.getElementById("panel-enterprise"),
 };
 function activateTab(tab) {
-  if (!panels[tab]) return;
-  tabBtns.forEach((b) => {
-    const on = b.dataset.tab === tab;
-    b.classList.toggle("active", on);
-    b.setAttribute("aria-selected", on ? "true" : "false");
+  if (!panels[tab]) tab = "home";
+  tabBtns.forEach((a) => {
+    if (a.dataset.tab === tab) a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
   });
   Object.keys(panels).forEach((k) => panels[k].classList.toggle("active", k === tab));
+  // 偵測、防禦頁還放在舊外殼裡（第二階段才改版）；其他頁不需要它的內距
+  const legacyShell = document.getElementById("legacy-shell");
+  if (legacyShell) legacyShell.hidden = !(tab === "detect" || tab === "defense");
+  document.body.dataset.view = tab;   // CSS 用它判斷目前在哪一頁
   setMascot("idle", IDLE_LINES[tab]);
   if (window.__pico) window.__pico.onTab(tab);   // 偵測／防禦顯示浮動皮可，其餘隱藏
 }
-
-tabBtns.forEach((btn) => {
-  btn.addEventListener("click", () => activateTab(btn.dataset.tab));
-});
-
-// 左上角的 SCA Monitor 標誌：回到外層的介紹頁（landing，也就是網站根目錄）
-const brandHome = document.getElementById("brand-home");
-if (brandHome) {
-  brandHome.addEventListener("click", () => { window.location.href = "/"; });
+// 網址 hash 可能是分頁名（#detect），也可能是某頁裡的錨點（#ent-console）：後者要切到那個錨點所在的分頁。
+function tabFromHash() {
+  const h = window.location.hash.replace("#", "");
+  if (panels[h]) return h;
+  const el = h ? document.getElementById(h) : null;
+  const host = el ? el.closest(".panel") : null;
+  const found = host ? Object.keys(panels).find((k) => panels[k] === host) : null;
+  return found || "home";
 }
-
-// ── 首頁功能方塊：點選後皮可在對話框介紹該功能，按右下角按鈕才跳轉 ──
-const FEATURE_INFO = {
-  detect: {
-    label: "前往偵測 →",
-    text: "「偵測」可以把音訊或系統資源 CSV 交給我，我會自動判斷該用哪個模組分析：打字聲音 → 鍵盤聲學辨識，還原你打的內容；CPU／GPU／網速等資料 → 資源旁通道辨識，猜出你在用哪個網站。也可以直接一鍵錄製，我幫你邊錄邊分析。",
-  },
-  defense: {
-    label: "前往防禦 →",
-    text: "「防禦」可以開關對應的防禦機制，打開後會自動執行防禦程式碼；點每張卡片的「說明原理」，我也會解釋這個防禦法是怎麼運作、為什麼有效。",
-  },
-};
-
-const heroDynamicText = document.getElementById("hero-dynamic-text");
-const heroGotoBtn = document.getElementById("hero-goto-btn");
-const heroGotoLabel = document.getElementById("hero-goto-label");
-const featureCards = document.querySelectorAll(".feature-card[data-goto]");
-let heroGotoTab = null;
-
-featureCards.forEach((card) => {
-  card.addEventListener("click", () => {
-    const info = FEATURE_INFO[card.dataset.goto];
-    if (!info) return;
-    heroDynamicText.textContent = info.text;
-    heroGotoLabel.textContent = info.label;
-    heroGotoBtn.hidden = false;
-    heroGotoTab = card.dataset.goto;
-    featureCards.forEach((c) => c.classList.remove("active"));
-    card.classList.add("active");
-  });
-});
-
-heroGotoBtn.addEventListener("click", () => {
-  if (!heroGotoTab) return;
-  const target = document.querySelector(`.choice-btn[data-tab="${heroGotoTab}"]`);
-  if (target) target.click();
-});
-
-// 首頁「問題」卡片：聊天已整合到浮動皮可，點了直接打開浮動皮可（放大置中）
-const featureAskBtn = document.getElementById("feature-ask");
-if (featureAskBtn) {
-  featureAskBtn.addEventListener("click", () => {
-    if (window.__pico) window.__pico.openAsk();
-  });
+function scrollToHashTarget() {
+  const h = window.location.hash.replace("#", "");
+  const el = (h && !panels[h]) ? document.getElementById(h) : null;
+  if (el) el.scrollIntoView(); else window.scrollTo(0, 0);
 }
+window.addEventListener("hashchange", () => {
+  activateTab(tabFromHash());
+scrollToHashTarget();
+  scrollToHashTarget();
+});
 
 function fmtTimer(sec) {
   const m = Math.floor(sec / 60).toString().padStart(2, "0");
@@ -1028,7 +998,7 @@ const PICO_WAIT_LINES = [
 
 // 防禦說明文字（之後要換文字，或改成呼叫 /api/chat/ask 自動生成，都只改這裡）
 const DEFENSE_INFO = {
-  A: { title: "防禦 A · 打字聲遮蔽", explanation: "鍵盤聲學攻擊是靠每個按鍵獨特的敲擊聲來反推你打了什麼字。防禦 A 用全域鍵盤鉤子監聽按鍵（不記錄按了什麼鍵、不寫檔），每次按鍵就從 1007 個誘餌音池隨機挑幾個從喇叭播出，混入攻擊者錄到的音訊、讓他的 CNN 誤判。離線實驗：端到端字元準確率 96%→ 19%、整句完全還原 48%→ 0%。作用在執行本網站的電腦上（本機執行時即你的電腦），記得開喇叭 🔊" },
+  A: { title: "防禦 A · 打字聲遮蔽", explanation: "鍵盤聲學攻擊是靠每個按鍵獨特的敲擊聲來反推你打了什麼字。防禦 A 用全域鍵盤鉤子監聽按鍵（不記錄按了什麼鍵、不寫檔），每次按鍵就從 1007 個誘餌音池隨機挑幾個從喇叭播出，混入攻擊者錄到的音訊、讓他的 CNN 誤判。專題實測：字元還原率 92.46% → 64.60%，語句還原的 BLEU 分數 75.27 → 39.53（BLEU 是 0–100 的相似度分數，不是百分比）。作用在執行本網站的電腦上（本機執行時即你的電腦），記得開喇叭 🔊" },
   B: { title: "防禦 B · 資源掩護雜訊", explanation: "資源旁通道攻擊是觀察 CPU／記憶體／GPU／網速的使用模式，來指認你正在用哪個網站或 App。防禦 B 在背景製造隨機、非週期性的假負載（CPU、記憶體、網路），把真實使用模式蓋掉、拉平不同網站的特徵差異，讓分類模型準確率下降。觸發間隔都是隨機抽樣、沒有固定週期（避免被 FFT 頻譜分析濾掉）；強度可選 low／medium／high。作用在執行本網站的電腦上。" },
   C: { title: "防禦 C · 完整系統級防禦（App 獨享）", explanation: "瀏覽器裡的體驗版只保護得到網頁這一層。防禦 C 是完整版的桌面 App，能跨所有程式做全域防護：全系統的誘餌鍵盤聲＋FFT 帶通遮蔽、記憶體與網路掩護工作、以及 CPU 突波保護。因為要存取系統層級的資源，瀏覽器做不到，所以是 App 獨享、需要下載安裝 🔒" },
 };
@@ -1277,15 +1247,13 @@ const DEFENSE_INFO = {
   // 對外介面：分頁切換、防禦說明、首頁「問題」卡片
   window.__pico = {
     onTab(tab) {
-      if (tab === "detect" || tab === "defense") {
-        ctx = tab;
-        dock.classList.remove("hidden");
-        plusBtn.style.display = (ctx === "detect") ? "" : "none";
-        resetBubble();
-        if (!started && !isOpen()) renderEmpty();
-      } else {
-        dock.classList.add("hidden");
-      }
+      // 每一頁都顯示皮可。偵測／防禦頁有自己的說明與提示，其餘頁面用一般問答（ask）。
+      // 小測驗頁遊戲裡有自己的皮可，右下角小助手由 CSS（body[data-view="game"]）藏起來。
+      ctx = (tab === "detect" || tab === "defense") ? tab : "ask";
+      dock.classList.remove("hidden");
+      plusBtn.style.display = (ctx === "detect") ? "" : "none";
+      resetBubble();
+      if (!started && !isOpen()) renderEmpty();
     },
     explain(title, body) {
       if (isOpen()) appendPico("【" + title + "】" + body);
@@ -1420,9 +1388,6 @@ if (cDownloadBtn) {
   });
 }
 
-// ── 從外層網站帶 hash 進來（例如 /app#detect）時，直接切到對應分頁 ──
-const initialTab = window.location.hash.replace("#", "");
-if (panels[initialTab]) {
-  const initialBtn = document.querySelector(`.choice-btn[data-tab="${initialTab}"]`);
-  if (initialBtn) initialBtn.click();
-}
+// ── 載入時依網址 hash 決定顯示哪一頁（例如 /app#detect）──
+activateTab(tabFromHash());
+scrollToHashTarget();

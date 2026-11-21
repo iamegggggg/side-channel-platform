@@ -59,210 +59,8 @@ html, body {
 }
 
 body {
-  /* 馬卡龍漸變底 ────────────────────────────────────────────
-     五層徑向漸層疊出全口彩色的流動感，純 CSS、沒有任何圖檔。
-     調位置：改 at X% Y%。調淡：把 .82 那組透明度降低。
-     fixed 讓漸層不隨捲動跳動。
-  ──────────────────────────────────────────────────────── */
-  background-color: var(--canvas);
-  background-image:
-    radial-gradient(62% 56% at 10%  6%, rgba(var(--mac-pink),  .82) 0%, rgba(var(--mac-pink),  0) 70%),
-    radial-gradient(58% 52% at 90% 14%, rgba(var(--mac-sky),   .82) 0%, rgba(var(--mac-sky),   0) 70%),
-    radial-gradient(66% 60% at 84% 86%, rgba(var(--mac-mint),  .82) 0%, rgba(var(--mac-mint),  0) 72%),
-    radial-gradient(62% 56% at  6% 84%, rgba(var(--mac-lilac), .82) 0%, rgba(var(--mac-lilac), 0) 72%),
-    radial-gradient(52% 46% at 48% 46%, rgba(var(--mac-peach), .70) 0%, rgba(var(--mac-peach), 0) 70%);
-  background-repeat: no-repeat;
-  background-attachment: fixed;
+  /* 背景改由 theme.css 的淺紅漸層提供 */
 }
-
-/* 幾何裝飾層（預設關閉）
-   想要參考圖那種漂浮的點陣與光暈，把下面 display: none 改成 block。
-   儀表板背景太熱鬧會干擾閱讀，所以預設不開。 */
-.starfield {
-  display: none;
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background-image:
-    radial-gradient(circle, rgba(255, 255, 255, 0.55) 1px, transparent 1.4px),
-    radial-gradient(circle, rgba(255, 255, 255, 0.35) 1px, transparent 1.4px),
-    radial-gradient(circle, rgba(255, 255, 255, 0.45) 1px, transparent 1.4px);
-  background-size: 180px 180px, 240px 240px, 300px 300px;
-  background-position: 0 0, 60px 90px, 140px 30px;
-  opacity: 0.5;
-  animation: twinkle 6s ease-in-out infinite;
-}
-@keyframes twinkle {
-  0%, 100% { opacity: 0.35; }
-  50% { opacity: 0.6; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .starfield { animation: none; }
-}
-
-/* ── Header ── */
-.site-header {
-  position: relative;
-  z-index: 2;
-  padding: 22px 32px 0;
-}
-
-.header-inner {
-  /* ── 頁首等比放大 ────────────────────────────────
-     改 --header-zoom 一個數字就能調全部（標誌、分頁鈕、使用須知一起縮放）。
-     max-width 除以倍率，所以放大後整條頁首的寬度仍維持 1180px——
-     是裡面的元素變大去填滿這條帶，不是帶本身變寬。
-     窄螢幕會在下面的 media query 自動降回來，不會爆版。
-  ────────────────────────────────────────────── */
-  --header-zoom: 1.28;
-  zoom: var(--header-zoom);
-  max-width: calc(1180px / var(--header-zoom));
-  margin: 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  padding-bottom: 18px;
-  border-bottom: 1px solid var(--on-canvas-line);
-}
-
-/* ── 品牌標誌：SCA Monitor ────────────────────────
-   整組是一顆 <button>，點下去會回到外層的介紹頁 /（見 script.js 的 brandHome）。
-   標誌配色沿用 SCA Monitor 視覺識別的漸層綠。
-──────────────────────────────────────────── */
-:root {
-  --sca-green-1: #d6f5a3;
-  --sca-green-2: #8cc63f;
-  --sca-green-3: #46ad74;
-}
-
-.brand {
-  display: grid;
-  grid-template-columns: auto auto;
-  grid-template-areas:
-    "lock back"
-    "sub  sub";
-  align-items: center;
-  justify-content: start;
-  column-gap: 12px;
-  row-gap: 3px;
-
-  /* button reset */
-  appearance: none;
-  background: transparent;
-  border: 0;
-  margin: -6px -10px;
-  padding: 6px 10px;
-  border-radius: 14px;
-  text-align: left;
-  cursor: pointer;
-  transition: background 0.18s ease, transform 0.18s ease;
-}
-.brand:hover { background: rgba(58, 53, 32, 0.06); }
-.brand:active { transform: translateY(1px); }
-.brand:focus-visible { outline: 2px solid var(--sca-green-2); outline-offset: 3px; }
-
-.brand-lockup {
-  grid-area: lock;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-}
-
-.brand-name {
-  font-family: "Michroma", "Fredoka", var(--font-display);
-  font-weight: 400;
-  font-size: 19px;
-  line-height: 1.1;
-  letter-spacing: 0.01em;
-  color: var(--sca-green-3);                     /* 不支援 background-clip 時的退路 */
-  background: linear-gradient(95deg, #6fa32b 0%, #3f8f52 52%, #1f6b4a 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
-
-.brand-sub {
-  grid-area: sub;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-family: var(--font-body);
-  font-size: 10.5px;
-  font-weight: 500;
-  letter-spacing: 0.16em;
-  color: var(--on-canvas-soft);
-  white-space: nowrap;
-}
-.brand-sub::before,
-.brand-sub::after {
-  content: "";
-  flex: 0 0 auto;
-  width: 18px;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(90, 140, 40, 0.75));
-}
-.brand-sub::after { background: linear-gradient(90deg, rgba(90, 140, 40, 0.75), transparent); }
-
-/* 「← 回介紹頁」：平時淡淡的，滑過標誌時變清楚 */
-.brand-back {
-  grid-area: back;
-  font-family: var(--font-body);
-  font-size: 11.5px;
-  font-weight: 500;
-  color: #4b8a2e;
-  opacity: 0.7;
-  pointer-events: none;
-  transition: opacity 0.18s ease;
-  white-space: nowrap;
-}
-.brand:hover .brand-back,
-.brand:focus-visible .brand-back { opacity: 1; }
-
-@media (prefers-reduced-motion: reduce) {
-  .brand, .brand-back { transition: none; }
-}
-
-.info-btn {
-  position: relative;
-  background: rgba(255, 255, 255, 0.55);
-  border: 1px solid var(--on-canvas-line);
-  color: var(--on-canvas-soft);
-  font-family: var(--font-body);
-  font-size: 12.5px;
-  padding: 7px 12px;
-  border-radius: 999px;
-  cursor: pointer;
-}
-.info-btn:hover, .info-btn:focus-visible { border-color: var(--periwinkle-deep); color: var(--on-canvas); }
-
-.info-tip {
-  display: none;
-  position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
-  width: 280px;
-  background: var(--paper);
-  color: var(--ink);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  box-shadow: var(--shadow-soft);
-  padding: 12px 14px;
-  font-size: 12px;
-  line-height: 1.6;
-  text-align: left;
-  z-index: 10;
-}
-.info-btn:hover .info-tip,
-.info-btn:focus-visible .info-tip { display: block; }
-
-/* 頁首放大倍率：螢幕越窄就越接近原尺寸 */
-@media (max-width: 1150px) { .header-inner { --header-zoom: 1.14; } }
-@media (max-width: 980px)  { .header-inner { --header-zoom: 1.06; } }
-@media (max-width: 860px)  { .header-inner { --header-zoom: 1; } }
 
 /* ── Shell / layout ── */
 .shell {
@@ -271,32 +69,6 @@ body {
   max-width: 1180px;
   margin: 0 auto;
   padding: 26px 32px 60px;
-}
-
-/* ── Choice menu (now lives in the header bar) ── */
-.choice-menu {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.choice-btn {
-  display: flex;
-  align-items: center;
-  background: rgba(255, 255, 255, 0.55);
-  border: 1px solid var(--on-canvas-line);
-  border-radius: 999px;
-  padding: 8px 16px;
-  cursor: pointer;
-  transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
-}
-.choice-btn:hover { transform: translateY(-1px); border-color: rgba(58, 53, 32, 0.35); }
-
-.choice-label { font-family: var(--font-display); font-weight: 500; font-size: 13.5px; color: var(--on-canvas); white-space: nowrap; }
-
-.choice-btn.active {
-  background: linear-gradient(135deg, rgba(111, 123, 224, 0.20), rgba(63, 174, 144, 0.18));
-  border-color: var(--periwinkle-deep);
 }
 
 /* ── Stage: mascot + content ── */
@@ -578,7 +350,6 @@ body {
   min-width: 60px;
 }
 
-
 .run-btn {
   margin-top: 18px;
   width: 100%;
@@ -643,7 +414,6 @@ body {
 #panel-detect .result-card:nth-of-type(2) .dl-link,
 #wb-result .dl-link { color: var(--mint-deep); }
 #wb-result .dl-link:hover { border-color: var(--mint-deep); background: rgba(127, 224, 196, 0.12); }
-
 
 /* ── Results ── */
 .empty-state {
@@ -779,43 +549,6 @@ body {
   font-size: 13px;
   text-align: center;
   padding: 30px 10px;
-}
-.chat-msg {
-  max-width: 82%;
-  padding: 10px 14px;
-  border-radius: var(--radius-md);
-  font-size: 13.5px;
-  line-height: 1.6;
-  white-space: pre-wrap;
-  word-break: break-word;
-}
-.chat-msg.user {
-  align-self: flex-end;
-  background: linear-gradient(135deg, var(--periwinkle), var(--periwinkle-deep));
-  color: #fdfaff;
-  border-bottom-right-radius: 4px;
-}
-.chat-msg.pico {
-  align-self: flex-start;
-  background: var(--paper-soft);
-  border: 1px solid var(--line-soft);
-  color: var(--ink);
-  border-bottom-left-radius: 4px;
-}
-.chat-msg.pico::before {
-  content: "皮可";
-  display: block;
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 11px;
-  color: var(--mint-deep);
-  margin-bottom: 3px;
-}
-.chat-msg.error {
-  align-self: flex-start;
-  background: rgba(255, 143, 163, 0.14);
-  border: 1px solid var(--coral-deep);
-  color: var(--coral-deep);
 }
 
 .chat-input-row { display: flex; gap: 10px; }
@@ -1266,208 +999,12 @@ body {
 /* ─────────────────────────────────────────────
    首頁：大皮可 + 平台介紹 + 功能卡片
 ───────────────────────────────────────────── */
-.hero-row {
-  display: flex;
-  align-items: flex-start;
-  gap: 40px;
-  flex-wrap: wrap;
-}
-
-.hero-mascot-frame {
-  flex-shrink: 0;
-  background: transparent;
-  border-radius: var(--radius-lg);
-  padding: 28px;
-  /* 外框底色與陰影移除，讓皮可（透明去背 PNG）直接融入頁面 */
-}
-.hero-mascot-img {
-  width: 220px;
-  height: auto;
-  display: block;
-  animation: bob 3.4s ease-in-out infinite;
-  filter: drop-shadow(0 12px 16px rgba(0, 0, 0, 0.38));
-}
-@media (prefers-reduced-motion: reduce) { .hero-mascot-img { animation: none; } }
 
 /* ── 漫畫尖角對話框，尖角指向左邊的皮可 ── */
-.hero-bubble {
-  position: relative;
-  flex: 1;
-  min-width: 280px;
-  margin-top: 24px;
-  background: var(--paper);
-  border: 3px solid var(--ink);
-  border-radius: 28px;
-  padding: 28px 30px;
-  box-shadow: var(--shadow-soft);
-}
+
 /* 左側尖角：外層墨色三角 + 內層紙色三角，底邊貼齊對話框左框、內三角往框內延伸蓋住接縫 */
-.hero-bubble::before,
-.hero-bubble::after {
-  content: "";
-  position: absolute;
-  border-style: solid;
-}
-.hero-bubble::before {   /* 外框（墨色），底邊 x=0 貼齊對話框左邊框 */
-  left: -23px;
-  top: 46px;
-  border-width: 13px 23px 13px 0;
-  border-color: transparent var(--ink) transparent transparent;
-}
-.hero-bubble::after {    /* 內填（紙色），底邊延伸進框內 x=+3 蓋掉接縫，上下各留 3px 墨框 */
-  left: -18px;
-  top: 49px;
-  border-width: 10px 21px 10px 0;
-  border-color: transparent var(--paper) transparent transparent;
-}
-
-.hero-eyebrow {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  letter-spacing: 0.06em;
-  color: var(--periwinkle-deep);
-  margin-bottom: 8px;
-}
-
-.hero-title {
-  margin: 0 0 6px;
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 30px;
-  color: var(--ink);
-}
-
-.hero-tagline {
-  margin: 0 0 14px;
-  font-size: 15px;
-  font-weight: 500;
-  color: var(--mint-deep);
-}
-
-.hero-desc {
-  margin: 0 0 18px;
-  font-size: 13.5px;
-  line-height: 1.75;
-  color: var(--ink-muted);
-  max-width: 62ch;
-}
 
 /* ── 動態說明區：點選下面功能方塊後，這裡顯示皮可的介紹 + 跳轉按鈕 ── */
-.hero-dynamic {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 12px;
-  background: var(--paper-soft);
-  border: 1px solid var(--line-soft);
-  border-radius: var(--radius-md);
-  padding: 22px 24px;
-  margin: 16px 0 6px;
-}
-.hero-dynamic-text {
-  align-self: stretch;
-  margin: 0;
-  font-size: 19px;
-  font-weight: 600;
-  line-height: 1.85;
-  color: var(--ink);
-}
-.hero-goto-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  background: linear-gradient(135deg, var(--periwinkle), var(--periwinkle-deep));
-  color: #fdfaff;
-  border: none;
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 12.5px;
-  padding: 8px 16px;
-  border-radius: 999px;
-  cursor: pointer;
-  transition: transform 0.15s ease;
-}
-.hero-goto-btn:hover { transform: translateY(-1px); }
-.hero-goto-btn[hidden] { display: none; }
-
-.hero-badges { display: flex; flex-wrap: wrap; gap: 8px; }
-.hero-badge {
-  font-size: 11.5px;
-  color: var(--ink-muted);
-  background: var(--paper-soft);
-  border: 1px solid var(--line-soft);
-  border-radius: 999px;
-  padding: 6px 12px;
-}
-
-.feature-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-  margin-top: 28px;
-}
-
-.feature-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  gap: 10px;
-  min-height: 132px;
-  background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  padding: 24px 20px;
-  box-shadow: var(--shadow-soft);
-  cursor: pointer;
-  font-family: var(--font-body);
-  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
-}
-.feature-card:hover, .feature-card:focus-visible {
-  transform: translateY(-3px);
-  border-color: var(--periwinkle-deep);
-  box-shadow: 0 14px 28px rgba(111, 123, 224, 0.22);
-  outline: none;
-}
-.feature-card.active {
-  border-color: var(--periwinkle-deep);
-  background: var(--paper-soft);
-  box-shadow: 0 14px 28px rgba(111, 123, 224, 0.22);
-}
-
-.feature-icon { font-size: 32px; line-height: 1; }
-
-.feature-title {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 20px;
-  color: var(--ink);
-}
-
-.feature-desc {
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--ink-muted);
-}
-
-@media (max-width: 900px) {
-  .hero-row { flex-direction: column; align-items: center; text-align: center; gap: 22px; }
-  .hero-mascot-frame { margin: 0 auto; }
-  .hero-bubble { margin-top: 0; width: 100%; }
-  .hero-bubble::before, .hero-bubble::after { display: none; }
-  .hero-desc { max-width: none; }
-  .hero-badges { justify-content: center; }
-  .feature-grid { grid-template-columns: 1fr; }
-}
-
-@media (max-width: 480px) {
-  .hero-mascot-frame { padding: 18px; }
-  .hero-mascot-img { width: 160px; }
-  .hero-bubble { padding: 22px 18px; }
-  .hero-title { font-size: 24px; }
-}
-
 
 /* ─────────────────────────────────────────────
    分析階段進度條（Analysis stage progress）
@@ -1597,40 +1134,8 @@ body {
 }
 
 /* ── 皮可「思考中」等待動畫（送出→回覆之間）── */
-.chat-msg.typing {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.chat-msg.typing::before { width: 100%; }
-.typing-dots { display: inline-flex; align-items: flex-end; gap: 4px; }
-.typing-dots i {
-  width: 6px; height: 6px; border-radius: 50%;
-  background: var(--mint-deep); opacity: 0.4;
-  animation: pico-typing 1.2s ease-in-out infinite;
-}
-.typing-dots i:nth-child(2) { animation-delay: 0.15s; }
-.typing-dots i:nth-child(3) { animation-delay: 0.3s; }
-.typing-text { color: var(--ink-muted); font-size: 13px; }
-@keyframes pico-typing {
-  0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
-  30% { transform: translateY(-5px); opacity: 1; }
-}
 
 /* 頭像微動畫：思考時輕輕上下浮動＋擺頭 */
-.detect-chat-avatar-img.pico-thinking {
-  animation: pico-bob 0.9s ease-in-out infinite;
-  transform-origin: 50% 90%;
-}
-@keyframes pico-bob {
-  0%, 100% { transform: translateY(0) rotate(0deg); }
-  50% { transform: translateY(-3px) rotate(-4deg); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .typing-dots i, .detect-chat-avatar-img.pico-thinking { animation: none; }
-}
 
 /* Ground Truth（實際輸入）：綠色標示，當作辨識對照的基準 */
 .trace-step.gt .trace-tag { color: var(--mint-deep); }
@@ -1645,198 +1150,15 @@ body {
 .run-btn { font-size: 16px; }          /* 開始辨識 / 開始一鍵錄製 按鈕 */
 .defense-card-title { font-size: 18px; }/* 防禦 A/B/C 標題 */
 .defense-card-desc { font-size: 14px; } /* 防禦卡片灰色說明 */
-.hero-badge { font-size: 15px; }      /* 🎓 教學展示 / 🔬 研究用途 / 🔒 僅限已取得同意的資料 */
+      /* 🎓 教學展示 / 🔬 研究用途 / 🔒 僅限已取得同意的資料 */
 .chat-empty { font-size: 15px; }        /* 還沒有對話紀錄… */
 
 /* ── 皮可聊天：常見問題引導按鈕 ── */
-.chat-suggest{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:12px 0 4px; }
-.chat-suggest-label{ font-size:12px; color:var(--ink-muted); font-family:var(--font-display); margin-right:2px; }
-.chat-suggest button{
-  font-family:var(--font-body); font-size:13px; color:var(--periwinkle-deep);
-  background:#fff; border:1px solid var(--line); border-radius:999px;
-  padding:7px 14px; cursor:pointer; transition:.15s ease;
-}
-.chat-suggest button:hover{ border-color:var(--periwinkle); background:var(--paper-soft); transform:translateY(-1px); }
-.chat-suggest button:focus-visible{ outline:2px solid var(--periwinkle); outline-offset:2px; }
 
-/* ═════════════════════════════════════════════
-   浮動皮可（偵測／防禦頁：右下角漂浮小皮可 + 彈出聊天框）
-   ── 訊息泡泡、常見問題、打字動畫沿用既有 .chat-msg / .chat-suggest / .typing
-═════════════════════════════════════════════ */
+/* 浮動皮可小助手（右下角）的樣式已搬到 shell.css（改版後每一頁都有）。 */
 /* 偵測／防禦：右欄改為佔滿整頁（原左側聊天欄已移到浮動皮可） */
 #panel-detect .detect-layout,
 #panel-defense .detect-layout { display: block; }
-
-.pico-scrim {
-  position: fixed; inset: 0; z-index: 39;
-  background: rgba(21, 15, 44, 0.45);
-  opacity: 0; pointer-events: none; transition: opacity 0.25s ease;
-}
-.pico-scrim.show { opacity: 1; pointer-events: auto; }
-
-.pico-dock {
-  position: fixed; right: 22px; bottom: 22px; z-index: 40;
-  display: flex; flex-direction: column; align-items: flex-end; gap: 9px;
-  transition: opacity 0.26s ease, transform 0.26s ease;
-}
-.pico-dock.hidden { display: none; }
-.pico-dock.away { opacity: 0; transform: translateY(12px) scale(0.85); pointer-events: none; }
-
-.pico-bubble {
-  position: relative; align-self: flex-end; cursor: pointer;
-  background: var(--paper); border: 1px solid var(--line);
-  border-radius: 16px; padding: 10px 14px; max-width: 200px;
-  font-size: 13.5px; line-height: 1.5; color: var(--ink);
-  box-shadow: var(--shadow-soft);
-  animation: pico-pop 0.5s cubic-bezier(0.2, 1.3, 0.4, 1) both;
-}
-.pico-bubble b { color: var(--periwinkle-deep); }
-.pico-bubble::after {
-  content: ""; position: absolute; right: 30px; bottom: -7px;
-  width: 12px; height: 12px; background: var(--paper);
-  border-right: 1px solid var(--line); border-bottom: 1px solid var(--line);
-  transform: rotate(45deg);
-}
-.pico-bubble .pd1, .pico-bubble .pd2 {
-  position: absolute; right: 24px; background: var(--paper);
-  border: 1px solid var(--line); border-radius: 50%;
-}
-.pico-bubble .pd1 { width: 8px; height: 8px; bottom: -16px; }
-.pico-bubble .pd2 { width: 5px; height: 5px; bottom: -24px; right: 20px; }
-.pico-bubble.explain {
-  max-width: 288px; text-align: left; border-color: var(--periwinkle);
-  animation: pico-popbig 0.34s cubic-bezier(0.2, 1.2, 0.4, 1) both;
-}
-.pico-btitle {
-  display: block; font-family: var(--font-display); font-weight: 600;
-  color: var(--periwinkle-deep); font-size: 12.5px; margin-bottom: 5px;
-}
-.pico-bx {
-  position: absolute; top: 6px; right: 9px; color: var(--ink-faint);
-  font-size: 15px; line-height: 1; cursor: pointer;
-}
-.pico-bx:hover { color: var(--ink); }
-.pico-bmore { display: block; margin-top: 9px; color: var(--periwinkle-deep); font-size: 12px; font-weight: 600; }
-@keyframes pico-pop { 0% { opacity: 0; transform: translateY(8px) scale(0.9); } 100% { opacity: 1; transform: none; } }
-@keyframes pico-popbig { 0% { opacity: 0; transform: translateY(8px) scale(0.85); } 100% { opacity: 1; transform: none; } }
-
-.pico-launch {
-  position: relative; border: 0; background: none; padding: 8px; margin: -8px;
-  cursor: pointer; display: block; -webkit-tap-highlight-color: transparent;
-}
-.pico-launch-img {
-  width: 128px; height: auto; display: block;
-  filter: drop-shadow(0 15px 20px rgba(0, 0, 0, 0.42));
-  animation: bob 3.4s ease-in-out infinite; transform-origin: bottom center;
-}
-.pico-launch:hover .pico-launch-img { animation: pico-hi 0.65s ease-in-out infinite; }
-@keyframes pico-hi {
-  0%, 100% { transform: translateY(0) rotate(0deg) scale(1.05); }
-  25% { transform: translateY(-12px) rotate(-7deg) scale(1.08); }
-  50% { transform: translateY(-2px) rotate(0deg) scale(1.06); }
-  75% { transform: translateY(-9px) rotate(7deg) scale(1.08); }
-}
-.pico-launch:hover .pico-ring { animation-duration: 0.65s; }
-.pico-launch.react .pico-launch-img { animation: pico-react 0.5s ease; }
-@keyframes pico-react {
-  0% { transform: translateY(0); }
-  30% { transform: translateY(-16px) rotate(4deg); }
-  60% { transform: translateY(0) rotate(-3deg); }
-  100% { transform: none; }
-}
-.pico-ring {
-  position: absolute; right: 24px; bottom: 8px; width: 92px; height: 17px;
-  border-radius: 50%; z-index: -1;
-  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.32), transparent 70%);
-  animation: pico-shadow 3.4s ease-in-out infinite;
-}
-@keyframes pico-shadow { 0%, 100% { transform: scaleX(1); opacity: 0.8; } 50% { transform: scaleX(0.82); opacity: 0.5; } }
-.pico-ndot {
-  position: absolute; top: 10px; right: 6px;
-  min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px;
-  background: var(--coral-deep); color: #fff; font-size: 12px; font-weight: 700;
-  display: none; align-items: center; justify-content: center;
-  box-shadow: 0 0 0 2px var(--paper);
-}
-@media (prefers-reduced-motion: reduce) {
-  .pico-launch-img, .pico-ring { animation: none; }
-}
-
-.pico-panel {
-  position: fixed; right: 22px; bottom: 22px; z-index: 41;
-  width: min(400px, calc(100vw - 32px));
-  height: min(640px, calc(100vh - 44px));
-  background: var(--paper); border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  box-shadow: 0 30px 70px rgba(21, 15, 44, 0.5);
-  display: flex; flex-direction: column; overflow: hidden;
-  transform-origin: bottom right;
-  animation: pico-pin 0.34s cubic-bezier(0.2, 1, 0.3, 1) both;
-  transition: width 0.28s ease, height 0.28s ease;
-}
-.pico-panel.hidden { display: none; }
-.pico-panel.big {
-  width: min(780px, calc(100vw - 40px));
-  height: min(82vh, calc(100vh - 60px));
-  inset: 0; margin: auto;
-}
-@keyframes pico-pin { 0% { opacity: 0; transform: translateY(20px) scale(0.7); } 100% { opacity: 1; transform: none; } }
-.pico-panel.closing { animation: pico-pout 0.26s ease forwards; }
-@keyframes pico-pout { to { opacity: 0; transform: translateY(20px) scale(0.7); } }
-
-.pico-panel-head {
-  display: flex; align-items: center; gap: 11px; padding: 13px 14px;
-  background: linear-gradient(135deg, var(--periwinkle), var(--periwinkle-deep));
-  color: #fdfaff; flex-shrink: 0;
-}
-.pico-panel-av { width: 40px; height: 40px; border-radius: 50%; overflow: hidden; flex: 0 0 auto; background: rgba(255, 255, 255, 0.18); }
-.pico-panel-av img { width: 40px; height: 40px; object-fit: cover; display: block; border: 0; }
-.pico-panel-t { flex: 1; min-width: 0; line-height: 1.3; }
-.pico-panel-t b { display: block; font-family: var(--font-display); font-weight: 600; font-size: 15px; }
-.pico-panel-t span { font-size: 11.5px; opacity: 0.92; display: flex; align-items: center; gap: 5px; }
-.pico-panel-t span::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 0 3px rgba(127, 224, 196, 0.3); }
-.pico-hbtn { border: 0; background: rgba(255, 255, 255, 0.16); color: #fff; width: 30px; height: 30px; border-radius: 9px; font-size: 15px; cursor: pointer; flex: 0 0 auto; }
-.pico-hbtn:hover { background: rgba(255, 255, 255, 0.3); }
-
-.pico-body {
-  flex: 1; overflow-y: auto; padding: 16px 14px;
-  background: var(--paper-soft);
-  display: flex; flex-direction: column; gap: 10px;
-}
-.pico-empty { color: var(--ink-faint); font-size: 13.5px; text-align: center; line-height: 1.7; padding: 16px 8px 4px; }
-.pico-body .chat-suggest { justify-content: center; margin: 4px 0 6px; }
-
-.pico-foot {
-  border-top: 1px solid var(--line-soft); padding: 10px; background: var(--paper);
-  display: flex; gap: 8px; align-items: flex-end; flex-shrink: 0;
-}
-.pico-plus {
-  flex: 0 0 auto; width: 38px; height: 38px; border-radius: 50%;
-  border: 1px solid var(--line); background: var(--paper-soft); color: var(--ink-muted);
-  font-size: 19px; line-height: 1; cursor: pointer;
-}
-.pico-plus:hover { border-color: var(--periwinkle-deep); color: var(--periwinkle-deep); }
-.pico-input {
-  flex: 1; min-width: 0; resize: none; max-height: 90px;
-  border: 1px solid var(--line); border-radius: 14px;
-  padding: 10px 12px; font-family: var(--font-body); font-size: 13.5px;
-  color: var(--ink); background: #fff; line-height: 1.4;
-}
-.pico-input:focus { outline: none; border-color: var(--periwinkle-deep); }
-.pico-sendbtn {
-  flex: 0 0 auto; width: 38px; height: 38px; border-radius: 12px; border: 0;
-  background: linear-gradient(135deg, var(--periwinkle), var(--periwinkle-deep));
-  color: #fdfaff; font-size: 15px; cursor: pointer; transition: transform 0.12s ease;
-}
-.pico-sendbtn:hover { transform: translateY(-1px); }
-.pico-sendbtn:disabled, .pico-plus:disabled { opacity: 0.5; cursor: not-allowed; }
-
-@media (max-width: 480px) {
-  .pico-dock { right: 14px; bottom: 14px; }
-  .pico-launch-img { width: 104px; }
-  .pico-ring { width: 74px; right: 20px; }
-  .pico-panel { right: 12px; bottom: 12px; }
-}
 
 /* ── 付費 APP：SCA Monitor 推廣列（皮可透明去背融入卡片 + 下載按鈕）── */
 .defense-apps-card .app-promo{ display:flex; align-items:center; gap:16px; margin-top:8px; }
@@ -1850,28 +1172,7 @@ body {
 .defense-apps-card .app-promo-desc{ margin:2px 0 0; }
 .defense-apps-card .app-promo .app-promo-download{ align-self:center; margin-left:auto; font-size:15px; padding:11px 24px; }
 
-
 /* ── 首頁底部備註列（原 hero 三格徽章移到最底下）── */
-.home-footnote{
-  display:flex;
-  flex-wrap:wrap;
-  justify-content:center;
-  align-items:center;
-  gap:14px 28px;
-  margin:40px auto 8px;
-  padding-top:22px;
-  border-top:1px solid var(--line-soft);
-  max-width:760px;
-}
-.home-footnote-item{
-  font-size:16px;
-  color:var(--ink-muted);
-  letter-spacing:.2px;
-}
-@media (max-width:640px){
-  .home-footnote{ gap:10px 18px; }
-  .home-footnote-item{ font-size:14px; }
-}
 
 /* ═══════════ 一鍵錄製・使用須知確認視窗 ═══════════ */
 .consent-scrim {
