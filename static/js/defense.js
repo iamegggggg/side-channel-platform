@@ -115,7 +115,7 @@
   // ── 防禦 A：連續聲波（做法參考設計稿首頁「攻擊者錄到的你」的鍵盤波形）──
   // 每次按鍵＝一個 burst：按下時約 64px 的衰減震盪，間隔約 12px 後再一段較小的放開震盪。
   // 深色線＝你的按鍵聲；紅色線＝加上誘餌後攻擊者錄到的聲音，疊在深色線底下，只有誘餌加進來的地方才看得到紅色。
-  const A = { you: [], decoy: [], off: 0, clock: 0, lastKey: -1e9, demo: null, nextDemo: 1.2,
+  const A = { you: [], decoy: [], clock: 0, lastKey: -1e9, demo: null, nextDemo: 1.2,
     allEl: $("vz-a-all"), youEl: $("vz-a-you") };
   const makeBurst = (x, big) => ({ x, a: (big ? 18 : 14) + Math.random() * 14, ph: Math.random() * 6.28, f: 1.05 + Math.random() * 0.55 });
   function burstY(list, x) {
@@ -134,11 +134,11 @@
       for (let i = 0; i < n; i++) A.decoy.push(makeBurst(VZ.W + 4 + 14 + Math.random() * 80, true));
     }
   }
-  function drawA(staticMode) {
+  // 沒有按鍵時，中線是一條靜止的平線（沒有背景雜訊，也不逐格重新亂數）；波形只來自 burst 的震盪
+  function drawA() {
     const mid = VZ.H / 2, you = [], all = [];
     for (let x = 0; x <= VZ.W; x += 2) {
-      const noise = 1.6 * Math.sin((x + A.off) * 0.37) * Math.sin((x + A.off) * 0.051) + (staticMode ? 0 : (Math.random() - 0.5) * 2.2);
-      const yy = mid + noise + burstY(A.you, x);
+      const yy = mid + burstY(A.you, x);
       you.push(x + "," + clampY(yy).toFixed(1));
       all.push(x + "," + clampY(yy + burstY(A.decoy, x)).toFixed(1));
     }
@@ -146,7 +146,7 @@
     A.allEl.setAttribute("points", A.decoy.length ? all.join(" ") : "");
   }
   function stepA(dt) {
-    A.clock += dt; A.off += dt * 60;
+    A.clock += dt;
     for (const list of [A.you, A.decoy]) for (let i = list.length - 1; i >= 0; i--) { list[i].x -= 110 * dt; if (list[i].x < -130) list.splice(i, 1); }
     // 沒有人打字時，偶爾自動產生一小段示範按鍵，畫面不要空著
     if (!A.demo && A.clock - A.lastKey > 2.5 && A.clock >= A.nextDemo) A.demo = { left: 3 + Math.floor(Math.random() * 4), wait: 0 };
@@ -197,7 +197,7 @@
   function frame(now) {
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
     if (isActive() && !document.hidden) {
-      stepA(dt); drawA(false);
+      stepA(dt); drawA();
       B.acc += dt;
       while (B.acc >= SAMPLE_S) { B.acc -= SAMPLE_S; sampleB(); }
       drawB();
@@ -208,7 +208,7 @@
   function renderStaticViz() {
     A.you = [makeBurst(70, false), makeBurst(190, false), makeBurst(300, false), makeBurst(420, false)].map((b, i) => ({ ...b, a: 20 + i * 2, ph: i * 1.7, f: 1.2 + i * 0.1 }));
     A.decoy = def.A ? A.you.map((b, i) => ({ ...b, x: b.x + 30 + i * 9, a: 14, ph: b.ph + 2.1 })) : [];
-    drawA(true);
+    drawA();
     B.noise = B.noise.map((_, i) => (def.B ? VZ.H / 2 + 24 * Math.sin(i * 2.3) * Math.cos(i * 0.9) : null));
     drawB();
   }
