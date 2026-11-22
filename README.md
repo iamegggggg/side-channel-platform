@@ -22,6 +22,7 @@ platform/
 ├── static/js/risk.js, engine.js, detect.js, defense.js   ← 風險等級規則、偵測引擎、偵測頁、防禦頁
 ├── static/js/home.js, game.js, enterprise.js             ← 首頁、小測驗、企業方案頁
 ├── static/js/motion.js, keyfx.js                         ← 動態層（進場、數字跳動、捲動進度、選單底線）、背景鍵盤特效
+├── static/js/i18n.js, i18n-dict.js                       ← 中英切換（引擎）與中英字典
 ├── hardware_agent/              ← （選填）C# 小程式，讀真實硬體感測器
 │   ├── HardwareAgent.csproj
 │   ├── Program.cs
@@ -178,6 +179,8 @@ python app.py
 右下角的**皮可**小助手在每一頁都有（小測驗頁除外，遊戲裡自己有皮可）：聊天用 Google
 Gemini，需要在 `.env` 設定 `GEMINI_API_KEY`（範本見 `.env.example`）；「常見問題」按鈕的
 預寫答案放在 `pico_faq.json`，改完不用重啟伺服器，也不會用到 Gemini 額度。
+
+**中英切換**：頁首右上角的「EN／中文」按鈕；網址加 `?lang=en` 直接開英文版，選擇會記在瀏覽器（`localStorage` 的 `sca-lang`），重新整理與換頁都保留。英文版是用字典即時換掉畫面上的字（`static/js/i18n.js` 引擎、`static/js/i18n-dict.js` 字典），數字與「示範」「專題實測」等標籤不會被改動。皮可常見問題 6 題的英文用 `pico_faq.json` 的 id 對照；Gemini 的回答、使用者自己輸入的字維持原文，PDF 報告內容也維持中文。**新增畫面文字時，要在 `i18n-dict.js` 補上英文**，再切到英文版逐頁檢查有沒有殘留中文。
 
 因為音訊跟系統資源現在都是在伺服器端錄製，「開始一鍵錄製」不會跳瀏覽器的麥克風權限
 視窗，但第一次執行可能需要允許終端機/Python 存取麥克風（Mac 要在「系統設定 >
