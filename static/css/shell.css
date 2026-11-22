@@ -97,6 +97,7 @@ body[data-view="game"] .v2 .pico-scrim{display:none}
 
 .v2 .pico-body{position:relative;flex:1;overflow-y:auto;padding:18px 16px;background:var(--surface-2);display:flex;flex-direction:column;gap:12px}
 .v2 .pico-empty{text-align:center;color:var(--muted);font-size:14px;line-height:1.7;padding:18px 6px 4px}
+.v2 .pico-empty-img{display:block;width:110px;height:auto;margin:0 auto 10px}
 .v2 .chat-suggest{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center}
 .v2 .chat-suggest-label{font-size:12.5px;color:var(--muted);font-weight:700}
 .v2 .chat-suggest button{border:1px solid color-mix(in srgb,var(--teal) 35%,var(--line));background:var(--surface);color:var(--teal);border-radius:999px;padding:7px 13px;font-size:13.5px;cursor:pointer}
@@ -128,3 +129,5 @@ body[data-view="game"] .v2 .pico-scrim{display:none}
 @media(prefers-reduced-motion:reduce){
   .v2 .pico-launch-img,.v2 .pico-ring,.v2 .typing-dots i,.v2 .pico-panel-avatar.pico-thinking{animation:none}
 }
+/* 背景鍵盤畫布（keyfx.js 放在 body 最前面；在 .v2 外面，所以用 id 限定）。主內容 z-index:1 蓋在它上面 */
+#key-fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}

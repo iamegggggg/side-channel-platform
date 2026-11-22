@@ -21,6 +21,7 @@ platform/
 ├── static/js/script.js         ← 分頁路由、皮可聊天
 ├── static/js/risk.js, engine.js, detect.js, defense.js   ← 風險等級規則、偵測引擎、偵測頁、防禦頁
 ├── static/js/home.js, game.js, enterprise.js             ← 首頁、小測驗、企業方案頁
+├── static/js/motion.js, keyfx.js                         ← 動態層（進場、數字跳動、捲動進度、選單底線）、背景鍵盤特效
 ├── hardware_agent/              ← （選填）C# 小程式，讀真實硬體感測器
 │   ├── HardwareAgent.csproj
 │   ├── Program.cs
@@ -133,7 +134,7 @@ python app.py
 - **小測驗**：互動小遊戲「鍵盤小偷大作戰」（約 3 分鐘，建議開聲音）。遊戲內容與判定都在
   前端，不呼叫後端 API，也不會有辨識結果。
 - **偵測**：把音訊或資料交給皮可，兩個模組合在同一頁，皮可會依檔案類型自動選模組，也可以
-  一次丟多個檔案；辨識完可以下載辨識報告 PDF，或到「防禦」分頁看風險總覽。
+  一次丟多個檔案；辨識完到「防禦」分頁看風險總覽，辨識報告 PDF 也在那一頁下載。
   **沒有正確答案時畫面上不會出現任何百分比**（見下面的風險等級說明）。
   - **鍵盤聲學辨識**：上傳 `.wav`，可選填手動按鍵時間點（或直接上傳 `seconds_elapsed,key`
     格式的按鍵事件 CSV，會自動偵測並優先使用），否則用能量偵測自動切割。有按鍵事件時才有

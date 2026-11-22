@@ -35,6 +35,7 @@ python app.py          REM http://localhost:5000
 | `static/js/engine.js` | 偵測引擎（檔案分類、上傳辨識、一鍵錄製，不碰畫面）與結果暫存 `SCA.store` |
 | `static/js/detect.js`、`defense.js` | 偵測頁、防禦與檢測報告頁（防禦 A、B 開關、再次檢測、前後比較、PDF） |
 | `static/js/home.js`、`game.js`、`enterprise.js` | 首頁動畫與新聞篩選、小測驗遊戲（前端，不呼叫 API）、企業方案表單 |
+| `static/js/motion.js`、`keyfx.js` | 動態層（進場、數字跳動、長條成長、捲動進度、選單底線；減少動態效果時關閉）、背景大鍵盤（滑鼠經過的鍵亮起；手機寬度與減少動態效果時不觸發） |
 | `static/css/theme.css`、`shell.css`、`pages.css` | 改版的色彩變數、外框（頁首／頁尾／皮可）、首頁／小測驗／企業方案的樣式。色彩變數與樣式都放在 `.v2` 範圍（不放 `:root`；新元素要包在 `<div class="v2">` 裡）。設計稿裡與常見名稱相衝的類別（`card`、`hint`、`mono`、`panel`、`bars`、`verdict`、`stage`）在新版改名為 `v2-xxx` |
 | `models/keystroke/`、`models/website/` | 兩個模組的 pipeline 與權重（大檔走 Git LFS） |
 | `defenses/` | 防禦 A、B 的實作 |

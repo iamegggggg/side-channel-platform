@@ -97,6 +97,7 @@
       setStatus("兩個模組都沒有成功，請看下方的訊息。", "warn");
     }
     render();
+    if ((cur.ks || cur.wb) && window.SCA_replay) window.SCA_replay(resultCard);   // 結果出來了：結果卡重播一次進場（數字跳動、長條成長）
   }
   function applyResult(kind, r) {
     cur.busy[kind] = false;
@@ -407,10 +408,9 @@
     }
     if (cur.wb && w) parts.push(`判斷你正在使用「${w.labelZh}」` + (w.actual ? `（${w.hit ? "猜中" : "猜錯"}你選的「${w.actualZh}」）` : `（模型信心 ${R.fmtPct(w.modelConfidence)}，不是正確率）`));
     $("dt-line").textContent = parts.length ? "皮可" + parts.join("；") + "。" : (cur.busy.ks || cur.busy.wb ? "辨識中…" : "");
-    $("dt-pdf").disabled = !(cur.ks || cur.wb);
   }
 
-  // ── 重新偵測、下載報告 ──
+  // ── 重新偵測 ──
   $("dt-again").addEventListener("click", () => {
     cur = null;
     store.clear();
@@ -418,28 +418,6 @@
     dzInput.value = ""; dzNames.textContent = ""; runBtn.disabled = true;
     resultCard.hidden = true; setStatus("");
     window.scrollTo(0, 0);
-  });
-  $("dt-pdf").addEventListener("click", async () => {
-    if (!cur || !(cur.ks || cur.wb)) { setStatus("請先偵測，沒有可以輸出的辨識結果。", "warn"); return; }
-    const btn = $("dt-pdf"), label = btn.textContent;
-    btn.disabled = true; btn.textContent = "產生報告中…";
-    try {
-      const res = await fetch("/api/report/pdf", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ generated_at: new Date().toISOString(), keystroke: cur.ks || null, website: cur.wb || null }),
-      });
-      if (!res.ok) {
-        let msg = `伺服器回應 ${res.status}`;
-        try { const j = await res.json(); if (j && j.error) msg = j.error; } catch (_) { /* 不是 JSON */ }
-        throw new Error(msg);
-      }
-      const url = URL.createObjectURL(await res.blob());
-      const a = document.createElement("a"); a.href = url; a.download = "pico_analysis_report.pdf";
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      setStatus("報告好了：第 1 頁是詳細結果分析，第 2 頁是防禦機制建議書。", "");
-    } catch (err) { setStatus("產生報告失敗：" + err.message, "warn"); }
-    finally { btn.textContent = label; btn.disabled = !(cur && (cur.ks || cur.wb)); }
   });
 
   // ── 對外：皮可的「＋」附加檔案（任何頁面都能用：切到偵測頁並打開檔案選擇）──
