@@ -6,6 +6,7 @@
 <title>SCA Monitor · 智慧硬體資安檢測與風險改善平台</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<script>(function(){try{var m=location.search.match(/[?&]lang=(en|zh)/),l=m?m[1]:localStorage.getItem("sca-lang");if(l==="en"){var h=document.documentElement;h.lang="en";h.classList.add("i18n-wait");setTimeout(function(){h.classList.remove("i18n-wait")},2500)}}catch(e){}})()</script>
 <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/shell.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='css/pages.css') }}">
@@ -201,7 +202,7 @@
 
           <div class="stack">
             <h2>導入流程（構想）</h2>
-            <ol class="flow" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+            <ol class="flow flow-4">
               <li><h3>環境健檢</h3><p class="muted">到會議室與辦公區實測，交出風險報告。</p></li>
               <li><h3>部門試點</h3><p class="muted">先在一個部門安裝，前後重測比對效果。</p></li>
               <li><h3>全面部署</h3><p class="muted">IT 從管理後台批次安裝、統一政策。</p></li>
@@ -532,6 +533,8 @@
 </div>
 
 
+<script src="{{ url_for('static', filename='js/i18n-dict.js') }}"></script>
+<script src="{{ url_for('static', filename='js/i18n.js') }}"></script>
 <script src="{{ url_for('static', filename='js/script.js') }}"></script>
 <script src="{{ url_for('static', filename='js/home.js') }}"></script>
 <script src="{{ url_for('static', filename='js/motion.js') }}"></script>

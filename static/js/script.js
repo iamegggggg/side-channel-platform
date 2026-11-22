@@ -118,6 +118,7 @@ const PICO_WAIT_LINES = [
       const res = await fetch("/api/chat/faq");
       const data = await res.json();
       FAQ = (data && data.success && Array.isArray(data.faq) && data.faq.length) ? data.faq : [];
+      if (FAQ.length && window.SCA_I18N) window.SCA_I18N.registerFaq(FAQ);   // 英文版：用 id 對照 6 題的英文
     } catch (err) {
       FAQ = [];
     }
@@ -211,7 +212,7 @@ const PICO_WAIT_LINES = [
     const item = (FAQ || []).find((f) => f.id === id);
     if (!item) return false;
 
-    appendMsg("user", item.question);
+    appendMsg("user", item.question).dataset.faq = "1";   // 常見問題的提問是預寫的（英文版會翻）；使用者自己輸入的不翻
     startWaiting();
 
     const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
