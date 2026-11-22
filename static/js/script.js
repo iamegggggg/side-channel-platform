@@ -1,47 +1,3 @@
-// ══════════════════════════════════════════
-// 皮可（Pico）狀態機 + VN 對話框
-// ══════════════════════════════════════════
-const mascotEl = document.getElementById("mascot");
-const dialogueTextEl = document.getElementById("dialogue-text");
-
-let dialogueTypeHandle = null;
-
-function typeDialogue(text) {
-  if (!dialogueTextEl) return;
-  if (dialogueTypeHandle) {
-    clearInterval(dialogueTypeHandle);
-    dialogueTypeHandle = null;
-  }
-  const prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (prefersReduced || text.length > 220) {
-    dialogueTextEl.textContent = text;
-    return;
-  }
-  let i = 0;
-  dialogueTextEl.textContent = "";
-  dialogueTypeHandle = setInterval(() => {
-    i += 2;
-    dialogueTextEl.textContent = text.slice(0, i);
-    if (i >= text.length) {
-      clearInterval(dialogueTypeHandle);
-      dialogueTypeHandle = null;
-    }
-  }, 16);
-}
-
-// state: idle | listening | analyzing | thinking | success | error
-function setMascot(state, text) {
-  if (mascotEl) mascotEl.dataset.state = state;
-  if (text) typeDialogue(text);
-}
-
-const IDLE_LINES = {
-  home: "嗨，我是皮可！下面的卡片可以帶你直接跳到想玩的功能 ✦",
-  detect: "把音訊或 CSV 交給我，我會自動判斷要跑哪個模組 ✦",
-  defense: "點選右邊的防禦卡片，我來說明原理，也可以直接開關防禦機制 ✦",
-  chat: "有任何資安問題都可以問我，我會盡量幫忙 ✦",
-};
-
 // ── 分頁切換：用網址 hash（#home、#detect、#defense）當路由 ──
 // 頁首選單是 <a href="#xxx" data-tab="xxx">；換頁靠 hashchange，所以 /#detect 能直接開、上一頁也會動（舊連結 /app#detect 由伺服器轉到 /，hash 會保留）。
 const tabBtns = document.querySelectorAll("nav.main a[data-tab]");
@@ -60,7 +16,6 @@ function activateTab(tab) {
   });
   Object.keys(panels).forEach((k) => panels[k].classList.toggle("active", k === tab));
   document.body.dataset.view = tab;   // CSS 用它判斷目前在哪一頁
-  setMascot("idle", IDLE_LINES[tab]);
   if (window.__pico) window.__pico.onTab(tab);   // 偵測／防禦顯示浮動皮可，其餘隱藏
 }
 // 網址 hash 可能是分頁名（#detect），也可能是某頁裡的錨點（#ent-console）：後者要切到那個錨點所在的分頁。
@@ -82,13 +37,11 @@ function scrollToHashTarget() {
 }
 window.addEventListener("hashchange", () => {
   activateTab(tabFromHash());
-scrollToHashTarget();
   scrollToHashTarget();
 });
 
 // ══════════════════════════════════════════
-// Module 3：問皮可問題（LLM 聊天）── 共用邏輯，
-// 「問皮可問題」分頁跟「皮可偵測」左側迷你聊天室都用這套
+// 皮可聊天的等待語
 // ══════════════════════════════════════════
 // 皮可「思考中」等待語（輪播），讓送出到回覆之間的空白不再乾等
 const PICO_WAIT_LINES = [
@@ -228,7 +181,6 @@ const PICO_WAIT_LINES = [
     appendMsg("user", question);
     input.value = ""; input.style.height = "auto";
     input.disabled = true; sendBtn.disabled = true;
-    setMascot("thinking", "讓我想一下這個資安問題…");
     startWaiting();
     try {
       const res = await fetch("/api/chat/ask", {
@@ -240,18 +192,15 @@ const PICO_WAIT_LINES = [
       stopWaiting();
       if (!data.success) {
         appendMsg("error", data.error || "皮可暫時回答不出來。");
-        setMascot("error", "咦，我暫時回答不出來，看看訊息。");
         return;
       }
       history.push({ role: "user", content: question });
       history.push({ role: "assistant", content: data.answer });
       if (history.length > 16) history = history.slice(-16);
       appendMsg("pico", data.answer);
-      setMascot("success", "回答好囉！");
     } catch (err) {
       stopWaiting();
       appendMsg("error", "請求失敗：" + err.message);
-      setMascot("error", `請求好像失敗了：${err.message}`);
     } finally {
       input.disabled = false; sendBtn.disabled = false; input.focus();
     }
@@ -263,7 +212,6 @@ const PICO_WAIT_LINES = [
     if (!item) return false;
 
     appendMsg("user", item.question);
-    setMascot("thinking", "這題皮可筆記裏有！");
     startWaiting();
 
     const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -273,7 +221,6 @@ const PICO_WAIT_LINES = [
       history.push({ role: "user", content: item.question });
       history.push({ role: "assistant", content: item.answer });
       if (history.length > 16) history = history.slice(-16);
-      setMascot("success", "這是皮可筆記裏的常見問題，没有用到 AI 額度 ✦");
       input.focus();
     }, reduced ? 0 : 420);
 
