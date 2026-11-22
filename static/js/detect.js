@@ -255,7 +255,7 @@
   });
 
   // ── 網站實際類別 ──
-  document.querySelectorAll(".site-chip").forEach((b) => b.addEventListener("click", () => {
+  document.querySelectorAll("#site-ask .site-chip").forEach((b) => b.addEventListener("click", () => {
     const v = b.dataset.site;
     store.set({ actualSite: store.get().actualSite === v ? null : v });
     render();
@@ -383,7 +383,7 @@
     // 網站實際類別的選項：一鍵錄製結束後（辨識中也能先選）、上傳 CSV 時（選填）
     const ask = $("site-ask");
     ask.hidden = !(cur.wb || cur.busy.wb);
-    document.querySelectorAll(".site-chip").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.site === actual)));
+    document.querySelectorAll("#site-ask .site-chip").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.site === actual)));
 
     // 風險等級：有鍵盤正確率就用鍵盤等級，沒有就「無法評估」（網站不另外編等級）
     const level = R.overallLevel(a);
