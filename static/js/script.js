@@ -127,6 +127,7 @@ const PICO_WAIT_LINES = [
 
   function chipsHTML() {
     let h = '<div class="chat-suggest" id="pico-chips" aria-label="常見問題"><span class="chat-suggest-label">常見問題</span>';
+    h += '<button type="button" data-tour="1">網站導覽</button>';   // 第一顆：重看網站導覽（tour.js）
     if (FAQ && FAQ.length) {
       FAQ.forEach((f) => { h += '<button type="button" data-faq="' + esc(f.id) + '">' + esc(f.label) + "</button>"; });
     } else {
@@ -279,6 +280,7 @@ const PICO_WAIT_LINES = [
   pbody.addEventListener("click", (e) => {
     const b = e.target.closest("#pico-chips button");
     if (!b) return;
+    if (b.dataset.tour) { if (window.SCA_tour) window.SCA_tour(); return; }   // 導覽會自己關掉聊天視窗
     // 有 data-faq 就走預寫答案；找不到該筆記時才退回問 LLM
     if (b.dataset.faq) {
       if (answerFaq(b.dataset.faq)) return;
