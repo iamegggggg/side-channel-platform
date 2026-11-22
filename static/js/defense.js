@@ -115,39 +115,50 @@
   // ── 防禦 A：連續聲波（做法參考設計稿首頁「攻擊者錄到的你」的鍵盤波形）──
   // 每次按鍵＝一個 burst：按下時約 64px 的衰減震盪，間隔約 12px 後再一段較小的放開震盪。
   // 深色線＝你的按鍵聲；紅色線＝加上誘餌後攻擊者錄到的聲音，疊在深色線底下，只有誘餌加進來的地方才看得到紅色。
-  const A = { you: [], decoy: [], clock: 0, lastKey: -1e9, demo: null, nextDemo: 1.2,
+  const A = { you: [], decoy: [], scroll: 0, clock: 0, lastKey: -1e9, demo: null, nextDemo: 1.2,
     allEl: $("vz-a-all"), youEl: $("vz-a-you") };
-  const makeBurst = (x, big) => ({ x, a: (big ? 18 : 14) + Math.random() * 14, ph: Math.random() * 6.28, f: 1.05 + Math.random() * 0.55 });
-  function burstY(list, x) {
+  // burst 存「世界座標」worldX（= 當時的累積捲動量 + 螢幕 x），不是螢幕座標。
+  // 為什麼：x 每 2px 取一點，但震盪的一個波只有 7–11px；如果 burst 每格移動非整數像素，
+  // 取樣點每格落在波形的不同相位，形狀就會一直變（混疊，開頭振幅最大最明顯，看起來在抖）。
+  // 取樣點固定在世界座標的格線上（每 2 單位一點），burst 相對取樣點的位置每格都一樣，畫面只有平移、沒有變形。
+  const makeBurst = (worldX, big) => ({ worldX, a: (big ? 18 : 14) + Math.random() * 14, ph: Math.random() * 6.28, f: 0.55 + Math.random() * 0.30 });
+  function burstY(list, w) {   // w：取樣點的世界座標
     let y = 0;
     for (const b of list) {
-      const d = x - b.x;
-      if (d >= 0 && d < 64) y += b.a * Math.exp(-d / 13) * Math.sin(d * b.f + b.ph);
-      else if (d >= 76 && d < 120) y += b.a * 0.45 * Math.exp(-(d - 76) / 9) * Math.sin((d - 76) * b.f * 1.25 + b.ph);
+      const d = w - b.worldX;
+      // 按下：約 64px 的衰減震盪；開頭用 (1 − e^(−d/3)) 淡入，避免 d=0 垂直跳躍
+      if (d >= 0 && d < 64) y += b.a * Math.exp(-d / 13) * Math.sin(d * b.f + b.ph) * (1 - Math.exp(-d / 3));
+      // 間隔約 12px 後，一段較小的放開震盪，同樣淡入，避免 d=76 垂直跳躍
+      else if (d >= 76 && d < 120) { const e = d - 76; y += b.a * 0.45 * Math.exp(-e / 9) * Math.sin(e * b.f * 1.25 + b.ph) * (1 - Math.exp(-e / 3)); }
     }
     return y;
   }
   function pressKey() {
-    A.you.push(makeBurst(VZ.W + 4, false));
+    const edge = A.scroll + VZ.W + 4;   // 從畫面右邊緣外進場
+    A.you.push(makeBurst(edge, false));
     if (def.A) {   // 開了防禦 A：每次按鍵另外加 1～2 個紅色誘餌，位置稍微錯開
       const n = 1 + Math.floor(Math.random() * 2);
-      for (let i = 0; i < n; i++) A.decoy.push(makeBurst(VZ.W + 4 + 14 + Math.random() * 80, true));
+      for (let i = 0; i < n; i++) A.decoy.push(makeBurst(edge + 14 + Math.random() * 80, true));
     }
   }
   // 沒有按鍵時，中線是一條靜止的平線（沒有背景雜訊，也不逐格重新亂數）；波形只來自 burst 的震盪
   function drawA() {
     const mid = VZ.H / 2, you = [], all = [];
-    for (let x = 0; x <= VZ.W; x += 2) {
-      const yy = mid + burstY(A.you, x);
-      you.push(x + "," + clampY(yy).toFixed(1));
-      all.push(x + "," + clampY(yy + burstY(A.decoy, x)).toFixed(1));
+    const base = A.scroll - (A.scroll % 2);   // 世界座標格線的起點（偶數，精確）
+    for (let k = 0; ; k++) {
+      const w = base + 2 * k, x = w - A.scroll;   // x = 2k − (scroll % 2)：整條線隨捲動量平滑平移
+      if (x > VZ.W + 2) break;
+      const yy = mid + burstY(A.you, w);
+      you.push(x.toFixed(2) + "," + clampY(yy).toFixed(1));
+      all.push(x.toFixed(2) + "," + clampY(yy + burstY(A.decoy, w)).toFixed(1));
     }
     A.youEl.setAttribute("points", you.join(" "));
     A.allEl.setAttribute("points", A.decoy.length ? all.join(" ") : "");
   }
   function stepA(dt) {
     A.clock += dt;
-    for (const list of [A.you, A.decoy]) for (let i = list.length - 1; i >= 0; i--) { list[i].x -= 110 * dt; if (list[i].x < -130) list.splice(i, 1); }
+    A.scroll += 110 * dt;   // 累積捲動量（世界座標一律不動，只有捲動量在增加）
+    for (const list of [A.you, A.decoy]) for (let i = list.length - 1; i >= 0; i--) { if (list[i].worldX - A.scroll < -130) list.splice(i, 1); }
     // 沒有人打字時，偶爾自動產生一小段示範按鍵，畫面不要空著
     if (!A.demo && A.clock - A.lastKey > 2.5 && A.clock >= A.nextDemo) A.demo = { left: 3 + Math.floor(Math.random() * 4), wait: 0 };
     if (A.demo) {
@@ -206,8 +217,9 @@
   }
   // 減少動態效果：畫一張靜態的波形（開關 A、B 時重畫），不跑動畫
   function renderStaticViz() {
-    A.you = [makeBurst(70, false), makeBurst(190, false), makeBurst(300, false), makeBurst(420, false)].map((b, i) => ({ ...b, a: 20 + i * 2, ph: i * 1.7, f: 1.2 + i * 0.1 }));
-    A.decoy = def.A ? A.you.map((b, i) => ({ ...b, x: b.x + 30 + i * 9, a: 14, ph: b.ph + 2.1 })) : [];
+    A.scroll = 0;
+    A.you = [makeBurst(70, false), makeBurst(190, false), makeBurst(300, false), makeBurst(420, false)].map((b, i) => ({ ...b, a: 20 + i * 2, ph: i * 1.7, f: 0.6 + i * 0.07 }));
+    A.decoy = def.A ? A.you.map((b, i) => ({ ...b, worldX: b.worldX + 30 + i * 9, a: 14, ph: b.ph + 2.1 })) : [];
     drawA();
     B.noise = B.noise.map((_, i) => (def.B ? VZ.H / 2 + 24 * Math.sin(i * 2.3) * Math.cos(i * 0.9) : null));
     drawB();
