@@ -1,5 +1,6 @@
-/* 首頁、企業方案頁、小測驗頁的樣式：由設計稿 docs/design/redesign-demo.html 的 CSS 加上 .v2 範圍而來。
-   與舊 style.css 同名的類別（card、hint、mono、panel、bars、verdict、stage）在新頁面改名為 v2-xxx；
+/* 首頁、企業方案頁、小測驗頁、偵測頁、防禦與檢測報告頁的樣式：由設計稿 docs/design/redesign-demo.html 的 CSS 加上 .v2 範圍而來，
+   後面幾段是正式版補充的部分（偵測頁、防禦頁、橫幅等）。
+   與常見名稱相衝的類別（card、hint、mono、panel、bars、verdict、stage）在新頁面一律叫 v2-xxx；
    關鍵影格 scan、pulse 等也加 v2- 前綴，避免互相覆蓋。 */
 .v2 a{color:var(--teal)}
 .v2 button,.v2 input,.v2 select,.v2 textarea{font:inherit;color:inherit}
