@@ -27,7 +27,8 @@
   }));
 
   // ───────── 防禦 A、B：呼叫後端啟動／停止「真正的」防禦程式 ─────────
-  const def = { A: false, B: false, intensity: "medium" };
+  const def = { A: false, B: false, intensity: "medium", volume: 1.2 };
+  let volDragging = false;   // 正在拖動音量滑桿時，不要被後端回報的狀態蓋掉
   async function fetchStatus() {
     try {
       const d = await (await fetch("/api/defense/status")).json();
@@ -35,10 +36,18 @@
       def.A = !!(d.A && d.A.running);
       def.B = !!(d.B && d.B.running);
       if (d.B && d.B.intensity) def.intensity = d.B.intensity;
+      if (d.A && typeof d.A.volume === "number" && !volDragging) def.volume = d.A.volume;
       return d;
     } catch (_) { return null; }
   }
+  const volEl = $("a-vol"), volOut = $("a-vol-out");
+  const fmtVol = (v) => v.toFixed(1) + " 倍";
+  function paintVolume() {
+    if (!volDragging) volEl.value = String(def.volume);
+    volOut.textContent = fmtVol(def.volume);
+  }
   function paintSwitches() {
+    paintVolume();
     if (typeof renderStaticViz === "function" && REDUCE) renderStaticViz();
     $("sw-a").setAttribute("aria-checked", String(def.A));
     $("sw-b").setAttribute("aria-checked", String(def.B));
@@ -57,6 +66,7 @@
     st.textContent = enabled ? "啟動中…" : "停止中…";
     const body = { enabled };
     if (id === "B") body.intensity = $("b-lv").value;
+    if (id === "A" && enabled) body.volume = def.volume;   // 啟動時用滑桿目前的音量
     try {
       const res = await fetch(`/api/defense/${id}/toggle`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       const data = await res.json();
@@ -73,6 +83,40 @@
       paintSwitches(); updatePolling(); renderResults();
     }
   }
+  // ── 防禦 A 的誘餌音量：拖動時呼叫 API（只送 volume，不改啟停），防禦執行中即時生效 ──
+  // 拖動中最多每 150 毫秒送一次，放開時再送最後的值；沒有在執行時也會送（後端記住，下次啟動沿用）。
+  let volTimer = null, volSending = false, volPending = false;
+  async function sendVolume() {
+    if (volTimer) { clearTimeout(volTimer); volTimer = null; }
+    if (volSending) { volPending = true; return; }
+    volSending = true;
+    const st = $("df-st-a");
+    try {
+      do {
+        volPending = false;
+        const sent = def.volume;
+        try {
+          const res = await fetch("/api/defense/A/toggle", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ volume: sent }) });
+          const data = await res.json();
+          if (!res.ok || !data.success) throw new Error(data.error || `伺服器回應 ${res.status}`);
+          if (typeof data.volume === "number" && data.volume !== sent && !volPending) { def.volume = data.volume; paintVolume(); }   // 後端夾回範圍時以後端為準
+          if (st.classList.contains("err")) { st.className = "df-card-status"; st.textContent = ""; }
+        } catch (err) {
+          st.className = "df-card-status err";
+          st.textContent = "⚠️ 音量沒有套用：" + err.message;
+          volPending = false;
+          await fetchStatus(); paintVolume();   // 還原成後端真實的音量
+        }
+      } while (volPending);
+    } finally { volSending = false; }
+  }
+  volEl.addEventListener("input", () => {
+    volDragging = true;
+    def.volume = Math.round(parseFloat(volEl.value) * 10) / 10;
+    volOut.textContent = fmtVol(def.volume);
+    if (!volTimer) volTimer = setTimeout(sendVolume, 150);
+  });
+  volEl.addEventListener("change", () => { volDragging = false; sendVolume(); });
   $("sw-a").addEventListener("click", () => toggle("A", !def.A));
   $("sw-b").addEventListener("click", () => toggle("B", !def.B));
   // 強度在「下次開啟防禦 B」時套用（與舊版行為一致）；正在執行時提醒一下
