@@ -49,6 +49,7 @@
       node.nodeValue = pre + (target * e).toFixed(dec) + suf;
       if (k < 1) requestAnimationFrame(step); else node.nodeValue = txt;   // 結束一定還原成原文
     })(t0);
+    setTimeout(function () { node.nodeValue = txt; }, 1100);   // 保險：分頁在背景、動畫格被暫停時，也不會停在中間值
   }
   /* 長條從 0 長到目標寬度 */
   function grow(i) {
