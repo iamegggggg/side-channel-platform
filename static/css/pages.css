@@ -727,3 +727,37 @@
 .v2 .nav-ink{transition:none}
 }
 html[lang="en"] .v2 #v-home .hero h1{font-size:clamp(38px,4.6vw,66px)}
+/* ===== 網站導覽（tour.js；設計稿 v22）===== */
+.v2 .tr-root{position:fixed;inset:0;z-index:80;animation:v2-trin .3s ease-out;pointer-events:none}
+.v2 .tr-root.out{opacity:0;transition:opacity .25s}
+@keyframes v2-trin{from{opacity:0}to{opacity:1}}
+.v2 .tr-b,.v2 .tr-hole,.v2 .tr-card{pointer-events:auto}
+.v2 .tr-b,.v2 .tr-hole{position:fixed}
+.v2 .tr-spot{position:fixed;border-radius:18px;box-shadow:0 0 0 2px var(--teal),0 0 0 9999px var(--dim);pointer-events:none;transition:top .4s cubic-bezier(.3,.9,.3,1),left .4s cubic-bezier(.3,.9,.3,1),width .4s cubic-bezier(.3,.9,.3,1),height .4s cubic-bezier(.3,.9,.3,1)}
+.v2 .tr-card{position:fixed;width:min(400px,calc(100vw - 24px));background:var(--surface);color:var(--ink);border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:16px;box-shadow:0 24px 60px rgba(0,0,0,.5);transition:top .4s cubic-bezier(.3,.9,.3,1),left .4s cubic-bezier(.3,.9,.3,1)}
+.v2 .tr-card.center{top:50%!important;left:50%!important;transform:translate(-50%,-50%);width:min(460px,calc(100vw - 24px));padding:28px}
+.v2 .tr-top{display:flex;gap:14px;align-items:flex-start}
+.v2 .tr-top img{width:56px;height:56px;border-radius:50%;background:var(--surface-3);object-fit:cover;flex:none}
+.v2 .tr-card.center .tr-top img{width:84px;height:84px}
+.v2 .tr-top b{display:block;font-size:19px;margin-bottom:4px}
+.v2 .tr-card.center .tr-top b{font-size:24px}
+.v2 .tr-top p{font-size:15.5px;line-height:1.6;color:var(--ink);opacity:.88;margin:0}
+.v2 .tr-foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.v2 .tr-dots{display:flex;gap:5px;margin-right:auto}
+.v2 .tr-dots i{width:7px;height:7px;border-radius:50%;background:var(--surface-3);transition:background .2s,width .2s}
+.v2 .tr-dots i.on{background:var(--teal);width:20px;border-radius:4px}
+.v2 .tr-cnt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.v2 .tr-skip{border:0;background:none;color:var(--muted);font:inherit;font-size:14px;cursor:pointer;padding:6px 8px}
+.v2 .tr-skip:hover{color:var(--ink)}
+.v2 .tr-foot .btn[hidden],.v2 .tr-skip[hidden]{display:none}
+.v2 .tr-root.moving .tr-card,.v2 .tr-root.moving .tr-spot{opacity:0;transition:opacity .15s}
+body.touring .v2 .pico-bubble{visibility:hidden}
+@media(max-width:480px){.v2 .tr-card{padding:16px}.v2 .tr-top img{width:44px;height:44px}}
+@media(prefers-reduced-motion:reduce){.v2 .tr-root,.v2 .tr-spot,.v2 .tr-card{animation:none;transition:none}}
+/* 導覽中鎖住捲動；預留捲軸位置，鎖住時版面不會跳 */
+html{scrollbar-gutter:stable}
+html.tour-lock{overflow:hidden}
+/* 頁首的「網站導覽」鈕：手機寬度只留圖示 */
+.v2 .tour-btn{display:inline-flex;align-items:center;gap:6px}
+.v2 .tour-btn svg{color:var(--teal)}
+@media(max-width:560px){.v2 .tour-btn span{display:none}.v2 .tour-btn{padding:0 11px}}
