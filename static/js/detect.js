@@ -97,6 +97,7 @@
       setStatus("兩個模組都沒有成功，請看下方的訊息。", "warn");
     }
     render();
+    if ((cur.ks || cur.wb) && window.SCA_replay) window.SCA_replay(resultCard);   // 結果出來了：結果卡重播一次進場（數字跳動、長條成長）
   }
   function applyResult(kind, r) {
     cur.busy[kind] = false;
