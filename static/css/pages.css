@@ -653,3 +653,34 @@
 @media(prefers-reduced-motion:reduce){
 .v2 .dt-think{animation:none}
 }
+
+/* =====================================================================
+   偵測頁補充（設計稿沒有、正式版新增的部分）
+   ===================================================================== */
+.v2 .trace .tr-arrow{text-align:center;color:var(--muted);font-size:13px;line-height:1}
+.v2 .ks-note{font-size:13.5px;margin:4px 0 0}
+.v2 .dt-dl{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;margin-top:4px}
+.v2 .dt-dl a{color:var(--teal);font-weight:700;text-decoration:none}
+.v2 .dt-dl a:hover{text-decoration:underline}
+.v2 .dt-dl a[hidden]{display:none}
+.v2 .trace .adv pre{max-height:260px;overflow:auto;font-size:12.5px;line-height:1.5;background:var(--surface-2);border-radius:10px;padding:10px 12px;margin:8px 0 0}
+
+/* 網站實際類別：使用者自己選，選了才能顯示猜中／猜錯 */
+.v2 .site-ask{display:flex;flex-direction:column;gap:8px;background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.v2 .site-ask[hidden]{display:none}
+.v2 .site-ask .lab{font-weight:700;font-size:14.5px}
+.v2 .site-ask .lab .muted{font-weight:400;font-size:13px;margin-left:4px}
+.v2 .site-chips{display:flex;flex-wrap:wrap;gap:8px}
+.v2 .site-chip{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:6px 14px;font-size:14px;cursor:pointer}
+.v2 .site-chip:hover{background:var(--teal-soft)}
+.v2 .site-chip[aria-pressed="true"]{background:var(--teal);border-color:var(--teal);color:var(--accent-ink);font-weight:700}
+.v2 .wb-judge{margin:0;padding:10px 14px;border-radius:12px;font-size:14.5px;line-height:1.6}
+.v2 .wb-judge.hit{background:var(--clay-soft);color:var(--ink);border:1px solid var(--clay)}   /* 猜中＝攻擊者猜對了＝洩漏 */
+.v2 .wb-judge.miss{background:var(--blue-soft);color:var(--ink);border:1px solid var(--blue)}
+
+/* 手機寬度：一鍵錄製要在電腦上使用，只顯示提示；上傳照常 */
+.v2 .rec-mobile-note{display:none;margin:0;font-size:14.5px;color:var(--muted)}
+@media(max-width:760px){
+  .v2 .rec-box .rec-desktop{display:none!important}
+  .v2 .rec-box .rec-mobile-note{display:block}
+}
