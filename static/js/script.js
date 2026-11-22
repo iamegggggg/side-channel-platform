@@ -134,7 +134,7 @@ const PICO_WAIT_LINES = [
     return h + "</div>";
   }
   function renderEmpty() {
-    pbody.innerHTML = '<div class="pico-empty" id="pico-empty">' + EMPTY[ctx] + "</div>" + chipsHTML();
+    pbody.innerHTML = '<div class="pico-empty" id="pico-empty"><img class="pico-empty-img" src="/static/img/pico/question.png" alt="" width="356" height="368">' + EMPTY[ctx] + "</div>" + chipsHTML();
     if (FAQ === null) {
       // 第一次打開：先當場用 SUGGEST 畫出來，FAQ 回來再換成正式的
       loadFaq().then(() => {
