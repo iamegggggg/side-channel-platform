@@ -18,7 +18,7 @@
   // ── 狀態 ──
   let ksFile = null, ksEventsFile = null, wbFile = null;
   let cur = null;                       // 這次偵測：{ ks, wb, source, minutes, at, errors:{ks,wb}, busy:{ks,wb} }
-  const rec = { active: false, starting: false, consented: false, session: null, start: 0, durationSec: 60, timer: null, auto: null };
+  const rec = { active: false, starting: false, session: null, start: 0, durationSec: 60, timer: null, auto: null };
 
   function setStatus(text, cls) {
     statusEl.textContent = text || "";
@@ -130,17 +130,29 @@
   });
 
   // ── 一鍵錄製（需要在電腦上，錄的是執行這個伺服器的那台電腦）──
-  const consent = { scrim: $("cs-scrim"), agree: $("cs-agree"), cancel: $("cs-cancel") };
-  function openConsent() {
-    if (!consent.scrim) { startRecording(); return; }
-    consent.scrim.hidden = false;
-    if (consent.agree) consent.agree.focus();
+  // 使用須知確認視窗：偵測頁的一鍵錄製、防禦頁的再次檢測共用。
+  // 同意狀態只存在記憶體（同一次瀏覽同意一次後不再跳出；重新整理網頁會再次要求確認）。
+  const consent = { scrim: $("cs-scrim"), agree: $("cs-agree"), cancel: $("cs-cancel"), done: false, resolve: null };
+  function closeConsent(result) {
+    if (consent.scrim) consent.scrim.hidden = true;
+    const r = consent.resolve; consent.resolve = null;
+    if (r) r(!!result);
   }
-  function closeConsent() { if (consent.scrim) consent.scrim.hidden = true; }
-  if (consent.agree) consent.agree.addEventListener("click", () => { rec.consented = true; closeConsent(); startRecording(); });
-  if (consent.cancel) consent.cancel.addEventListener("click", closeConsent);
-  if (consent.scrim) consent.scrim.addEventListener("click", (e) => { if (e.target === consent.scrim) closeConsent(); });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && consent.scrim && !consent.scrim.hidden) closeConsent(); });
+  window.SCA.consent = {
+    request() {
+      if (consent.done || !consent.scrim) return Promise.resolve(true);
+      if (consent.resolve) closeConsent(false);   // 已經有一個在等的，先當作取消
+      return new Promise((resolve) => {
+        consent.resolve = resolve;
+        consent.scrim.hidden = false;
+        if (consent.agree) consent.agree.focus();
+      });
+    },
+  };
+  if (consent.agree) consent.agree.addEventListener("click", () => { consent.done = true; closeConsent(true); });
+  if (consent.cancel) consent.cancel.addEventListener("click", () => closeConsent(false));
+  if (consent.scrim) consent.scrim.addEventListener("click", (e) => { if (e.target === consent.scrim) closeConsent(false); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && consent.scrim && !consent.scrim.hidden) closeConsent(false); });
 
   function resetRecUi() {
     recBtn.classList.remove("on");
@@ -226,10 +238,10 @@
     }
   }
 
-  recBtn.addEventListener("click", () => {
+  recBtn.addEventListener("click", async () => {
     if (rec.starting) return;
     if (rec.active) { stopRecording(); return; }
-    if (!rec.consented) { openConsent(); return; }
+    if (!(await window.SCA.consent.request())) return;
     startRecording();
   });
   // 錄製中時，空白鍵／Enter 不要觸發這顆按鈕（避免打字時誤停錄製）
@@ -432,6 +444,7 @@
 
   // ── 對外：皮可的「＋」附加檔案（任何頁面都能用：切到偵測頁並打開檔案選擇）──
   window.SCA.detect = {
+    diffHtml,
     openPicker() {
       if (window.location.hash !== "#detect") window.location.hash = "#detect";
       dzInput.click();

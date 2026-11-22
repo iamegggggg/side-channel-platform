@@ -374,101 +374,89 @@
     </div>
   </section>
 
-  <!-- 防禦頁（PR 二才改版，目前維持原樣、放在舊外殼裡）-->
-  <div class="shell" id="legacy-shell" hidden>
+  <!-- ───────────── 防禦與檢測報告（改版第二階段：設計稿 v22；檢測報告併進這一頁，舊的 #report 會導到這裡）───────────── -->
+  <section class="panel" id="panel-defense">
+    <div class="v2">
+      <div class="view" id="v-defense">
+        <div class="wrap stack-lg">
+          <div class="rp-head">
+            <div class="stack" style="gap:6px">
+              <h1>防禦與檢測報告</h1>
+              <p class="muted">先看攻擊者從你身上讀出多少，再打開防禦 A、B，按「再次檢測」比較前後。</p>
+              <p class="rp-src" id="df-src"></p>
+            </div>
+            <div class="stack" style="gap:6px;align-items:flex-end"><button class="btn" id="df-pdf" type="button">下載報告 PDF</button><span class="rp-msg" id="df-msg" role="status"></span></div>
+          </div>
 
-
-  <div class="stage">
-
-    <!-- ───────────── 內容區 ───────────── -->
-    <div class="content-col">
-
-      <!-- 防禦：防禦機制開關 + 皮可原理說明 -->
-      <section class="panel" id="panel-defense">
-        <div class="detect-layout">
-
-          <!-- 防禦開關卡片 + 推薦工具（說明改由右下角浮動皮可顯示） -->
-          <div class="detect-main">
-
-            <div class="card defense-methods-card">
-              <h2>防禦機制</h2>
-              <p class="hint">防禦 A、B 可以直接在網站上一鍵啟用、當場體驗效果；防禦 C 是完整的系統級防禦，為桌面 App 獨享，需要下載安裝。點「說明原理」右下角的皮可會跳出來解釋。</p>
-
-              <div class="defense-grid">
-                <!-- 防禦 A：瀏覽器可一鍵啟用體驗（打字聲遮蔽） -->
-                <div class="defense-card" data-defense="A">
-                  <div class="defense-card-head">
-                    <span class="defense-card-title">防禦 A · 打字聲遮蔽</span>
-                    <label class="toggle-switch">
-                      <input type="checkbox" class="defense-toggle" data-defense="A">
-                      <span class="toggle-slider"></span>
-                    </label>
-                  </div>
-                  <span class="defense-badge live">🖥️ 一鍵啟用（本機）</span>
-                  <p class="defense-card-desc">打開後，在任何視窗打字都會從喇叭隨機播出誘餌鍵盤聲（共 1007 個誘餌音），混入攻擊者錄到的音訊、讓聲學辨識模型誤判。記得開喇叭 🔊</p>
-                  <textarea class="defense-demo-input" id="defense-demo-A" rows="2" placeholder="開啟後任何視窗打字都會觸發；也可以在這裡試打…"></textarea>
-                  <button class="defense-info-btn" type="button" data-defense="A">ℹ️ 說明原理</button>
-                  <div class="defense-card-status" id="defense-status-A"></div>
-                </div>
-
-                <!-- 防禦 B：瀏覽器可一鍵啟用體驗（資源掩護雜訊） -->
-                <div class="defense-card" data-defense="B">
-                  <div class="defense-card-head">
-                    <span class="defense-card-title">防禦 B · 資源掩護雜訊</span>
-                    <label class="toggle-switch">
-                      <input type="checkbox" class="defense-toggle" data-defense="B">
-                      <span class="toggle-slider"></span>
-                    </label>
-                  </div>
-                  <span class="defense-badge live">🖥️ 一鍵啟用（本機）</span>
-                  <p class="defense-card-desc">打開後，會在背景製造隨機、非週期性的假負載（CPU／記憶體／網路），把真實使用模式蓋掉、拉平不同網站的特徵差異。</p>
-                  <label class="defense-intensity-row">強度
-                    <select id="defense-intensity-B" class="defense-intensity-sel">
-                      <option value="low">low（輕）</option>
-                      <option value="medium" selected>medium（中）</option>
-                      <option value="high">high（強）</option>
-                    </select>
-                  </label>
-                  <div class="defense-demo-meter" id="defense-meter-B" hidden>
-                    <div class="defense-meter-bar"><span id="defense-meter-fill-B"></span></div>
-                    <span class="defense-meter-text" id="defense-meter-text-B">背景掩護中…</span>
-                  </div>
-                  <button class="defense-info-btn" type="button" data-defense="B">ℹ️ 說明原理</button>
-                  <div class="defense-card-status" id="defense-status-B"></div>
-                </div>
-
-                <!-- 防禦 C：完整系統級防禦，App 獨享、需下載 -->
-                <div class="defense-card is-app" data-defense="C">
-                  <div class="defense-card-head">
-                    <span class="defense-card-title">防禦 C · 完整系統級防禦</span>
-                    <span class="defense-badge app">🔒 App 獨享</span>
-                  </div>
-                  <p class="defense-card-desc">全系統層級的防護：跨所有程式的誘餌鍵盤聲＋FFT 帶通遮蔽、記憶體／網路掩護、CPU 突波保護。需存取系統資源，瀏覽器做不到，須下載桌面 App。</p>
-                  <button class="defense-info-btn" type="button" data-defense="C">ℹ️ 說明原理</button>
-                  <div class="defense-card-status" id="defense-status-C"></div>
-                </div>
+          <div class="grid2">
+            <div class="v2-card stack defc da">
+              <div class="row" style="justify-content:space-between;flex-wrap:nowrap">
+                <h3>防禦 A・打字聲遮蔽</h3>
+                <button class="switch" id="sw-a" type="button" role="switch" aria-checked="false" aria-label="防禦 A 打字聲遮蔽"></button>
               </div>
+              <p class="muted" style="font-size:14.5px">每次按鍵，喇叭就隨機播出誘餌按鍵聲（共 1007 個誘餌音），混進攻擊者錄到的音訊裡。<b>作用在執行這個伺服器的那台電腦上</b>，記得開喇叭。</p>
+              <div class="vz" role="img" aria-label="示意動畫：黑色是你的按鍵聲，紅色是誘餌按鍵聲">
+                <svg id="vz-a" viewBox="0 0 600 120" preserveAspectRatio="none" aria-hidden="true">
+                  <line x1="0" y1="60" x2="600" y2="60" class="vz-base"></line>
+                  <g id="vz-a-g"></g>
+                </svg>
+                <span class="vz-cap" id="vz-a-cap"></span>
+              </div>
+              <div class="lg"><span><i class="k"></i>你的按鍵聲</span><span><i class="d"></i>誘餌按鍵聲</span></div>
+              <input class="typein v2-mono" id="a-test" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="在這裡打字試試（示意動畫會跟著你的按鍵動）" aria-label="試打區">
+              <div class="row"><button class="btn" type="button" data-explain="A">ℹ️ 說明原理</button></div>
+              <p class="df-card-status" id="df-st-a" role="status"></p>
             </div>
 
-            <div class="card defense-apps-card">
-              <div class="app-promo">
-                <img class="app-promo-pico" src="{{ url_for('static', filename='img/pico-3d.png') }}" alt="SCA Monitor">
-                <div class="app-promo-info">
-                  <div class="defense-card-title">SCA Monitor</div>
-                  <p class="defense-card-desc app-promo-desc">全系統層級的防護</p>
-                </div>
-                <a class="defense-download-btn app-promo-download" href="/download/defense" download role="button">⬇ 下載</a>
+            <div class="v2-card stack defc db">
+              <div class="row" style="justify-content:space-between;flex-wrap:nowrap">
+                <h3>防禦 B・資源掩護雜訊</h3>
+                <button class="switch" id="sw-b" type="button" role="switch" aria-checked="false" aria-label="防禦 B 資源掩護雜訊"></button>
               </div>
+              <p class="muted" style="font-size:14.5px">在背景製造隨機、不規律的假負載（CPU／記憶體／網路），蓋掉瀏覽不同網站時的資源使用特徵。<b>作用在執行這個伺服器的那台電腦上</b>。</p>
+              <div class="vz" role="img" aria-label="示意動畫：黑色是你的資源使用規律，紅色是掩護雜訊">
+                <svg id="vz-b" viewBox="0 0 600 120" preserveAspectRatio="none" aria-hidden="true">
+                  <polyline id="vz-b-real" class="vz-real" points=""></polyline>
+                  <polyline id="vz-b-noise" class="vz-noise" points=""></polyline>
+                </svg>
+                <span class="vz-cap" id="vz-b-cap"></span>
+              </div>
+              <div class="lg"><span><i class="k"></i>你的資源使用規律</span><span><i class="d"></i>掩護雜訊</span></div>
+              <div class="field"><label for="b-lv">雜訊強度</label>
+                <select id="b-lv"><option value="low">low（輕）</option><option value="medium" selected>medium（中）</option><option value="high">high（強）</option></select></div>
+              <p class="df-meter" id="b-meter" hidden></p>
+              <div class="row"><button class="btn" type="button" data-explain="B">ℹ️ 說明原理</button></div>
+              <p class="df-card-status" id="df-st-b" role="status"></p>
             </div>
+          </div>
 
+          <div class="stack" style="gap:10px">
+            <p class="rec-mobile-note" id="df-mobile-note">再次檢測要用一鍵錄製，請在電腦上使用。</p>
+            <button class="run-btn df-desktop" id="df-run" type="button"><span id="df-run-lbl">用目前的防禦設定再次檢測</span><span aria-hidden="true">→</span></button>
+            <div class="stack df-desktop" id="df-live" style="gap:8px" hidden>
+              <label for="df-type" style="font-weight:700">錄製中：請像第一次那樣，在這裡用英文打一句話</label>
+              <input id="df-type" class="typein v2-mono" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="the weather is nice today">
+              <div class="row"><span class="v2-mono muted" id="df-timer" aria-live="polite"></span></div>
+              <div class="bar t" aria-hidden="true"><i id="df-pg" style="width:0%"></i></div>
+            </div>
+            <div class="dt-st-row"><img class="dt-think" id="df-think" src="{{ url_for('static', filename='img/pico/think.png') }}" alt="" hidden width="308" height="362"><p class="dt-status" id="df-status" role="status"></p></div>
+          </div>
+
+          <div class="stack-lg" id="df-res"></div>
+
+          <div class="cta" id="df-cta">
+            <img class="cta-pico" src="{{ url_for('static', filename='img/pico/shield.png') }}" alt="" width="344" height="365">
+            <div class="stack" style="gap:8px;flex:1;min-width:240px">
+              <h2>讓防禦常駐</h2>
+              <p>網頁版的防禦 A、B 只作用在執行這個伺服器的那台電腦；跨所有程式常駐的系統級防護（防禦 C）需要桌面版 SCA-Defense。</p>
+              <p class="cta-note" id="df-cta-note" hidden></p>
+            </div>
+            <a class="btn lg" id="df-cta-btn" href="/download/defense" download>下載 SCA-Defense</a>
           </div>
         </div>
-      </section>
-
+      </div>
     </div>
-  </div>
-
-  </div>
+  </section>
 
 </main>
 
@@ -546,5 +534,6 @@
 <script src="{{ url_for('static', filename='js/risk.js') }}"></script>
 <script src="{{ url_for('static', filename='js/engine.js') }}"></script>
 <script src="{{ url_for('static', filename='js/detect.js') }}"></script>
+<script src="{{ url_for('static', filename='js/defense.js') }}"></script>
 </body>
 </html>

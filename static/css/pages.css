@@ -684,3 +684,29 @@
   .v2 .rec-box .rec-desktop{display:none!important}
   .v2 .rec-box .rec-mobile-note{display:block}
 }
+
+/* =====================================================================
+   防禦與檢測報告頁補充（設計稿的 .pk-banner 被轉換腳本略過了，這裡補回，改名 df-banner）
+   ===================================================================== */
+.v2 .df-banner{display:flex;gap:18px;align-items:center;background:var(--teal-soft);border:1px solid #bfe3d6;border-radius:var(--r-lg);padding:20px 24px}
+.v2 .df-banner img{width:84px;height:auto;flex:none}
+.v2 .df-banner .msg{margin:0;font-size:17px;font-weight:500;line-height:1.6}
+.v2 .df-banner .msg b{color:var(--teal)}
+@media(max-width:600px){.v2 .df-banner{flex-direction:column;align-items:flex-start}}
+.v2 .rk.lvl.na{background:var(--surface-2)}
+.v2 .rk.lvl.na .big{font-size:clamp(28px,4.5vw,40px);color:var(--muted)}
+.v2 .cmp td.n.up{color:var(--clay)}
+.v2 .df-card-status{margin:0;font-size:13.5px;color:var(--muted);min-height:1.2em}
+.v2 .df-card-status.on{color:var(--teal);font-weight:700}
+.v2 .df-card-status.err{color:var(--clay)}
+.v2 .df-meter{margin:0;font-size:13.5px;color:var(--teal);font-weight:700}
+.v2 .df-meter[hidden]{display:none}
+.v2 .cta .cta-note{margin:0;font-size:15px;color:rgba(255,255,255,.92)}
+.v2 .cta .cta-note[hidden],.v2 .cta .btn[hidden]{display:none}
+.v2 .df-now .site-chips{margin-left:auto}
+.v2 #df-mobile-note{display:none;margin:0;font-size:14.5px;color:var(--muted)}
+@media(max-width:760px){
+  .v2 #df-mobile-note{display:block}
+  .v2 .df-desktop{display:none!important}
+}
+.v2 .rk.lvl .rk-note{padding-right:92px;min-height:3.2em}   /* 避免說明文字被右下角的皮可圖蓋住 */
