@@ -363,7 +363,7 @@
       judge.hidden = true;
     }
     $("wb-bars").innerHTML = w.scores.map((s) =>
-      `<div class="sitebar"><div class="lab"><span>${esc(s.zh)} <span class="muted">${esc(s.key)}</span>` +
+      `<div class="sitebar"><div class="lab"><span>${siteName(s)}` +
       (w.actual === s.key ? ' <span class="pill lo" style="font-size:11.5px;padding:1px 8px">你選的</span>' : "") +
       `</span><span class="v2-mono">${esc(R.fmtPct(s.score))}</span></div>` +
       `<div class="bar ${w.actual === s.key ? "t" : "s"}"><i style="width:${(s.score * 100).toFixed(1)}%"></i></div></div>`).join("");
@@ -410,6 +410,9 @@
     $("dt-line").textContent = parts.length ? "皮可" + parts.join("；") + "。" : (cur.busy.ks || cur.busy.wb ? "辨識中…" : "");
   }
 
+  // 網站類別名稱：中文版「聊天 Chat」，英文版只寫英文（避免 Chat Chat）
+  const siteName = (s) => (window.SCA_LANG === "en" ? esc(s.key) : esc(s.zh) + ' <span class="muted">' + esc(s.key) + "</span>");
+
   // ── 重新偵測 ──
   $("dt-again").addEventListener("click", () => {
     cur = null;
@@ -435,4 +438,6 @@
     cur = { ks: saved.ks, wb: saved.wb, source: saved.source, minutes: saved.minutes, at: saved.at, errors: {}, busy: { ks: false, wb: false } };
     render();
   }
+  // 切換語言時重畫（網站名稱等依語言不同），畫完 i18n.js 會再翻一次文字
+  window.addEventListener("sca-lang", () => { render(); });
 })();

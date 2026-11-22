@@ -314,6 +314,8 @@
     if (ks.warning) h += `<p class="muted" style="font-size:13.5px">⚠ ${esc(ks.warning)}</p>`;
     return h;
   }
+  // 網站類別名稱：中文版「聊天 Chat」，英文版只寫英文（避免 Chat Chat）
+  const siteName = (s) => (window.SCA_LANG === "en" ? esc(s.key) : esc(s.zh) + ' <span class="muted">' + esc(s.key) + "</span>");
   function m2Html(res, w, which) {
     if (!res.wb || !w) return '<div class="dt-empty">這次沒有系統資源資料。</div>';
     let h = "";
@@ -324,7 +326,7 @@
         `模型對「${esc(w.actualZh)}」的信心是 <b>${esc(R.fmtPct(w.actualConfidence))}</b>（模型信心，不是正確率）。</p>`;
     }
     h += "<div>" + w.scores.map((s) =>
-      `<div class="sitebar"><div class="lab"><span>${esc(s.zh)} <span class="muted">${esc(s.key)}</span>` +
+      `<div class="sitebar"><div class="lab"><span>${siteName(s)}` +
       (w.actual === s.key ? ' <span class="pill lo" style="font-size:11.5px;padding:1px 8px">你選的</span>' : "") +
       `</span><span class="v2-mono">${esc(R.fmtPct(s.score))}</span></div><div class="bar ${w.actual === s.key ? "t" : "s"}"><i style="width:${(s.score * 100).toFixed(1)}%"></i></div></div>`).join("") + "</div>";
     const cur = which === "after" ? store.get().actualSiteAfter : store.get().actualSite;
@@ -540,7 +542,7 @@
     const res = st.after && view === "after" ? st.after : st.before;
     const msg = $("df-msg");
     if (!res || !(res.ks || res.wb)) { msg.textContent = "請先偵測，沒有可以輸出的辨識結果。"; return; }
-    const btn = $("df-pdf"), label = btn.textContent;
+    const btn = $("df-pdf"), label = "下載報告 PDF";
     btn.disabled = true; btn.textContent = "產生報告中…"; msg.textContent = "";
     try {
       const r = await fetch("/api/report/pdf", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ generated_at: new Date().toISOString(), keystroke: res.ks || null, website: res.wb || null }) });
@@ -578,6 +580,7 @@
   window.addEventListener("hashchange", () => { updatePolling(); if (isActive()) onEnter(); });
   document.addEventListener("visibilitychange", updatePolling);
   store.subscribe(renderResults);
+  window.addEventListener("sca-lang", renderResults);   // 切換語言時重畫
   paintSwitches(); renderResults(); checkAppInfo();
   if (isActive()) onEnter();
 })();

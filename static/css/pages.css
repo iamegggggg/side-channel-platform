@@ -72,6 +72,14 @@
 @media(max-width:600px){
 .v2 .flow{grid-template-columns:minmax(0,1fr)}
 }
+/* 企業方案的 4 步驟：電腦 4 欄、平板 2 欄、手機 1 欄（原本寫在 inline style，手機也被撐成 4 欄，英文字一長就爆版） */
+.v2 .flow.flow-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:900px){
+.v2 .flow.flow-4{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:600px){
+.v2 .flow.flow-4{grid-template-columns:minmax(0,1fr)}
+}
 .v2 .flow li{counter-increment:f;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:22px}
 .v2 .flow li::before{content:counter(f);display:flex;width:34px;height:34px;border-radius:10px;background:var(--teal-soft);color:var(--teal);font-weight:900;align-items:center;justify-content:center;margin-bottom:12px;font-family:var(--mono)}
 .v2 .v2-stage{display:grid;grid-template-columns:168px minmax(0,1fr);gap:14px;align-items:baseline;padding:13px 0;border-bottom:1px solid var(--line)}
@@ -718,3 +726,4 @@
 @media(prefers-reduced-motion:reduce){
 .v2 .nav-ink{transition:none}
 }
+html[lang="en"] .v2 #v-home .hero h1{font-size:clamp(38px,4.6vw,66px)}

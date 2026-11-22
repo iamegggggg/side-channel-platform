@@ -131,3 +131,15 @@ body[data-view="game"] .v2 .pico-scrim{display:none}
 }
 /* 背景鍵盤畫布（keyfx.js 放在 body 最前面；在 .v2 外面，所以用 id 限定）。主內容 z-index:1 蓋在它上面 */
 #key-fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+/* 語言切換：英文版載入時先藏起來，翻完再顯示（i18n.js 會拿掉；2.5 秒後保險也會拿掉） */
+html.i18n-wait body{visibility:hidden}
+.v2 .lang-btn{border:0;background:var(--surface-2);color:var(--ink);font:inherit;font-weight:700;font-size:14px;min-height:36px;padding:0 14px;border-radius:999px;cursor:pointer;transition:background .15s,transform .1s}
+.v2 .lang-btn:hover{background:var(--surface-3)}
+.v2 .lang-btn:active{transform:scale(.95)}
+.v2 .lang-btn:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
+html[lang="en"] .v2 h1{letter-spacing:-.025em}
+/* 手機：語言按鈕（與之後的導覽按鈕）放在品牌那一列的右邊，選單獨佔下一列 */
+@media(max-width:760px){
+.v2 .top .hd-tools{order:2;margin-left:auto}
+.v2 .top nav.main{order:3;width:100%}
+}
