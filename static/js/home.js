@@ -21,10 +21,13 @@ var esc = function (t) { return String(t).replace(/[&<>]/g, function (c) { retur
   var RM=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   function vis(){ var p=document.getElementById("panel-home"); return !!(p && p.classList.contains("active")); }
   /* ---------- 鍵盤聲：每一下按鍵是一段衰減的聲波（按下＋放開兩段） ---------- */
-  var svg=$("#sig-svg"), wave=$("#sig-wave"), g=$("#sig-g"), W=600, H=170, MID=72, B=[], n=0, guess="", off=0;
+  var svg=$("#sig-svg"), wave=$("#sig-wave"), g=$("#sig-g"), W=600, H=170, MID=72, B=[], n=0, guess="", scroll=0;
   function size(){ W=Math.max(280,Math.round(svg.clientWidth||600)); H=Math.max(170,Math.round(svg.clientHeight||170)); MID=Math.round((H-24)/2); svg.setAttribute("viewBox","0 0 "+W+" "+H);
     var w2=Math.max(280,Math.round($("#ws-svg").clientWidth||600)); WS.W=w2; $("#ws-svg").setAttribute("viewBox","0 0 "+w2+" 120"); }
-  function add(ch){ B.push({x:W+4,a:30+Math.random()*26,ph:Math.random()*6.28,f:1.05+Math.random()*.55,ch:ch||""}); }
+  /* burst 存「世界座標」wx（= 當時的累積捲動量 + 螢幕 x），不是螢幕座標。x 每 2px 取一點，但震盪的一個波只有 7–11px，
+     如果 burst 每格移動非整數像素，取樣點每格落在不同相位，形狀會一直變（混疊，看起來在抖）。
+     取樣點固定在世界座標的格線上，burst 相對取樣點的位置每格都一樣，畫面只有平移、沒有變形。 */
+  function add(ch){ B.push({wx:scroll+W+4,a:30+Math.random()*26,ph:Math.random()*6.28,f:.55+Math.random()*.30,ch:ch||""}); }
   var lastKey=-1e9, demo=false, WORDS=["password","hello world","login","secret"], wi=0;
   document.addEventListener("keydown",function(e){
     if(!vis()||e.repeat||e.metaKey||e.ctrlKey||e.altKey) return;
@@ -89,18 +92,22 @@ var esc = function (t) { return String(t).replace(/[&<>]/g, function (c) { retur
   function frame(t){
     var dt=Math.min(.1,(t-last)/1000); last=t;
     if(vis()){
-      off+=dt*60;
-      for(var i=B.length-1;i>=0;i--){ B[i].x-=(RM?40:110)*dt; if(B[i].x<-130) B.splice(i,1); }
-      var p=[];
-      for(var x=0;x<=W;x+=2){
-        var y=MID+1.6*Math.sin((x+off)*0.37)*Math.sin((x+off)*0.051)+(Math.random()-.5)*2.2;
-        for(var j=0;j<B.length;j++){ var b=B[j], d=x-b.x;
-          if(d>=0&&d<64) y+=b.a*Math.exp(-d/13)*Math.sin(d*b.f+b.ph);
-          else if(d>=76&&d<120) y+=b.a*.45*Math.exp(-(d-76)/9)*Math.sin((d-76)*b.f*1.25+b.ph); }
-        p.push(x+","+Math.max(MID-62,Math.min(MID+62,y)).toFixed(1));
+      scroll+=(RM?40:110)*dt;   // 累積捲動量
+      for(var i=B.length-1;i>=0;i--){ if(B[i].wx-scroll<-130) B.splice(i,1); }
+      var p=[], base=scroll-(scroll%2);   // 世界座標格線的起點（偶數，精確）
+      /* 沒打字時中線是一條靜止的平線：沒有背景雜訊，也不逐格重新亂數 */
+      for(var k=0;;k++){
+        var w=base+2*k, x=w-scroll;   // x = 2k − (scroll % 2)：整條線隨捲動量平滑平移
+        if(x>W+2) break;
+        var y=MID;
+        for(var j=0;j<B.length;j++){ var b=B[j], d=w-b.wx;
+          /* 按下段與放開段開頭用 (1 − e^(−d/3)) 淡入，避免 d=0、d=76 垂直跳躍 */
+          if(d>=0&&d<64) y+=b.a*Math.exp(-d/13)*Math.sin(d*b.f+b.ph)*(1-Math.exp(-d/3));
+          else if(d>=76&&d<120){ var e=d-76; y+=b.a*.45*Math.exp(-e/9)*Math.sin(e*b.f*1.25+b.ph)*(1-Math.exp(-e/3)); } }
+        p.push(x.toFixed(2)+","+Math.max(MID-62,Math.min(MID+62,y)).toFixed(1));
       }
       wave.setAttribute("points",p.join(" "));
-      g.innerHTML=B.filter(function(b){ return b.ch; }).map(function(b){ return '<text x="'+(b.x+12).toFixed(1)+'" y="'+(MID+84)+'" text-anchor="middle">'+esc(b.ch)+'</text>'; }).join("");
+      g.innerHTML=B.filter(function(b){ return b.ch; }).map(function(b){ return '<text x="'+(b.wx-scroll+12).toFixed(1)+'" y="'+(MID+84)+'" text-anchor="middle">'+esc(b.ch)+'</text>'; }).join("");
     }
     requestAnimationFrame(frame);
   }

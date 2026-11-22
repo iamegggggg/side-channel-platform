@@ -1,8 +1,6 @@
 /* 改版新主題（設計稿 v22，淺色）
-   色彩變數放在 .v2 範圍，不放 :root：舊的偵測、防禦頁還在用 style.css 的 :root 變數
-   （--ink、--line、--mint 等名稱相同但顏色不同），分開放才不會互相蓋掉。
-   新頁首、頁尾、新頁面、皮可小助手都包在 <div class="v2"> 裡。
-   等第二階段偵測、防禦頁也換成新版，再把舊變數整個拿掉。 */
+   色彩變數放在 .v2 範圍，不放 :root：這樣只影響新頁頭、頁尾、各頁面與皮可小助手（它們都包在 <div class="v2"> 裡），
+   不會動到瀏覽器預設與之後新增的其他元件。舊的 style.css 已經刪除（第二階段完成後沒有頁面再用它）。 */
 .v2 {
   display: contents;
   color-scheme: light;
@@ -75,6 +73,16 @@
 .v2 .wrap { max-width: 1140px; margin: 0 auto; padding: 0 20px; }
 .v2 .desktop-only { }
 .v2 .mobile-only { display: none; }
+
+/* ── 全站基礎規則（從舊的 style.css 搬來的、新版仍需要的部分）──
+   分頁的顯示／隱藏就靠 .panel／.panel.active：路由（script.js）切換的是 .active。 */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; min-height: 100%; }
+body { color: #111b26; font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif; }
+.panel { display: none; }
+.panel.active { display: flex; flex-direction: column; gap: 18px; animation: fadein 0.2s ease; }
+@keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .panel.active { animation: none; } }
 
 /* 淺紅漸層背景（設計稿 v18／v22） */
 html { background: linear-gradient(165deg, #fff7f6 0%, #fdebea 38%, #fadfe1 72%, #f7d6db 100%) fixed; }

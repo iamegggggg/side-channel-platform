@@ -59,16 +59,16 @@ function activateTab(tab) {
     else a.removeAttribute("aria-current");
   });
   Object.keys(panels).forEach((k) => panels[k].classList.toggle("active", k === tab));
-  // 防禦頁還放在舊外殼裡（PR 二才改版）；其他頁不需要它的內距
-  const legacyShell = document.getElementById("legacy-shell");
-  if (legacyShell) legacyShell.hidden = tab !== "defense";
   document.body.dataset.view = tab;   // CSS 用它判斷目前在哪一頁
   setMascot("idle", IDLE_LINES[tab]);
   if (window.__pico) window.__pico.onTab(tab);   // 偵測／防禦顯示浮動皮可，其餘隱藏
 }
 // 網址 hash 可能是分頁名（#detect），也可能是某頁裡的錨點（#ent-console）：後者要切到那個錨點所在的分頁。
+// 舊網址 #report（檢測報告）已併進防禦頁
+const TAB_ALIAS = { report: "defense" };
 function tabFromHash() {
-  const h = window.location.hash.replace("#", "");
+  const raw = window.location.hash.replace("#", "");
+  const h = TAB_ALIAS[raw] || raw;
   if (panels[h]) return h;
   const el = h ? document.getElementById(h) : null;
   const host = el ? el.closest(".panel") : null;
@@ -77,7 +77,7 @@ function tabFromHash() {
 }
 function scrollToHashTarget() {
   const h = window.location.hash.replace("#", "");
-  const el = (h && !panels[h]) ? document.getElementById(h) : null;
+  const el = (h && !panels[h] && !TAB_ALIAS[h]) ? document.getElementById(h) : null;
   if (el) el.scrollIntoView(); else window.scrollTo(0, 0);
 }
 window.addEventListener("hashchange", () => {
@@ -98,13 +98,6 @@ const PICO_WAIT_LINES = [
   "整理答案中，再等皮可一下…",
   "動動腦，快好了…💡",
 ];
-
-// 防禦說明文字（之後要換文字，或改成呼叫 /api/chat/ask 自動生成，都只改這裡）
-const DEFENSE_INFO = {
-  A: { title: "防禦 A · 打字聲遮蔽", explanation: "鍵盤聲學攻擊是靠每個按鍵獨特的敲擊聲來反推你打了什麼字。防禦 A 用全域鍵盤鉤子監聽按鍵（不記錄按了什麼鍵、不寫檔），每次按鍵就從 1007 個誘餌音池隨機挑幾個從喇叭播出，混入攻擊者錄到的音訊、讓他的 CNN 誤判。專題實測：字元還原率 92.46% → 64.60%，語句還原的 BLEU 分數 75.27 → 39.53（BLEU 是 0–100 的相似度分數，不是百分比）。作用在執行本網站的電腦上（本機執行時即你的電腦），記得開喇叭 🔊" },
-  B: { title: "防禦 B · 資源掩護雜訊", explanation: "資源旁通道攻擊是觀察 CPU／記憶體／GPU／網速的使用模式，來指認你正在用哪個網站或 App。防禦 B 在背景製造隨機、非週期性的假負載（CPU、記憶體、網路），把真實使用模式蓋掉、拉平不同網站的特徵差異，讓分類模型準確率下降。觸發間隔都是隨機抽樣、沒有固定週期（避免被 FFT 頻譜分析濾掉）；強度可選 low／medium／high。作用在執行本網站的電腦上。" },
-  C: { title: "防禦 C · 完整系統級防禦（App 獨享）", explanation: "瀏覽器裡的體驗版只保護得到網頁這一層。防禦 C 是完整版的桌面 App，能跨所有程式做全域防護：全系統的誘餌鍵盤聲＋FFT 帶通遮蔽、記憶體與網路掩護工作、以及 CPU 突波保護。因為要存取系統層級的資源，瀏覽器做不到，所以是 App 獨享、需要下載安裝 🔒" },
-};
 
 // ══════════════════════════════════════════
 // 浮動皮可（Floating Pico）：偵測／防禦頁共用的客服式聊天
@@ -379,117 +372,6 @@ const DEFENSE_INFO = {
   resetBubble();
   renderEmpty();
 })();
-
-// 防禦卡片「說明原理」→ 皮可頭上泡泡（對話框開著時直接進對話）
-document.querySelectorAll(".defense-info-btn").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    const info = DEFENSE_INFO[btn.dataset.defense];
-    if (!info || !window.__pico) return;
-    window.__pico.explain(info.title, info.explanation);
-    setMascot("idle", `這是「${info.title}」的原理，看看右下角的皮可！`);
-  });
-});
-
-// ═════════════════════════════════════════
-// 防禦 A、B：呼叫後端啟動 / 停止「真正的」Python 防禦程式
-//   A = 鍵盤聲學防禦（global_defense：pynput 全域鍵盤鉤子 + 誘餌音喇叭播放）
-//   B = 資源掩護雜訊（resource_padding：CPU / 記憶體 / 網路雜訊）
-// 這些防禦作用在「執行這個網站的那台電腦」上；本機執行時就是你自己的電腦。
-// ═════════════════════════════════════════
-
-// 防禦 B 執行時，定時向後端拿真實的 CPU / 記憶體使用率來更新量表
-let defenseBPollHandle = null;
-
-function startDefenseBMeter() {
-  const meter = document.getElementById("defense-meter-B");
-  if (meter) meter.hidden = false;
-  const fill = document.getElementById("defense-meter-fill-B");
-  const text = document.getElementById("defense-meter-text-B");
-  const tick = async () => {
-    try {
-      const res = await fetch("/api/defense/status");
-      const d = await res.json();
-      const b = d && d.B ? d.B : null;
-      if (b && b.running && b.detail) {
-        const cpu = b.detail.cpu_percent;
-        const mem = b.detail.mem_percent;
-        if (fill && typeof cpu === "number") fill.style.width = Math.min(100, Math.max(3, cpu)) + "%";
-        if (text) text.textContent = `背景填充中… CPU ${cpu ?? "?"}%　記憶體 ${mem ?? "?"}%`;
-      }
-    } catch (e) { /* 忽略單次輪詢失敗 */ }
-  };
-  tick();
-  defenseBPollHandle = setInterval(tick, 1500);
-}
-
-function stopDefenseBMeter() {
-  if (defenseBPollHandle) { clearInterval(defenseBPollHandle); defenseBPollHandle = null; }
-  const meter = document.getElementById("defense-meter-B");
-  if (meter) meter.hidden = true;
-}
-
-const defenseIntensitySel = document.getElementById("defense-intensity-B");
-
-document.querySelectorAll(".defense-toggle").forEach((toggle) => {
-  toggle.addEventListener("change", async () => {
-    const id = toggle.dataset.defense;        // "A" 或 "B"
-    const statusEl = document.getElementById(`defense-status-${id}`);
-    const enabled = toggle.checked;
-    toggle.disabled = true;
-    if (statusEl) { statusEl.classList.remove("err", "on"); statusEl.textContent = enabled ? "啟動中…" : "停止中…"; }
-
-    const body = { enabled };
-    if (id === "B" && defenseIntensitySel) body.intensity = defenseIntensitySel.value;
-
-    try {
-      const res = await fetch(`/api/defense/${id}/toggle`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      });
-      const data = await res.json();
-      if (!res.ok || !data.success) throw new Error(data.error || `伺服器回應 ${res.status}`);
-
-      if (statusEl) { statusEl.textContent = enabled ? "已啟用" : "已停止"; statusEl.classList.toggle("on", enabled); }
-      if (id === "B") { if (enabled) startDefenseBMeter(); else stopDefenseBMeter(); }
-      setMascot(
-        enabled ? "success" : "idle",
-        enabled ? `防禦 ${id} 已啟用，正在這台電腦上運作！` : `防禦 ${id} 已停止。`
-      );
-    } catch (err) {
-      if (statusEl) { statusEl.textContent = "⚠️ " + err.message; statusEl.classList.add("err"); }
-      toggle.checked = !enabled;  // 還原開關狀態
-      if (id === "B") stopDefenseBMeter();
-      setMascot("error", `防禦 ${id} 切換失敗：${err.message}`);
-    } finally {
-      toggle.disabled = false;
-    }
-  });
-});
-
-// ── 防禦 C：完整版桌面 App 下載（App 獨享）──
-// 之後把完整版桌面 App 的下載連結填在這裡，按鈕就會直接下載：
-const APP_DOWNLOAD_URL = "/download/defense"; // 由平台 downloads/ 資料夾供檔；換外部連結可改成完整網址
-const cDownloadBtn = document.getElementById("defense-download-C");
-if (cDownloadBtn) {
-  if (APP_DOWNLOAD_URL) {
-    cDownloadBtn.href = APP_DOWNLOAD_URL;
-    cDownloadBtn.setAttribute("download", "");
-  }
-  cDownloadBtn.addEventListener("click", (e) => {
-    if (!APP_DOWNLOAD_URL) {
-      e.preventDefault();
-      const statusEl = document.getElementById("defense-status-C");
-      if (statusEl) {
-        statusEl.classList.remove("on");
-        statusEl.classList.add("err");
-        statusEl.textContent = "下載連結尚未設定（在 script.js 的 APP_DOWNLOAD_URL 填入即可）";
-      }
-      if (window.__pico) window.__pico.say("防禦 C 是完整版的系統級防禦，屬於桌面 App 獨享功能，瀏覽器體驗版做不到跨程式的全域防護喔！把下載連結填進 APP_DOWNLOAD_URL 後，這顆按鈕就能直接下載安裝檔 🔒");
-      setMascot("idle", "防禦 C 是 App 獨享的完整版防禦～");
-    }
-  });
-}
 
 // ── 載入時依網址 hash 決定顯示哪一頁（例如 /#detect）──
 activateTab(tabFromHash());
