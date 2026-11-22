@@ -76,6 +76,16 @@
 .v2 .desktop-only { }
 .v2 .mobile-only { display: none; }
 
+/* ── 全站基礎規則（原本在已刪除的舊 style.css）──
+   分頁的顯示／隱藏就靠 .panel／.panel.active：路由（script.js）切換的是 .active。 */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; min-height: 100%; }
+body { color: #111b26; font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif; }
+.panel { display: none; }
+.panel.active { display: flex; flex-direction: column; gap: 18px; animation: fadein 0.2s ease; }
+@keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .panel.active { animation: none; } }
+
 /* 淺紅漸層背景（設計稿 v18／v22） */
 html { background: linear-gradient(165deg, #fff7f6 0%, #fdebea 38%, #fadfe1 72%, #f7d6db 100%) fixed; }
 body { background: linear-gradient(165deg, #fff7f6 0%, #fdebea 38%, #fadfe1 72%, #f7d6db 100%) fixed; }
