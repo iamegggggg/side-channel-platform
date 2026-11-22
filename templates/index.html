@@ -395,9 +395,10 @@
               </div>
               <p class="muted" style="font-size:14.5px">每次按鍵，喇叭就隨機播出誘餌按鍵聲（共 1007 個誘餌音），混進攻擊者錄到的音訊裡。<b>作用在執行這個伺服器的那台電腦上</b>，記得開喇叭。</p>
               <div class="vz" role="img" aria-label="示意動畫：黑色是你的按鍵聲，紅色是誘餌按鍵聲">
-                <svg id="vz-a" viewBox="0 0 600 120" preserveAspectRatio="none" aria-hidden="true">
-                  <line x1="0" y1="60" x2="600" y2="60" class="vz-base"></line>
-                  <g id="vz-a-g"></g>
+                <svg id="vz-a" viewBox="0 0 600 130" preserveAspectRatio="none" aria-hidden="true">
+                  <line x1="0" y1="65" x2="600" y2="65" class="vz-base"></line>
+                  <polyline id="vz-a-all" class="vz-noise" points=""></polyline>
+                  <polyline id="vz-a-you" class="vz-real" points=""></polyline>
                 </svg>
                 <span class="vz-cap" id="vz-a-cap"></span>
               </div>
@@ -414,7 +415,7 @@
               </div>
               <p class="muted" style="font-size:14.5px">在背景製造隨機、不規律的假負載（CPU／記憶體／網路），蓋掉瀏覽不同網站時的資源使用特徵。<b>作用在執行這個伺服器的那台電腦上</b>。</p>
               <div class="vz" role="img" aria-label="示意動畫：黑色是你的資源使用規律，紅色是掩護雜訊">
-                <svg id="vz-b" viewBox="0 0 600 120" preserveAspectRatio="none" aria-hidden="true">
+                <svg id="vz-b" viewBox="0 0 600 130" preserveAspectRatio="none" aria-hidden="true">
                   <polyline id="vz-b-real" class="vz-real" points=""></polyline>
                   <polyline id="vz-b-noise" class="vz-noise" points=""></polyline>
                 </svg>

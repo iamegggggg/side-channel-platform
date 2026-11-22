@@ -39,6 +39,7 @@
     } catch (_) { return null; }
   }
   function paintSwitches() {
+    if (typeof renderStaticViz === "function" && REDUCE) renderStaticViz();
     $("sw-a").setAttribute("aria-checked", String(def.A));
     $("sw-b").setAttribute("aria-checked", String(def.B));
     if (def.B) $("b-lv").value = def.intensity;
@@ -100,46 +101,120 @@
   }
 
   // ───────── 示意動畫（不是真實錄音；標題與說明都寫了「示意」）─────────
-  const vzA = { g: $("vz-a-g"), spikes: [] };
-  const vzB = { real: $("vz-b-real"), noise: $("vz-b-noise"), t: 0, rb: [], nb: [] };
-  const SVGNS = "http://www.w3.org/2000/svg";
-  function addSpike(x, decoy) {
-    const h = 18 + Math.random() * 34;
-    const ln = document.createElementNS(SVGNS, "line");
-    ln.setAttribute("y1", 60 - h); ln.setAttribute("y2", 60 + h);
-    ln.setAttribute("stroke-width", "3"); ln.setAttribute("stroke-linecap", "round");
-    ln.style.stroke = decoy ? "var(--clay)" : "var(--ink)";
-    vzA.g.appendChild(ln);
-    vzA.spikes.push({ x, ln });
+  // SVG 的 viewBox 設成實際像素寬（1 個單位 = 1px），波形才不會被橫向壓扁；視窗大小改變或進到這一頁時重新量。
+  const svgA = $("vz-a"), svgB = $("vz-b");
+  const VZ = { W: 600, H: 130 };
+  const clampY = (y) => Math.max(8, Math.min(VZ.H - 8, y));
+  function sizeVz() {
+    VZ.W = Math.max(240, Math.round(svgA.clientWidth) || 600);
+    [svgA, svgB].forEach((s) => s.setAttribute("viewBox", `0 0 ${VZ.W} ${VZ.H}`));
+    const base = svgA.querySelector(".vz-base");
+    base.setAttribute("x2", VZ.W); base.setAttribute("y1", VZ.H / 2); base.setAttribute("y2", VZ.H / 2);
+  }
+
+  // ── 防禦 A：連續聲波（做法參考設計稿首頁「攻擊者錄到的你」的鍵盤波形）──
+  // 每次按鍵＝一個 burst：按下時約 64px 的衰減震盪，間隔約 12px 後再一段較小的放開震盪。
+  // 深色線＝你的按鍵聲；紅色線＝加上誘餌後攻擊者錄到的聲音，疊在深色線底下，只有誘餌加進來的地方才看得到紅色。
+  const A = { you: [], decoy: [], off: 0, clock: 0, lastKey: -1e9, demo: null, nextDemo: 1.2,
+    allEl: $("vz-a-all"), youEl: $("vz-a-you") };
+  const makeBurst = (x, big) => ({ x, a: (big ? 18 : 14) + Math.random() * 14, ph: Math.random() * 6.28, f: 1.05 + Math.random() * 0.55 });
+  function burstY(list, x) {
+    let y = 0;
+    for (const b of list) {
+      const d = x - b.x;
+      if (d >= 0 && d < 64) y += b.a * Math.exp(-d / 13) * Math.sin(d * b.f + b.ph);
+      else if (d >= 76 && d < 120) y += b.a * 0.45 * Math.exp(-(d - 76) / 9) * Math.sin((d - 76) * b.f * 1.25 + b.ph);
+    }
+    return y;
+  }
+  function pressKey() {
+    A.you.push(makeBurst(VZ.W + 4, false));
+    if (def.A) {   // 開了防禦 A：每次按鍵另外加 1～2 個紅色誘餌，位置稍微錯開
+      const n = 1 + Math.floor(Math.random() * 2);
+      for (let i = 0; i < n; i++) A.decoy.push(makeBurst(VZ.W + 4 + 14 + Math.random() * 80, true));
+    }
+  }
+  function drawA(staticMode) {
+    const mid = VZ.H / 2, you = [], all = [];
+    for (let x = 0; x <= VZ.W; x += 2) {
+      const noise = 1.6 * Math.sin((x + A.off) * 0.37) * Math.sin((x + A.off) * 0.051) + (staticMode ? 0 : (Math.random() - 0.5) * 2.2);
+      const yy = mid + noise + burstY(A.you, x);
+      you.push(x + "," + clampY(yy).toFixed(1));
+      all.push(x + "," + clampY(yy + burstY(A.decoy, x)).toFixed(1));
+    }
+    A.youEl.setAttribute("points", you.join(" "));
+    A.allEl.setAttribute("points", A.decoy.length ? all.join(" ") : "");
+  }
+  function stepA(dt) {
+    A.clock += dt; A.off += dt * 60;
+    for (const list of [A.you, A.decoy]) for (let i = list.length - 1; i >= 0; i--) { list[i].x -= 110 * dt; if (list[i].x < -130) list.splice(i, 1); }
+    // 沒有人打字時，偶爾自動產生一小段示範按鍵，畫面不要空著
+    if (!A.demo && A.clock - A.lastKey > 2.5 && A.clock >= A.nextDemo) A.demo = { left: 3 + Math.floor(Math.random() * 4), wait: 0 };
+    if (A.demo) {
+      A.demo.wait -= dt;
+      if (A.demo.wait <= 0) {
+        pressKey(); A.demo.left--; A.demo.wait = 0.32 + Math.random() * 0.25;
+        if (A.demo.left <= 0) { A.demo = null; A.nextDemo = A.clock + 3 + Math.random() * 2.5; }
+      }
+    }
   }
   $("a-test").addEventListener("keydown", (e) => {
-    if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.key.length > 1 && e.key !== "Backspace") return;
-    addSpike(600, false);
-    if (def.A) { const n = 2 + Math.floor(Math.random() * 2); for (let i = 0; i < n; i++) addSpike(600 + Math.random() * 90, true); }
+    if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || (e.key.length > 1 && e.key !== "Backspace")) return;
+    A.lastKey = A.clock; A.demo = null; A.nextDemo = A.clock + 4;
+    pressKey();
   });
-  const pts = (arr) => arr.map((y, i) => (i * 600 / 79).toFixed(1) + "," + y.toFixed(1)).join(" ");
+
+  // ── 防禦 B：資源使用曲線 ──
+  // 固定每 0.15 秒取樣一次（用累積的 dt 判斷，不是每個畫面格都取樣），80 點的視窗約 12 秒；
+  // 深色線是週期明顯的規律；紅色掩護雜訊用平滑的隨機漫步（前一點加隨機變化再乘 0.7 衰減，偶爾大跳）。
+  const SAMPLE_S = 0.15, B_POINTS = 80;
+  const B = { t: 0, acc: 0, n: 0, real: [], noise: [], realEl: $("vz-b-real"), noiseEl: $("vz-b-noise") };
+  function sampleB() {
+    B.t += 1;
+    const mid = VZ.H / 2;
+    B.real.push(mid + 26 * Math.sin(B.t / 5) + 10 * Math.sin(B.t / 1.9));
+    if (def.B) {
+      B.n = (B.n + (Math.random() - 0.5) * 28) * 0.7;
+      if (Math.random() < 0.07) B.n += (Math.random() - 0.5) * 90;   // 偶爾大跳
+      B.noise.push(mid + B.n);
+    } else { B.n = 0; B.noise.push(null); }   // 還沒開 B 的時候沒有雜訊，不畫（不要留一條紅色基準線）
+    if (B.real.length > B_POINTS) { B.real.shift(); B.noise.shift(); }
+  }
+  function drawB() {
+    const pts = (arr) => arr.map((y, i) => (i * VZ.W / (B_POINTS - 1)).toFixed(1) + "," + clampY(y).toFixed(1)).join(" ");
+    B.realEl.setAttribute("points", pts(B.real));
+    // 只畫「開了 B 之後」連續的那一段，從右邊長出來
+    let i0 = B.noise.length;
+    while (i0 > 0 && B.noise[i0 - 1] !== null) i0--;
+    const tail = B.noise.slice(i0);
+    B.noiseEl.setAttribute("points", def.B && tail.length > 1
+      ? tail.map((y, i) => ((i0 + i) * VZ.W / (B_POINTS - 1)).toFixed(1) + "," + clampY(y).toFixed(1)).join(" ") : "");
+  }
+  for (let i = 0; i < B_POINTS; i++) sampleB();   // 一開始就有一整段曲線
+
+  // ── 動畫迴圈：只在這一頁、分頁可見時跑 ──
   let last = performance.now();
   function frame(now) {
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
     if (isActive() && !document.hidden) {
-      for (let i = vzA.spikes.length - 1; i >= 0; i--) {
-        const s = vzA.spikes[i];
-        s.x -= 120 * dt;
-        s.ln.setAttribute("x1", s.x); s.ln.setAttribute("x2", s.x);
-        if (s.x < -10) { s.ln.remove(); vzA.spikes.splice(i, 1); }
-      }
-      vzB.t += dt * 12;
-      const t = vzB.t;
-      vzB.rb.push(60 + 26 * Math.sin(t / 5) * Math.sin(t / 17) - ((Math.floor(t) % 22) < 3 ? 22 : 0));
-      vzB.nb.push(def.B ? 60 + (Math.random() - 0.5) * 70 : 60);
-      if (vzB.rb.length > 80) { vzB.rb.shift(); vzB.nb.shift(); }
-      vzB.real.setAttribute("points", pts(vzB.rb));
-      vzB.noise.setAttribute("points", def.B ? pts(vzB.nb) : "");
+      stepA(dt); drawA(false);
+      B.acc += dt;
+      while (B.acc >= SAMPLE_S) { B.acc -= SAMPLE_S; sampleB(); }
+      drawB();
     }
-    if (!REDUCE) requestAnimationFrame(frame);
+    requestAnimationFrame(frame);
   }
-  if (REDUCE) { for (let i = 0; i < 80; i++) { vzB.rb.push(60 + 26 * Math.sin(i / 5)); vzB.nb.push(60 + (Math.random() - 0.5) * 70); } vzB.real.setAttribute("points", pts(vzB.rb)); }
-  else requestAnimationFrame(frame);
+  // 減少動態效果：畫一張靜態的波形（開關 A、B 時重畫），不跑動畫
+  function renderStaticViz() {
+    A.you = [makeBurst(70, false), makeBurst(190, false), makeBurst(300, false), makeBurst(420, false)].map((b, i) => ({ ...b, a: 20 + i * 2, ph: i * 1.7, f: 1.2 + i * 0.1 }));
+    A.decoy = def.A ? A.you.map((b, i) => ({ ...b, x: b.x + 30 + i * 9, a: 14, ph: b.ph + 2.1 })) : [];
+    drawA(true);
+    B.noise = B.noise.map((_, i) => (def.B ? VZ.H / 2 + 24 * Math.sin(i * 2.3) * Math.cos(i * 0.9) : null));
+    drawB();
+  }
+  window.addEventListener("resize", () => { sizeVz(); if (REDUCE) renderStaticViz(); });
+  sizeVz();
+  if (REDUCE) renderStaticViz(); else requestAnimationFrame(frame);
 
   // ───────── 結果畫面 ─────────
   let view = "after";   // 有再次檢測結果時，辨識結果區預設顯示防禦後
@@ -441,6 +516,7 @@
 
   // ───────── 進入這一頁時 ─────────
   async function onEnter() {
+    sizeVz(); if (REDUCE) renderStaticViz();
     await fetchStatus(); paintSwitches(); updatePolling(); renderResults();
   }
   window.addEventListener("hashchange", () => { updatePolling(); if (isActive()) onEnter(); });
