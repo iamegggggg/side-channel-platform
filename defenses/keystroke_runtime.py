@@ -26,6 +26,14 @@ import time
 # 避免那個鍵卡住、之後都不再觸發。自動重複的間隔遠小於這個時間（最慢的「長」延遲設定約 1 秒）。
 HELD_STALE_S = 2.0
 
+# 誘餌聲音量倍率的範圍與預設（1.0 = 正規化後的原始音量，可以 > 1 更大聲，過大會削峰）
+MIN_VOLUME, MAX_VOLUME, DEFAULT_VOLUME = 0.2, 2.0, 1.2
+
+
+def clamp_volume(v) -> float:
+    """把音量夾在 MIN_VOLUME～MAX_VOLUME。"""
+    return max(MIN_VOLUME, min(MAX_VOLUME, float(v)))
+
 
 def _key_id(key):
     """按鍵的識別，只用來在記憶體裡比對「是不是同一顆鍵」，不會被記錄或寫出去。
@@ -44,7 +52,7 @@ class KeystrokeAcousticDefense:
         decoy_dir: str | None = None,
         trigger_prob: float = 0.9,
         min_gap: float = 0.0,
-        volume: float = 1.2,
+        volume: float = DEFAULT_VOLUME,
         stack: int = 2,
         sr: int = 44100,
     ):
@@ -52,7 +60,7 @@ class KeystrokeAcousticDefense:
         self.decoy_dir = decoy_dir or os.path.join(base, "keystroke_defense", "decoy_sounds")
         self.trigger_prob = float(trigger_prob)
         self.min_gap = float(min_gap)
-        self.volume = float(volume)
+        self.volume = clamp_volume(volume)
         self.stack = int(stack)
         self.sr = int(sr)
 
@@ -131,6 +139,16 @@ class KeystrokeAcousticDefense:
         with self._held_lock:
             self._held.pop(_key_id(key), None)   # 放開就移除，下次再按才會再觸發
 
+    def set_volume(self, v) -> float:
+        """即時調整誘餌聲音量，不用重啟。直接更新 DefenseState.volume，下一次誘餌聲就用新音量
+        （maybe_play 每次播放才讀 volume；單一浮點數的指定在 CPython 是原子操作，不需要鎖）。"""
+        v = clamp_volume(v)
+        self.volume = v
+        state = self._state
+        if state is not None:
+            state.volume = v
+        return v
+
     def stop(self):
         with self._lock:
             if not self._running:
@@ -160,6 +178,6 @@ class KeystrokeAcousticDefense:
             "pool": (len(self._pool) if self._pool else 0),
             "triggered": (self._state.play_count if self._state else 0),
             "trigger_prob": self.trigger_prob,
-            "volume": self.volume,
+            "volume": (self._state.volume if self._state else self.volume),
             "stack": self.stack,
         }

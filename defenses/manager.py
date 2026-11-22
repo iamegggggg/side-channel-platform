@@ -14,7 +14,10 @@ manager.py — 防禦 A / B 的啟停管理器
 
 from __future__ import annotations
 
+import math
 import threading
+
+from .keystroke_runtime import DEFAULT_VOLUME, MAX_VOLUME, MIN_VOLUME, clamp_volume
 
 _lock = threading.Lock()
 
@@ -22,13 +25,25 @@ _lock = threading.Lock()
 _instances: dict[str, object] = {"A": None, "B": None}
 # 記住 B 目前用的強度，方便判斷是否需要重啟以套用新強度
 _b_intensity: str = "medium"
+# 記住防禦 A 的誘餌音量：下次啟動沿用，沒在執行時 /api/defense/status 也能回報
+_a_volume: float = DEFAULT_VOLUME
 
 VALID_IDS = ("A", "B")
 
 
-def _start_A():
+def parse_volume(value) -> float:
+    """把 API 傳來的音量轉成數字並夾在 0.2–2.0。不是數字（字串、布林、NaN、無限大）丟 ValueError。"""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        raise ValueError(f"volume 必須是數字（{MIN_VOLUME}–{MAX_VOLUME}）")
+    v = float(value)
+    if math.isnan(v) or math.isinf(v):
+        raise ValueError(f"volume 必須是有限的數字（{MIN_VOLUME}–{MAX_VOLUME}）")
+    return clamp_volume(v)
+
+
+def _start_A(volume: float):
     from .keystroke_runtime import KeystrokeAcousticDefense
-    inst = KeystrokeAcousticDefense()
+    inst = KeystrokeAcousticDefense(volume=volume)
     inst.start()
     return inst
 
@@ -40,17 +55,33 @@ def _start_B(intensity: str):
     return inst
 
 
-def toggle(defense_id: str, enabled: bool, intensity: str = "medium") -> dict:
-    """啟動或停止指定防禦，回傳目前狀態。啟動失敗會 raise，由呼叫端處理。"""
-    global _b_intensity
+def set_volume(volume: float) -> dict:
+    """只調整防禦 A 的誘餌音量，不啟動也不停止。執行中就即時生效，沒執行就記住、下次啟動沿用。"""
+    global _a_volume
+    v = parse_volume(volume)
+    with _lock:
+        _a_volume = v
+        if _instances["A"] is not None:
+            _instances["A"].set_volume(v)
+    return status()
+
+
+def toggle(defense_id: str, enabled: bool, intensity: str = "medium", volume=None) -> dict:
+    """啟動或停止指定防禦，回傳目前狀態。啟動失敗會 raise，由呼叫端處理。
+    volume 只對防禦 A 有用：啟動時用這個音量；已經在執行時再送就是即時調整（不重啟）。"""
+    global _b_intensity, _a_volume
     if defense_id not in VALID_IDS:
         raise ValueError(f"未知的防禦代號：{defense_id}")
 
     with _lock:
         if defense_id == "A":
+            if volume is not None:
+                _a_volume = parse_volume(volume)
             if enabled:
                 if _instances["A"] is None:
-                    _instances["A"] = _start_A()
+                    _instances["A"] = _start_A(_a_volume)
+                elif volume is not None:
+                    _instances["A"].set_volume(_a_volume)
             else:
                 if _instances["A"] is not None:
                     _instances["A"].stop()
@@ -77,7 +108,7 @@ def toggle(defense_id: str, enabled: bool, intensity: str = "medium") -> dict:
 def _one_status(defense_id: str) -> dict:
     inst = _instances.get(defense_id)
     if inst is None:
-        return {"running": False}
+        return {"running": False, **({"volume": _a_volume} if defense_id == "A" else {})}
     info = {"running": True}
     try:
         detail = inst.status()
@@ -85,6 +116,8 @@ def _one_status(defense_id: str) -> dict:
             info["detail"] = detail
     except Exception:  # noqa: BLE001
         pass
+    if defense_id == "A":
+        info["volume"] = (info.get("detail") or {}).get("volume", _a_volume)
     if defense_id == "B":
         info["intensity"] = _b_intensity
     return info

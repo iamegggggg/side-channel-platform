@@ -874,11 +874,24 @@ def defense_toggle(defense_id):
     if defense_id not in ("A", "B"):
         return jsonify({"success": False, "error": f"未知的防禦代號：{defense_id}"}), 400
     data = request.get_json(force=True, silent=True) or {}
-    enabled = bool(data.get("enabled"))
-    intensity = data.get("intensity", "medium")
     try:
         from defenses import manager
-        st = manager.toggle(defense_id, enabled, intensity=intensity)
+        # 防禦 A 的誘餌音量（0.2–2.0，預設 1.2）：超出範圍夾回範圍內，不是數字回 400
+        volume = None
+        if data.get("volume") is not None:
+            try:
+                volume = manager.parse_volume(data["volume"])
+            except ValueError as e:
+                return jsonify({"success": False, "error": str(e)}), 400
+        # 只送 volume、沒有 enabled：只調音量，不啟動也不停止（執行中即時生效，不重啟）
+        if "enabled" not in data and volume is not None:
+            if defense_id != "A":
+                return jsonify({"success": False, "error": "防禦 B 沒有音量可以調整"}), 400
+            st = manager.set_volume(volume)
+            return jsonify({"success": True, "volume": st["A"]["volume"], "status": st})
+        enabled = bool(data.get("enabled"))
+        intensity = data.get("intensity", "medium")
+        st = manager.toggle(defense_id, enabled, intensity=intensity, volume=volume)
         return jsonify({"success": True, "enabled": enabled, "status": st})
     except Exception as e:  # noqa: BLE001
         return jsonify({"success": False, "error": f"{e}"}), 500
