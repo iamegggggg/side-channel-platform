@@ -30,10 +30,12 @@ python app.py          REM http://localhost:5000
 |---|---|
 | `app.py` | Flask 路由與全部 API（`/api/keystroke/*`、`/api/website/*`、`/api/defense/*`、`/api/report/pdf`、`/api/chat/*`、`/api/quiz/*`） |
 | `templates/index.html` | 主平台單頁（hash 路由切換分頁） |
-| `static/js/script.js` | 路由（網址 hash 切換分頁）、偵測與防禦頁的邏輯、皮可聊天 |
+| `static/js/script.js` | 路由（網址 hash 切換分頁、`#report` 導到防禦頁）、皮可聊天 |
+| `static/js/risk.js` | **風險等級與前後比較的規則**（純函式；字元正確率、示範門檻、有效下降的定義）。改規則只改這裡 |
+| `static/js/engine.js` | 偵測引擎（檔案分類、上傳辨識、一鍵錄製，不碰畫面）與結果暫存 `SCA.store` |
+| `static/js/detect.js`、`defense.js` | 偵測頁、防禦與檢測報告頁（防禦 A、B 開關、再次檢測、前後比較、PDF） |
 | `static/js/home.js`、`game.js`、`enterprise.js` | 首頁動畫與新聞篩選、小測驗遊戲（前端，不呼叫 API）、企業方案表單 |
-| `static/css/theme.css`、`shell.css`、`pages.css` | 改版的色彩變數、外框（頁首／頁尾／皮可）、首頁／小測驗／企業方案的樣式。新樣式都加 `.v2` 範圍（新元素要包在 `<div class="v2">` 裡），避免和舊的 `style.css` 同名衝突 |
-| `static/css/style.css` | 舊樣式：偵測、防禦頁還在用，第二階段（#14）改完後會移除 |
+| `static/css/theme.css`、`shell.css`、`pages.css` | 改版的色彩變數、外框（頁首／頁尾／皮可）、首頁／小測驗／企業方案的樣式。色彩變數與樣式都放在 `.v2` 範圍（不放 `:root`；新元素要包在 `<div class="v2">` 裡）。設計稿裡與常見名稱相衝的類別（`card`、`hint`、`mono`、`panel`、`bars`、`verdict`、`stage`）在新版改名為 `v2-xxx` |
 | `models/keystroke/`、`models/website/` | 兩個模組的 pipeline 與權重（大檔走 Git LFS） |
 | `defenses/` | 防禦 A、B 的實作 |
 | `quiz_module/` | 小測驗題庫 |
@@ -53,6 +55,7 @@ python app.py          REM http://localhost:5000
 
 - **機密**：不要讀、印出或提交 `.env`（裡面有 GEMINI_API_KEY、HF_TOKEN）。需要設定值時看 `.env.example`。
 - **不要再產生 `*.bak` 備份檔**（專案裡已經有一堆）。git 就是備份；要保留舊版就開分支。
+- **辨識結果頁不准出現沒有依據的百分比。** 沒有正確答案（只上傳音訊、沒有按鍵事件）時，只能顯示還原出的句子，不顯示任何百分比，風險等級是「無法評估」；網站辨識的信心一律標「模型信心（不是正確率）」。規則在 `static/js/risk.js`，改規則前先問。
 - **數據不能捏造。** 畫面或文件上的實測數字只能用下面「已核實數字」。示範用的假資料一定要在畫面上標「示範」。
 - **競賽規則**：
   - 作品不得已商品化：不要寫「購買、訂閱、價格、試用、立即下單」這類字眼，用「規劃中」「企業版構想」。
@@ -78,7 +81,9 @@ python app.py          REM http://localhost:5000
 
 文獻數字可以引用，但必須標出處，不能寫成專題實測。
 
-## 改版（進行中）
+## 改版（第三階段進行中）
+
+第一階段（外觀）、第二階段（偵測與防禦頁接上 API）已完成；第三階段（導覽、中英切換、背景鍵盤特效、動畫）在 #15。以下是設計規格摘要：
 
 前端要改成 `docs/design/redesign-demo.html`（草案 v22，已定案）的樣子，細節看 `docs/design/README.md`：
 - 淺色主題（淺紅漸層背景、白卡片、深青綠強調色）、背景大鍵盤特效
