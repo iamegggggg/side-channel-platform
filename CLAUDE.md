@@ -17,8 +17,7 @@ Flask 後端 + 單頁前端，兩個辨識模組、兩種網頁版防禦，另�
 
 ```bat
 REM Windows（第一次：setup_windows.bat；之後：start_windows.bat）
-venv\Scripts\activate
-python app.py          REM http://localhost:5000
+venv\Scripts\python.exe app.py   REM http://localhost:5000（不用 activate：venv 搬過資料夾後 activate 會指到舊路徑）
 ```
 
 - 沒有自動化測試。改完至少要：`python -m py_compile app.py`，再開瀏覽器手動走一遍改到的頁面。

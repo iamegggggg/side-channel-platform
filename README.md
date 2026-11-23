@@ -107,10 +107,12 @@ python app.py
 ```bash
 cd platform
 python3 -m venv venv
-source venv/bin/activate        # Windows: venv\Scripts\activate
-pip install -r requirements.txt
+venv/bin/python -m pip install -r requirements.txt   # Windows: venv\Scripts\python.exe -m pip install -r requirements.txt
 cp .env.example .env
 ```
+
+> 不用 `activate`：venv 如果是在別的路徑建立、後來才搬過來，`activate` 裡記的還是舊路徑，
+> 會跑到別的環境。直接呼叫這個資料夾裡的 `venv` 的 python 最穩。
 
 編輯 `.env`：
 
@@ -124,7 +126,7 @@ cp .env.example .env
 ## 啟動
 
 ```bash
-python app.py
+venv/bin/python app.py              # Windows: venv\Scripts\python.exe app.py
 ```
 
 打開瀏覽器到 `http://localhost:5000`，會直接進到平台，頁首有五個分頁
