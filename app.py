@@ -845,13 +845,18 @@ def report_pdf():
         return jsonify({"success": False, "error": "沒有可輸出的辨識結果，請先完成一次偵測。"}), 400
     try:
         pdf_bytes = _build_report_pdf(data)
-    except ImportError:
+    except ImportError as e:
+        # 缺的不一定是 reportlab：把真正的例外與 traceback 記到伺服器 log，
+        # 畫面訊息也帶上缺少的模組名稱，避免被「請安裝 reportlab」誤導。
+        app.logger.exception("產生 PDF 時 import 失敗（缺少模組：%s）", getattr(e, "name", None) or e)
         return jsonify({
             "success": False,
-            "error": "產生 PDF 需要 reportlab 套件，請在啟用 venv 後安裝：pip install reportlab"
-                     "（或重新執行 setup_windows.bat / setup_mac.sh）。",
+            "error": f"產生 PDF 時缺少套件（{getattr(e, 'name', None) or e}）。"
+                     "請確認是用本資料夾的 venv 啟動（start_windows.bat / start_mac.sh），"
+                     "或重新執行 setup_windows.bat / setup_mac.sh 安裝套件。",
         }), 500
     except Exception as e:  # noqa: BLE001
+        app.logger.exception("產生 PDF 報告失敗")
         return jsonify({"success": False, "error": f"產生報告時發生錯誤：{e}"}), 500
 
     return Response(
