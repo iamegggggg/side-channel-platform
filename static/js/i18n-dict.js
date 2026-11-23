@@ -292,7 +292,7 @@ window.SCA_I18N_DATA = {
     "篩選": "Filter",
     "系統資源使用曲線": "System resource curves",
     "約 3 分鐘": "About 3 min",
-    "紅色波浪線＝猜錯的字元": "Red wavy underline = wrong character",
+    "紅字＝猜錯的字元": "Red text = characters guessed wrong",
     "給一般使用者": "For individuals",
     "給我們意見": "Share feedback",
     "統一防禦政策": "Unified defense policy",

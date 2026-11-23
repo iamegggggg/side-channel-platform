@@ -301,14 +301,20 @@
   function m1Html(res, a) {
     if (!res.ks) return '<div class="dt-empty">這次沒有打字聲資料。</div>';
     const ks = res.ks, gt = a.kind === "gt" || a.kind === "few";
-    const cell = (text) => (a.kind === "gt" ? diffHtml(text, a.groundTruth) : esc(text || "(空)"));
+    let anyWrong = false;
+    const cell = (text) => {
+      const html = a.kind === "gt" ? diffHtml(text, a.groundTruth) : esc(text || "(空)");
+      if (html.indexOf('class="err"') >= 0) anyWrong = true;
+      return html;
+    };
     let h = '<div class="rp-rows">';
     if (gt) h += `<div class="rp-row"><span class="k">你實際打的</span><span class="v">${esc(a.groundTruth)}</span></div>`;
     h += `<div class="rp-row"><span class="k">CNN 聽出的字元</span><span class="v">${cell(ks.raw_prediction)}</span></div>`;
     h += `<div class="rp-row"><span class="k">模糊字典修正</span><span class="v">${cell(ks.after_module2)}</span></div>`;
     h += `<div class="rp-row final"><span class="k">LLM 語意還原</span><span class="v">${cell(ks.corrected)}</span></div></div>`;
     h += `<div class="meta"><span>偵測到 <b>${esc(a.total)}</b> 下按鍵</span>`;
-    if (a.kind === "gt") h += `<span>字元正確率 <b>${esc(R.fmtPct(a.accuracy))}</b>（對照實際輸入）</span><span>紅色波浪線＝猜錯的字元</span>`;
+    if (a.kind === "gt") h += `<span>字元正確率 <b>${esc(R.fmtPct(a.accuracy))}</b>（對照實際輸入）</span>`;
+    if (anyWrong) h += '<span class="err-legend">紅字＝猜錯的字元</span>';
     h += "</div>";
     if (a.kind === "nogt" || a.kind === "few") h += `<p class="muted" style="font-size:13.5px">${esc(noAnswerReason(a))}，所以只顯示還原出的句子，不顯示正確率。</p>`;
     if (ks.warning) h += `<p class="muted" style="font-size:13.5px">⚠ ${esc(ks.warning)}</p>`;

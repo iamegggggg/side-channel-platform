@@ -312,12 +312,16 @@
     $("ks-gt-row").hidden = !gt;
     if (gt) $("ks-gt").textContent = a.groundTruth;
     const stages = [["ks-cnn", ks.raw_prediction], ["ks-fz", ks.after_module2], ["ks-final", ks.corrected]];
+    let anyWrong = false;
     stages.forEach(([id, text]) => {
-      $(id).innerHTML = a.kind === "gt" ? diffHtml(text, a.groundTruth) : esc(text || "(空)");
+      const html = a.kind === "gt" ? diffHtml(text, a.groundTruth) : esc(text || "(空)");
+      if (html.indexOf('class="err"') >= 0) anyWrong = true;
+      $(id).innerHTML = html;
     });
     const meta = [];
     meta.push(`<span>偵測到 <b>${esc(a.total)}</b> 下按鍵</span>`);
     if (a.kind === "gt") meta.push(`<span>字元正確率 <b>${esc(R.fmtPct(a.accuracy))}</b>（對照實際輸入）</span>`);
+    if (anyWrong) meta.push(`<span class="err-legend">紅字＝猜錯的字元</span>`);
     meta.push(`<span>模糊修正 ${ks.module2_enabled ? "啟用" : "未啟用"}</span><span>語言模型校正 ${ks.module3_enabled ? "啟用" : "未啟用（需設定 HF_TOKEN）"}</span>`);
     $("ks-meta").innerHTML = meta.join("");
     // 沒有正確答案：明講為什麼沒有百分比
