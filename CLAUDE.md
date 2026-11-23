@@ -37,7 +37,7 @@ python app.py          REM http://localhost:5000
 | `static/js/home.js`、`game.js`、`enterprise.js` | 首頁動畫與新聞篩選、小測驗遊戲（前端，不呼叫 API）、企業方案表單 |
 | `static/js/motion.js`、`keyfx.js` | 動態層（進場、數字跳動、長條成長、捲動進度、選單底線；減少動態效果時關閉）、背景大鍵盤（滑鼠經過的鍵亮起；手機寬度與減少動態效果時不觸發） |
 | `static/js/i18n.js`、`i18n-dict.js` | 中英切換：引擎用 MutationObserver 即時換掉畫面上的文字節點與屬性；字典 `i18n-dict.js`（逐個文字節點比對，含數字的句子用 patterns）。**新增畫面文字要同步補英文**；常見問題用 id 對照；Gemini 回答、使用者輸入不翻 |
-| `static/js/tour.js` | 網站導覽（8 步，聚光燈＋皮可說明卡）：只在首頁第一次進站自動播；`?tour`、頁首「網站導覽」鈕、皮可常見問題第一顆可重看；導覽文字的英文在 `i18n-dict.js` |
+| `static/js/tour.js` | 網站導覽（8 步，聚光燈＋皮可說明卡）：只在首頁自動播、每次打開網站（新分頁）播一次（`sessionStorage`）；`?tour`、頁首「網站導覽」鈕、皮可常見問題第一顆可重看；導覽文字的英文在 `i18n-dict.js` |
 | `static/css/theme.css`、`shell.css`、`pages.css` | 改版的色彩變數、外框（頁首／頁尾／皮可）、首頁／小測驗／企業方案的樣式。色彩變數與樣式都放在 `.v2` 範圍（不放 `:root`；新元素要包在 `<div class="v2">` 裡）。設計稿裡與常見名稱相衝的類別（`card`、`hint`、`mono`、`panel`、`bars`、`verdict`、`stage`）在新版改名為 `v2-xxx` |
 | `models/keystroke/`、`models/website/` | 兩個模組的 pipeline 與權重（大檔走 Git LFS） |
 | `defenses/` | 防禦 A、B 的實作 |
