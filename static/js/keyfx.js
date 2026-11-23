@@ -3,6 +3,10 @@
    - 亮起的特效只在「有滑鼠的電腦、視窗寬度 > 760px、沒開減少動態效果」時觸發；
      手機寬度與 prefers-reduced-motion 不觸發（靜態的淡淡鍵盤背景照常畫出，沒有任何動作）。
    - 滑鼠在卡片、頁首、頁尾、皮可、遊戲區上時不亮；網站導覽進行中（html.tour-lock）也不亮。
+   - 亮起前先量：那顆鍵的矩形只要和畫面上任何可見的內容（標題、段落、按鈕、卡片、表格、圖片、示範區、頁首、頁尾、
+     皮可…）重疊就不亮，不會蓋住字。文字用「每一行的實際範圍」量，不是整個區塊，所以標題旁邊的空白還是會亮。
+     量到的位置有快取（約 0.25 秒，捲動、縮放、換頁時立刻失效）。
+   - 一開始捲動就立刻清掉所有亮著的鍵，捲動中（含捲動停下後 0.12 秒內）不觸發。
    - 只畫畫面，不讀、不存、不送出任何按鍵或滑鼠資料。 */
 (function () {
   var mqRM = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -76,12 +80,59 @@
     for (var i = 0; i < BLANK_CLS.length; i++) if (c.contains(BLANK_CLS[i])) return !t.closest(NOT_BLANK);
     return false;
   }
+  /* ── 內容矩形：亮起前用來避開字與卡片 ── */
+  var TEXT_SEL = "h1,h2,h3,h4,p,li,label,summary,dt,dd,small,.pill,.notice,.lead";             // 量「每一行」的範圍
+  var BOX_SEL = "button,.btn,input,textarea,select,table,img,svg,.v2-card,.paper,.cta,.sig-band,.hv2,.plan,.kpi,.rk,details,.sitebar,header,footer,.pico-dock,.pico-panel,#g-root";   // 量整個方塊
+  var PAD = 4;           // 亮起的鍵有 2px 外框、按下時偏移 2px，所以檢查時多留 4px
+  var cache = { t: 0, rects: [] };
+  function measure() {
+    var vw = document.documentElement.clientWidth, vh = innerHeight, out = [], i, j, r;
+    function add(l, t2, rr, b) { if (rr - l >= 1 && b - t2 >= 1 && rr > 0 && b > 0 && l < vw && t2 < vh) out.push([l, t2, rr, b]); }
+    var boxes = document.querySelectorAll(BOX_SEL);
+    for (i = 0; i < boxes.length; i++) {
+      if (boxes[i].id === "key-fx") continue;
+      r = boxes[i].getBoundingClientRect(); add(r.left, r.top, r.right, r.bottom);
+    }
+    var texts = document.querySelectorAll(TEXT_SEL), range = document.createRange();
+    for (i = 0; i < texts.length; i++) {
+      var el = texts[i]; if (!el.offsetParent && getComputedStyle(el).position !== "fixed") continue;   // display:none
+      range.selectNodeContents(el);
+      var rs = range.getClientRects();
+      for (j = 0; j < rs.length; j++) add(rs[j].left, rs[j].top, rs[j].right, rs[j].bottom);
+    }
+    return out;
+  }
+  function contentRects() {
+    var now = performance.now();
+    if (now - cache.t > 250) { cache.rects = measure(); cache.t = now; }
+    return cache.rects;
+  }
+  function overlapsContent(q) {
+    var L = q.x - PAD, T = q.y - PAD, R = q.x + q.w + PAD, B = q.y + q.h + PAD, rs = contentRects();
+    for (var i = 0; i < rs.length; i++) { var c = rs[i]; if (L < c[2] && R > c[0] && T < c[3] && B > c[1]) return true; }
+    return false;
+  }
+
+  /* ── 捲動：一開始捲就清掉所有亮著的鍵，捲動中不觸發 ── */
+  var scrolling = false, scrollTm = null;
+  function onScroll() {
+    scrolling = true; cache.t = 0; last = null;
+    if (lit.length) { lit.length = 0; draw(performance.now()); }
+    clearTimeout(scrollTm); scrollTm = setTimeout(function () { scrolling = false; cache.t = 0; }, 120);
+  }
+  addEventListener("scroll", onScroll, { passive: true });
+  addEventListener("wheel", onScroll, { passive: true });
+  addEventListener("touchmove", onScroll, { passive: true });
+  addEventListener("resize", function () { cache.t = 0; });
+  addEventListener("hashchange", function () { cache.t = 0; lit.length = 0; last = null; draw(performance.now()); });
+
   var last = null;
   addEventListener("mousemove", function (e) {
-    if (!enabled() || document.documentElement.classList.contains("tour-lock") || !blank(e.target)) { last = null; return; }
+    if (scrolling || !enabled() || document.documentElement.classList.contains("tour-lock") || !blank(e.target)) { last = null; return; }
     var x = e.clientX, y = e.clientY, q = null;
     for (var i = 0; i < K.length; i++) { var a = K[i]; if (x >= a.x && x <= a.x + a.w && y >= a.y && y <= a.y + a.h) { q = a; break; } }
     if (!q || q === last) return; last = q;
+    if (overlapsContent(q)) return;      // 會蓋到字或卡片：這顆不亮
     lit.push({ q: q, t0: performance.now(), life: 620, c: COLORS[Math.floor(Math.random() * COLORS.length)] });
     if (lit.length > 40) lit.shift();
     if (!running) { running = true; requestAnimationFrame(draw); }

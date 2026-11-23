@@ -1,7 +1,8 @@
 /* ===== 網站導覽（docs/design/redesign-demo.html v22，issue #15）=====
    規則：
-   - 只在首頁（沒有 hash 或 #home）第一次進站時自動播放；從其他連結（例如 /#defense）進來不播，也不標記為看過。
-     看過（按「跳過導覽」或走完）才記在 localStorage 的 sca-tour-done。網址加 ?tour 每次都播。
+   - 只在首頁（沒有 hash 或 #home）自動播放，而且每次打開網站（新分頁、重開瀏覽器）播一次：
+     「看過了」記在 sessionStorage 的 sca-tour-done，同一個分頁重新整理或換頁不重播；自動播放一開始就記，
+     所以播到一半重新整理也不會重播。從其他連結（例如 /#defense）進來不播，也不記。網址加 ?tour 每次都播。
    - 導覽中鎖住捲動；選單步驟會直接跳到該頁；Esc 跳過、← → 換步。
    - 手機寬度也走偵測、防禦頁，只是偵測那一步的文案改成「上傳音訊或 CSV」（手機沒有一鍵錄製）。
    - 每一步的皮可表情照設計稿：wave 在第一步與最後一步，其餘依序 think、report、detect、question、upload、shield。
@@ -10,7 +11,8 @@
    - 只記一個「看過了」的旗標，不記錄任何使用者資料。
    對外：window.SCA_tour()（頁首按鈕與皮可「網站導覽」常見問題呼叫）。 */
 (function () {
-  var KEY = "sca-tour-done";
+  var KEY = "sca-tour-done";   // 存在 sessionStorage：一個分頁（一次造訪）播一次
+  function markSeen() { try { sessionStorage.setItem(KEY, "1"); } catch (e) { } }
   var RM = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   var $ = function (s) { return document.querySelector(s); };
   var IMG = function (n) { return "/static/img/pico/" + n + ".png"; };
@@ -108,7 +110,7 @@
   function next() { if (i < steps.length - 1) { i++; show(); } else end(); }
   function prev() { if (i > 0) { i--; show(); } }
   function end() {
-    try { localStorage.setItem(KEY, "1"); } catch (e) { }
+    markSeen();
     nav++;   // 取消還在等的換頁
     document.documentElement.classList.remove("tour-lock");
     removeEventListener("wheel", block, { passive: false }); removeEventListener("touchmove", block, { passive: false });
@@ -156,11 +158,11 @@
     tools.insertBefore(tb, tools.firstChild);
   }
 
-  /* 只在首頁第一次進站自動播；其他連結不播、也不標記為看過；?tour 每次都播 */
-  var seen = false; try { seen = localStorage.getItem(KEY) === "1"; } catch (e) { }
+  /* 只在首頁、每次打開網站播一次（sessionStorage）；其他連結不播、也不記；?tour 每次都播 */
+  var seen = false; try { seen = sessionStorage.getItem(KEY) === "1"; } catch (e) { }
   var forced = /[?&]tour\b/.test(location.search);
   var atHome = function () { var h = location.hash; return !h || h === "#" || h === "#home"; };
   if ((forced || (!seen && atHome()))) {
-    setTimeout(function () { if (!ui && (forced || atHome())) start(); }, RM ? 200 : 1600);
+    setTimeout(function () { if (!ui && (forced || atHome())) { if (!forced) markSeen(); start(); } }, RM ? 200 : 1600);
   }
 })();
