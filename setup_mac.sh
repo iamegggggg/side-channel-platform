@@ -1,6 +1,11 @@
 #!/bin/bash
 # 第一次拿到這個資料夾時，執行一次：bash setup_mac.sh
+# 不用 source activate：一律直接呼叫這個資料夾裡的 venv/bin/python，
+# venv 即使是在別的路徑建立、後來搬過來的，也不會裝到或跑到別的環境。
 set -e
+
+cd "$(dirname "$0")"
+VENV_PY="$PWD/venv/bin/python"
 
 echo "============================================"
 echo "  側通道辨識平台 - 安裝中，請稍候..."
@@ -11,16 +16,14 @@ if ! command -v python3 &> /dev/null; then
     exit 1
 fi
 
-if [ ! -d venv ]; then
+if [ ! -x "$VENV_PY" ]; then
     echo "建立虛擬環境 venv ..."
     python3 -m venv venv
 fi
 
-source venv/bin/activate
-
 echo "安裝套件（第一次會花幾分鐘，請耐心等待）..."
-pip install --upgrade pip
-pip install -r requirements.txt
+"$VENV_PY" -m pip install --upgrade pip
+"$VENV_PY" -m pip install -r requirements.txt
 
 if [ ! -f .env ]; then
     cp .env.example .env
