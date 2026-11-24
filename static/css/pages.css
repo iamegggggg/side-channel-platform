@@ -87,7 +87,9 @@
 .v2 .v2-stage .lbl{font-size:13.5px;color:var(--muted)}
 .v2 .v2-stage .tx{font-family:var(--mono);font-size:18px;word-break:break-word}
 .v2 .v2-stage.final .tx{font-weight:900;font-size:21px;color:var(--teal)}
-.v2 .err{color:var(--clay);text-decoration:underline wavy;text-underline-offset:3px}
+.v2 span.err{color:var(--clay);background:var(--clay-soft);font-weight:700;border-radius:3px;padding:0 1px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.v2 .err-legend{display:inline-flex;align-items:center;gap:6px}
+.v2 .err-legend::before{content:"A";font-family:var(--mono);font-size:13px;line-height:1.5;color:var(--clay);background:var(--clay-soft);font-weight:700;border-radius:3px;padding:0 4px}
 @media(max-width:600px){
 .v2 .v2-stage{grid-template-columns:minmax(0,1fr)}
 }
