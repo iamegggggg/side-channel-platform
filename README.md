@@ -107,6 +107,8 @@ python app.py
 ```bash
 cd platform
 python3 -m venv venv
+venv/bin/python scripts/install_torch.py             # 只有 Windows 需要：依有沒有 NVIDIA 顯示卡裝 CUDA／CPU 版 torch
+                                                     # （Windows: venv\Scripts\python.exe scripts\install_torch.py）
 venv/bin/python -m pip install -r requirements.txt   # Windows: venv\Scripts\python.exe -m pip install -r requirements.txt
 cp .env.example .env
 ```
@@ -120,8 +122,28 @@ cp .env.example .env
   `meta-llama/Llama-3.2-1B-Instruct` 使用條款的 Hugging Face token。**沒有
   設定的話系統會自動跳過這一步，仍可正常顯示 CNN + 模糊比對的結果，只是少了
   最後一層修正。**
-- 硬體建議：有 NVIDIA GPU（4-6GB VRAM 以上）跑起來會順很多，純 CPU 也能跑，
-  但 LLM 那一步會慢非常多。
+- 硬體建議：有 NVIDIA GPU（4-6GB VRAM 以上）才會啟用 LLM 那一步；沒有 NVIDIA GPU 也能辨識
+  （CNN ＋ 模糊修正），只是少了最後一層語意還原，詳見下一節。
+
+### CPU 版／GPU 版 torch（語言模型語意還原需要 CUDA）
+
+- 語言模型語意還原（Llama，模組一第三階段）**需要 NVIDIA 顯示卡（CUDA）**。以下任一情況，系統會
+  自動停用這一步、不讓辨識失敗：沒有 CUDA（沒有 NVIDIA 顯示卡，或裝到 CPU 版 torch）、沒有設定
+  `HF_TOKEN`、Llama 載入失敗（例如 VRAM 不夠）。模組一的 CNN 與模組二的模糊修正照常運作，偵測頁
+  會寫「語言模型語意還原未啟用（原因）」，伺服器終端機也會印出原因。
+- `setup_windows.bat` 會自動判斷：有 `nvidia-smi` → 依驅動支援的 CUDA 版本，從
+  `download.pytorch.org` 對應的 index（`cu128`、`cu126`、`cu124`、`cu121`）安裝 CUDA 版 torch；
+  沒有 → 安裝 CPU 版。驅動需要支援 CUDA 12.1 以上，裝不起來會自動退回 CPU 版。
+- 檢查目前 venv 裝的是哪一版（用 venv 的 python 跑）：
+
+  ```bat
+  venv\Scripts\python.exe -c "import torch; print(torch.cuda.is_available())"
+  ```
+
+  印出 `True` 是 CUDA 版而且顯示卡可用；`False` 是 CPU 版（或驅動有問題）。啟動 `app.py` 時，
+  終端機也會印出 torch 版本與 CUDA 是否可用。
+- 原本裝的是 CPU 版、想換成 CUDA 版：重新執行 `setup_windows.bat`。想自己指定 index，先設
+  `set SCA_TORCH_INDEX=cu126` 再執行。
 
 ## 啟動
 
