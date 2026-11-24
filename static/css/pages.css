@@ -87,7 +87,9 @@
 .v2 .v2-stage .lbl{font-size:13.5px;color:var(--muted)}
 .v2 .v2-stage .tx{font-family:var(--mono);font-size:18px;word-break:break-word}
 .v2 .v2-stage.final .tx{font-weight:900;font-size:21px;color:var(--teal)}
-.v2 .err{color:var(--clay);text-decoration:underline wavy;text-underline-offset:3px}
+.v2 span.err{color:var(--clay);background:var(--clay-soft);font-weight:700;border-radius:3px;padding:0 1px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.v2 .err-legend{display:inline-flex;align-items:center;gap:6px}
+.v2 .err-legend::before{content:"A";font-family:var(--mono);font-size:13px;line-height:1.5;color:var(--clay);background:var(--clay-soft);font-weight:700;border-radius:3px;padding:0 4px}
 @media(max-width:600px){
 .v2 .v2-stage{grid-template-columns:minmax(0,1fr)}
 }
@@ -231,9 +233,14 @@
 .v2 .chip:disabled{opacity:.55;cursor:not-allowed}
 .v2 .chip .t{font-weight:700}
 .v2 .chip .d{font-size:13px;color:var(--muted)}
-.v2 .sheet-wrap{position:fixed;inset:0;background:rgba(8,12,36,.5);display:flex;align-items:flex-end;justify-content:center;z-index:30}
+/* 延伸知識說明框：畫面上方置中（在頁首下面），不貼底；手機也一樣，左右留 16px */
+.v2 .sheet-wrap{position:fixed;inset:0;background:rgba(8,12,36,.5);display:flex;align-items:flex-start;justify-content:center;padding:max(10vh,80px) 16px 16px;box-sizing:border-box;overflow-y:auto;z-index:30}
 .v2 .sheet-wrap[hidden]{display:none}
-.v2 .sheet{background:var(--surface);width:100%;max-width:680px;border-radius:20px 20px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom,0px));max-height:85vh;overflow:auto}
+.v2 .sheet{background:var(--surface);width:100%;max-width:680px;border-radius:20px;padding:20px;max-height:80vh;overflow:auto}
+/* 手機的頁首是兩列（品牌＋選單，約 106px），說明框要排在它下面 */
+@media(max-width:760px){
+.v2 .sheet-wrap{padding-top:max(10vh,116px)}
+}
 .v2 .sheet h3{font-size:22px;font-weight:900;margin:6px 0 10px}
 .v2 .sheet dl{margin:0 0 14px}
 .v2 .sheet dt{font-size:13px;font-weight:700;color:var(--teal);margin-top:10px}

@@ -312,12 +312,16 @@
     $("ks-gt-row").hidden = !gt;
     if (gt) $("ks-gt").textContent = a.groundTruth;
     const stages = [["ks-cnn", ks.raw_prediction], ["ks-fz", ks.after_module2], ["ks-final", ks.corrected]];
+    let anyWrong = false;
     stages.forEach(([id, text]) => {
-      $(id).innerHTML = a.kind === "gt" ? diffHtml(text, a.groundTruth) : esc(text || "(空)");
+      const html = a.kind === "gt" ? diffHtml(text, a.groundTruth) : esc(text || "(空)");
+      if (html.indexOf('class="err"') >= 0) anyWrong = true;
+      $(id).innerHTML = html;
     });
     const meta = [];
     meta.push(`<span>偵測到 <b>${esc(a.total)}</b> 下按鍵</span>`);
     if (a.kind === "gt") meta.push(`<span>字元正確率 <b>${esc(R.fmtPct(a.accuracy))}</b>（對照實際輸入）</span>`);
+    if (anyWrong) meta.push(`<span class="err-legend">紅字＝猜錯的字元</span>`);
     meta.push(`<span>模糊修正 ${ks.module2_enabled ? "啟用" : "未啟用"}</span>`);
     // 語言模型語意還原沒啟用（沒有 token、沒有 CUDA、載入失敗）：辨識照常，只是少了最後一層，並寫出原因
     meta.push(ks.module3_enabled ? "<span>語言模型語意還原 啟用</span>"
