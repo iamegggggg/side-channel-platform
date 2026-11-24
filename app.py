@@ -129,6 +129,7 @@ def keystroke_health():
         "error": p.error,
         "module2_enabled": p.has_module2,
         "module3_enabled": p.has_module3,
+        "module3_reason": p.module3_reason,
         "hf_token_set": bool(os.environ.get("HF_TOKEN")),
     })
 
@@ -845,13 +846,18 @@ def report_pdf():
         return jsonify({"success": False, "error": "沒有可輸出的辨識結果，請先完成一次偵測。"}), 400
     try:
         pdf_bytes = _build_report_pdf(data)
-    except ImportError:
+    except ImportError as e:
+        # 缺的不一定是 reportlab：把真正的例外與 traceback 記到伺服器 log，
+        # 畫面訊息也帶上缺少的模組名稱，避免被「請安裝 reportlab」誤導。
+        app.logger.exception("產生 PDF 時 import 失敗（缺少模組：%s）", getattr(e, "name", None) or e)
         return jsonify({
             "success": False,
-            "error": "產生 PDF 需要 reportlab 套件，請在啟用 venv 後安裝：pip install reportlab"
-                     "（或重新執行 setup_windows.bat / setup_mac.sh）。",
+            "error": f"產生 PDF 時缺少套件（{getattr(e, 'name', None) or e}）。"
+                     "請確認是用本資料夾的 venv 啟動（start_windows.bat / start_mac.sh），"
+                     "或重新執行 setup_windows.bat / setup_mac.sh 安裝套件。",
         }), 500
     except Exception as e:  # noqa: BLE001
+        app.logger.exception("產生 PDF 報告失敗")
         return jsonify({"success": False, "error": f"產生報告時發生錯誤：{e}"}), 500
 
     return Response(
@@ -1136,6 +1142,27 @@ def chat_ask():
         return jsonify({"success": False, "error": f"呼叫 AI 服務時發生錯誤：{e}"}), 500
 
 
+def _log_torch_status():
+    """啟動時在終端機印出 torch 版本與 CUDA 是否可用（排查「裝到 CPU 版 torch」用）。"""
+    try:
+        import torch
+    except Exception as e:  # noqa: BLE001
+        print(f"[SCA] 無法載入 torch：{type(e).__name__}: {e}（鍵盤聲學辨識無法使用）", flush=True)
+        return
+    cuda = torch.cuda.is_available()
+    line = f"[SCA] torch {torch.__version__}｜CUDA 可用：{'是' if cuda else '否'}"
+    if cuda:
+        try:
+            line += f"｜顯示卡：{torch.cuda.get_device_name(0)}"
+        except Exception:  # noqa: BLE001
+            pass
+    print(line, flush=True)
+    if not cuda:
+        print("[SCA] 沒有可用的 CUDA：語言模型語意還原（Llama）會停用，模組一、二照常運作。"
+              "有 NVIDIA 顯示卡的話請用 setup_windows.bat 重新安裝 CUDA 版 torch。", flush=True)
+
+
 if __name__ == "__main__":
+    _log_torch_status()
     port = int(os.environ.get("PORT", 5000))
     app.run(host="0.0.0.0", port=port, debug=False)

@@ -17,12 +17,12 @@ Flask 後端 + 單頁前端，兩個辨識模組、兩種網頁版防禦，另�
 
 ```bat
 REM Windows（第一次：setup_windows.bat；之後：start_windows.bat）
-venv\Scripts\activate
-python app.py          REM http://localhost:5000
+venv\Scripts\python.exe app.py   REM http://localhost:5000（不用 activate：venv 搬過資料夾後 activate 會指到舊路徑）
 ```
 
 - 沒有自動化測試。改完至少要：`python -m py_compile app.py`，再開瀏覽器手動走一遍改到的頁面。
 - 模型載入很慢、需要 GPU 才會快；只改前端時不必等模型。
+- 沒有 CUDA（裝到 CPU 版 torch、沒有 NVIDIA 顯示卡）、沒有 `HF_TOKEN`、或 Llama 載入失敗時，語言模型語意還原（模組一第三階段）會自動停用，模組一、二照常；原因在回應的 `module3_reason`、偵測頁與伺服器 log。`setup_windows.bat` 會依 `nvidia-smi` 裝 CUDA／CPU 版 torch（`scripts/install_torch.py`）。
 
 ## 檔案地圖
 
