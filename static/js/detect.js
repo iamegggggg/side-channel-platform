@@ -318,7 +318,10 @@
     const meta = [];
     meta.push(`<span>偵測到 <b>${esc(a.total)}</b> 下按鍵</span>`);
     if (a.kind === "gt") meta.push(`<span>字元正確率 <b>${esc(R.fmtPct(a.accuracy))}</b>（對照實際輸入）</span>`);
-    meta.push(`<span>模糊修正 ${ks.module2_enabled ? "啟用" : "未啟用"}</span><span>語言模型校正 ${ks.module3_enabled ? "啟用" : "未啟用（需設定 HF_TOKEN）"}</span>`);
+    meta.push(`<span>模糊修正 ${ks.module2_enabled ? "啟用" : "未啟用"}</span>`);
+    // 語言模型語意還原沒啟用（沒有 token、沒有 CUDA、載入失敗）：辨識照常，只是少了最後一層，並寫出原因
+    meta.push(ks.module3_enabled ? "<span>語言模型語意還原 啟用</span>"
+      : `<span class="m3-off">語言模型語意還原未啟用（${esc(ks.module3_reason || "原因不明")}）</span>`);
     $("ks-meta").innerHTML = meta.join("");
     // 沒有正確答案：明講為什麼沒有百分比
     const note = $("ks-note");
