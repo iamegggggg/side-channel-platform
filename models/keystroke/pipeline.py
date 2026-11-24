@@ -17,12 +17,16 @@ Module 1（CNN 按鍵分類）+ Module 2（rapidfuzz 修正）+ Module 3（LLM Q
    不同分布的輸入格式，實際表現會低於114句測試集量出來的分數。
 """
 
+import gc
+import logging
 import os
 import threading
 
 import numpy as np
 import torch
 import torch.nn as nn
+
+log = logging.getLogger("sca.keystroke")
 
 CUR_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -170,6 +174,7 @@ class KeystrokePipeline:
         self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         self.has_module2 = False
         self.has_module3 = False
+        self.module3_reason = None  # 語言模型語意還原沒啟用的原因（啟用時為 None）
 
     @classmethod
     def get(cls):
@@ -217,26 +222,59 @@ class KeystrokePipeline:
             self.has_module2 = False
 
     def _load_module3(self):
+        """載入 Module 3（Llama + LoRA）。
+
+        這一步只是「加分」：沒有 CUDA、沒有 token、或載入途中出任何錯，都只記錄原因並停用
+        Module 3（has_module3=False），模組一、二照常運作，不讓整個辨識失敗。
+        （例：CPU 版 torch 時 accelerate 會把 Llama 卸載到磁碟，PeftModel 載入 LoRA 會
+        KeyError 'base_model.model.model.layers.3.input_layernorm.weight'。）
+        """
+        self.has_module3 = False
+        self.module3_reason = None
+
         # Module 3 需要 Hugging Face 授權 token 才能下載 Llama-3.2-3B-Instruct。
         # Token 一律從環境變數讀取，絕對不要寫死在程式碼或檔案裡。
         hf_token = os.environ.get("HF_TOKEN")
+        reasons = []
         if not hf_token:
-            self.has_module3 = False
+            reasons.append("沒有設定 HF_TOKEN")
+        if not torch.cuda.is_available():
+            reasons.append("沒有可用的 CUDA（沒有 NVIDIA 顯示卡或裝的是 CPU 版 torch）")
+        if reasons:
+            self.module3_reason = "，".join(reasons)
+            log.warning("語言模型語意還原（Module 3）未啟用：%s（torch %s，CUDA 可用：%s）",
+                        self.module3_reason, torch.__version__, torch.cuda.is_available())
             return
-        from transformers import AutoTokenizer, AutoModelForCausalLM
-        from peft import PeftModel
 
-        self.tokenizer = AutoTokenizer.from_pretrained(LLM_ADAPTER_PATH, token=hf_token)
-        self.tokenizer.pad_token = self.tokenizer.eos_token
-        base = AutoModelForCausalLM.from_pretrained(
-            LLM_BASE_MODEL,
-            token=hf_token,
-            device_map="auto",
-            torch_dtype=torch.float16 if torch.cuda.is_available() else torch.float32,
-        )
-        self.llm_model = PeftModel.from_pretrained(base, LLM_ADAPTER_PATH)
-        self.llm_model.eval()
+        tokenizer = base = model = None
+        try:
+            from transformers import AutoTokenizer, AutoModelForCausalLM
+            from peft import PeftModel
+
+            tokenizer = AutoTokenizer.from_pretrained(LLM_ADAPTER_PATH, token=hf_token)
+            tokenizer.pad_token = tokenizer.eos_token
+            base = AutoModelForCausalLM.from_pretrained(
+                LLM_BASE_MODEL,
+                token=hf_token,
+                device_map="auto",
+                torch_dtype=torch.float16,
+            )
+            model = PeftModel.from_pretrained(base, LLM_ADAPTER_PATH)
+            model.eval()
+        except Exception as e:  # noqa: BLE001
+            detail = f"{type(e).__name__}: {e}"
+            self.module3_reason = "載入失敗：" + (detail if len(detail) <= 160 else detail[:157] + "...")
+            log.warning("語言模型語意還原（Module 3）載入失敗，已停用，模組一、二照常運作：%s", detail, exc_info=True)
+            tokenizer = base = model = None
+            gc.collect()
+            if torch.cuda.is_available():
+                torch.cuda.empty_cache()
+            return
+
+        self.tokenizer = tokenizer
+        self.llm_model = model
         self.has_module3 = True
+        log.info("語言模型語意還原（Module 3）已啟用")
 
     # ── Module 1：特徵擷取 / 切割 ──────────────────────
     def extract_feature(self, y):
@@ -415,6 +453,7 @@ class KeystrokePipeline:
             "corrected": corrected,
             "module2_enabled": self.has_module2,
             "module3_enabled": self.has_module3,
+            "module3_reason": self.module3_reason,
             "details": details,
         }
         if details and all(r.get("ground_truth") is not None for r in details):
