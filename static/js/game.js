@@ -1,12 +1,13 @@
 // 小測驗：「鍵盤小偷大作戰」（設計稿 docs/design/redesign-demo.html 的遊戲段落）。
 // 遊戲內容與判定都寫在這支檔案裡（前端），不呼叫任何 API，也沒有辨識結果。
-// 和設計稿的差別：與舊樣式同名的類別（card、panel、bars…）改名為 v2-xxx；結尾的皮可圖讀 data-celebrate；
+// 和設計稿的差別：與舊樣式同名的類別（card、panel、bars…）改名為 v2-xxx；皮可一律用 static/img/pico/ 的 PNG（網址讀 #g-root 的 data-pico）；三個關卡共用標題列、任務卡、編號步驟、結果卡（#36）；
 // 底部彈出頁放進 .v2；第一次進到小測驗頁才啟動。
 
 (function(){
 const app = document.getElementById('g-root');
 const keysEl = document.getElementById('g-keys');
-const CELEBRATE_SRC = app.dataset.celebrate || '';
+const PICO_BASE = app.dataset.pico || '';   // 皮可表情圖的資料夾網址（templates/index.html 的 data-pico）
+const picoSrc = m => PICO_BASE + m + '.png';
 const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const state = { done:{l1:false,l2:false,l3:false,w1:false}, beforeHits:null, gear:null, found:new Set(), lastFind:0 };
 let hintTimer = null;
@@ -47,22 +48,32 @@ function charSound(ch){
 function playChar(ch){ const s = charSound(ch); click(s.f, s.d); }
 
 /* ---------- shared bits ---------- */
-const PICO = `<svg viewBox="0 0 64 64" aria-hidden="true">
-  <path d="M32 6v6" stroke="var(--accent)" stroke-width="3" stroke-linecap="round"/>
-  <circle cx="32" cy="5" r="3.5" fill="var(--warn)"/>
-  <ellipse cx="32" cy="38" rx="22" ry="20" fill="var(--accent)"/>
-  <path d="M8 34a6 6 0 0 0 0 12M56 34a6 6 0 0 1 0 12" stroke="var(--accent)" stroke-width="4" fill="none" stroke-linecap="round"/>
-  <ellipse cx="32" cy="38" rx="15" ry="12" fill="var(--accent-ink)"/>
-  <circle cx="26" cy="37" r="3" fill="var(--accent)"/><circle cx="38" cy="37" r="3" fill="var(--accent)"/>
-  <path d="M28 43q4 3 8 0" stroke="var(--accent)" stroke-width="2" fill="none" stroke-linecap="round"/>
-</svg>`;
-function pico(text){ return `<div class="pico">${PICO}<div class="bubble" role="status"><b>皮可</b>${text}</div></div>`; }
+// 皮可一律用 PNG（static/img/pico/）：mood 是檔名（wave、think、warn、celebrate…）
+const picoImg = (m, cls, size) => `<img class="${cls}" src="${picoSrc(m)}" alt="" width="${size}" height="${size}" decoding="async">`;
+function pico(text, mood){ return `<div class="pico">${picoImg(mood || 'wave', 'pico-img', 56)}<div class="bubble" role="status"><b>皮可</b>${text}</div></div>`; }
+// 關卡標題列：第 N/3 關
+const LV_LABEL = {1:'第 1 關', 2:'第 2 關', 3:'第 3 關'};
+function lvHead(n, title, sub){
+  return `<header class="lv-head"><span class="lv-no">${LV_LABEL[n]}<small>/3</small></span><div><h2>${title}</h2><p class="muted">${sub}</p></div></header>`;
+}
+// 任務卡：左邊皮可大圖，右邊標籤＋說明（extra 放在說明下面，例如限制條件）
+function missionCard(mood, label, text, extra){
+  return `<section class="mi-card">${picoImg(mood, 'mi-pico', 96)}<div class="mi-body"><span class="mi-label">${label}</span><p>${text}</p>${extra || ''}</div></section>`;
+}
+// 結果卡：kind = ok（過關）、warn（擋下／沒有明顯下降）
+function resultCard(kind, mood, title, inner){
+  return `<section class="rs-card ${kind}" role="status">${picoImg(mood, 'rs-pico', 96)}<div class="rs-body"><h3>${title}</h3>${inner || ''}</div></section>`;
+}
 const KEY_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M12.5 12H22M18 12v4M21 12v3" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>`;
 function renderKeys(){
   const n = Object.values(state.done).filter(Boolean).length;
   keysEl.innerHTML = [0,1,2,3].map(i=>`<span class="${i<n?'on':'off'}">${KEY_SVG}</span>`).join('') + `<span>${n}/4</span>`;
 }
-function setPico(html){ const b = app.querySelector('.pico .bubble'); if(b) b.innerHTML = '<b>皮可</b>'+html; }
+function setPico(html, mood){
+  const p = app.querySelector('.pico'); if(!p) return;
+  const b = p.querySelector('.bubble'); if(b) b.innerHTML = '<b>皮可</b>'+html;
+  const im = p.querySelector('img'); if(im && mood) im.src = picoSrc(mood);
+}
 function go(fn){ if(hintTimer){clearInterval(hintTimer);hintTimer=null;} closeSheet(true); fn(); renderKeys(); window.scrollTo(0,0); const h = app.querySelector('h1,h2'); if(h){h.setAttribute('tabindex','-1'); h.focus({preventScroll:true});} }
 function sleep(ms){ return new Promise(r=>setTimeout(r,ms)); }
 
@@ -118,7 +129,7 @@ function kbMap(){
   });
   html += `</ol>`;
   const next = levels.find(l=>!state.done[l.id]);
-  html += pico(allDone ? '第一章完成！回辦公室看看還有什麼洩漏點。' : `下一站：${next.t}。`);
+  html += pico(allDone ? '第一章完成！回辦公室看看還有什麼洩漏點。' : `下一站：${next.t}。`, allDone ? 'celebrate' : 'wave');
   html += `<div class="row"><button class="btn ${allDone?'':'ghost'}" id="office">回到辦公室</button></div>`;
   app.innerHTML = html;
   app.querySelectorAll('.node[data-i]').forEach(b=> b.onclick = ()=> go(levels[+b.dataset.i].fn));
@@ -218,7 +229,7 @@ function office(){
     <h2>找出辦公室的洩漏點</h2>
     <div class="counter"><p class="muted" style="margin:0">點你覺得可能洩漏資訊的地方。</p><b>已找到 ${n}/${N}</b></div>
     <div class="scene-box">${sceneSVG()}</div>
-    ${pico(n===0 ? '小偷不一定要偷看螢幕。看看桌上、牆上、地上，哪些東西可能洩漏資訊？' : (n===N ? '全部找到了，觀察力滿分！' : `找到 ${n} 個了，還剩 ${N-n} 個。`))}
+    ${pico(n===0 ? '小偷不一定要偷看螢幕。看看桌上、牆上、地上，哪些東西可能洩漏資訊？' : (n===N ? '全部找到了，觀察力滿分！' : `找到 ${n} 個了，還剩 ${N-n} 個。`), n===N ? 'celebrate' : (n===0 ? 'think' : 'wave'))}
     <div class="chips">
       <button class="chip ${kbOpen?'open':''}" id="ch1" ${kbOpen?'':'disabled'}>
         <span><span class="t">第一章：鍵盤小偷</span><br><span class="d">${kbOpen?'聽聲辨鍵、解碼、攻防戰':'先在場景中找到這個洩漏點'}</span></span>
@@ -245,7 +256,7 @@ function office(){
     if(app.querySelector('.hs.v2-hint')) return;
     const sp = SPOTS.find(x=>!state.found.has(x.id));
     const g = app.querySelector(`.hs[data-s="${sp.id}"]`); if(g) g.classList.add('hint');
-    setPico(`提示：看看${sp.hint}。`);
+    setPico(`提示：看看${sp.hint}。`, 'think');
   }, 2000);
 }
 const sheetWrap = document.createElement('div');
@@ -320,7 +331,7 @@ function webRoom(){
         <button class="btn" id="next">下一題</button>
       </div>
     </div>
-    ${pico('先當一次小偷：比對波形的節奏，猜猜看是哪個網站。')}`;
+    ${pico('先當一次小偷：比對波形的節奏，猜猜看是哪個網站。', 'think')}`;
   const mys = app.querySelector('#mys'), ai = app.querySelector('#ai'), answers = app.querySelector('#answers');
   function showRound(){
     mys.innerHTML = waveSVG(genSignal(order[round], 900+round*53+Math.floor(Math.random()*500), 0.16), 'mystery');
@@ -348,10 +359,10 @@ function webRoom(){
     next.focus();
     next.onclick = ()=>{
       round++;
-      if(round<3){ showRound(); setPico('再來一題。'); return; }
+      if(round<3){ showRound(); setPico('再來一題。', 'think'); return; }
       state.done.w1 = true; renderKeys();
       app.querySelector('#q').innerHTML = `<p class="score">你猜中 <em>${right}/3</em>，AI 三題都答對了</p><p class="small muted">正式版這裡改用你們的網站辨識模組和真實測試資料，並標示「實測」。</p>`;
-      setPico(`就算看不到螢幕，小偷也能知道你下午 3 點開始開 Teams 會議、會議中沒在打字。行為本身就是隱私。拿到第四把鑰匙！<div class="row" style="margin-top:10px"><button class="btn" id="back">回到辦公室</button></div>`);
+      setPico(`就算看不到螢幕，小偷也能知道你下午 3 點開始開 Teams 會議、會議中沒在打字。行為本身就是隱私。拿到第四把鑰匙！<div class="row" style="margin-top:10px"><button class="btn" id="back">回到辦公室</button></div>`, 'celebrate');
       app.querySelector('#back').onclick = ()=> go(office);
     };
   });
@@ -368,14 +379,14 @@ function l1(){
   const order = shuffle(KEYS.map(k=>k.id)).slice(0,3);
   let round = 0, firstTry = 0, missed = false;
   app.innerHTML = `
-    <h2>異常監測室</h2>
-    <p class="muted">小偷是怎麼做到的？你先當一次小偷就知道了。</p>
+    ${lvHead(1, '異常監測室', '小偷是怎麼做到的？你先當一次小偷就知道了。')}
+    ${missionCard('question', '任務', '聽三個神秘按鍵的聲音，猜猜每一個是哪個鍵。')}
     <div class="v2-panel">
-      <p><b>先熟悉聲音</b>　點按鍵聽聽看，每個鍵的聲音都不一樣。</p>
+      <p class="st-h"><span class="st-no">1</span><b>先熟悉聲音</b>　點按鍵聽聽看，每個鍵的聲音都不一樣。</p>
       <div class="keyboard" id="learn">${KEYS.map(k=>`<button class="cap ${k.wide?'wide':''}" data-k="${k.id}">${k.label}</button>`).join('')}</div>
     </div>
-    <div class="v2-panel">
-      <p><b id="rnd">神秘按鍵 1/3</b>　播放聲音，猜猜是哪個鍵。</p>
+    <div class="v2-panel" id="quiz">
+      <p class="st-h"><span class="st-no">2</span><b id="rnd">神秘按鍵 1/3</b>　播放聲音，猜猜是哪個鍵。<span class="dots" id="dots" aria-hidden="true"><i></i><i></i><i></i></span></p>
       <div class="mystery">
         <button class="play" id="play" aria-label="播放神秘按鍵">
           <svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg></button>
@@ -383,9 +394,10 @@ function l1(){
       </div>
       <div class="keyboard" id="answers">${KEYS.map(k=>`<button class="cap ${k.wide?'wide':''}" data-k="${k.id}">${k.label}</button>`).join('')}</div>
     </div>
-    ${pico('小提示：空白鍵比較大、比較低沉；位置越靠邊的字母，聲音也會有差。')}`;
+    ${pico('小提示：空白鍵比較大、比較低沉；位置越靠邊的字母，聲音也會有差。', 'think')}`;
   const byId = id => KEYS.find(k=>k.id===id);
   const ring = k => click(k.f, k.d);
+  const dots = [...app.querySelectorAll('#dots i')];
   app.querySelectorAll('#learn .cap').forEach(b=> b.onclick = ()=> ring(byId(b.dataset.k)));
   app.querySelector('#play').onclick = ()=> ring(byId(order[round]));
   app.querySelectorAll('#answers .cap').forEach(b=> b.onclick = async ()=>{
@@ -393,21 +405,28 @@ function l1(){
     if(b.dataset.k === order[round]){
       if(!missed) firstTry++;
       b.classList.add('right'); ring(byId(b.dataset.k));
+      dots[round].classList.add('on');
       round++; missed = false;
       if(round<3){
-        setPico('答對了！聲音真的藏著線索。下一題。');
+        setPico('答對了！聲音真的藏著線索。下一題。', 'celebrate');
         await sleep(700);
         app.querySelectorAll('#answers .cap').forEach(x=>x.classList.remove('right','wrong'));
         app.querySelector('#rnd').textContent = `神秘按鍵 ${round+1}/3`;
       } else {
         state.done.l1 = true; renderKeys();
         app.querySelector('#rnd').textContent = '完成！';
-        setPico(`你第一次就猜中 ${firstTry}/3 題。人耳都聽得出差別，AI 模型能聽得更細。拿到一把鑰匙了！<div class="row" style="margin-top:10px"><button class="btn" id="back">回到第一章</button></div>`);
+        setPico('做得好！', 'wave');
+        app.querySelector('#quiz').insertAdjacentHTML('afterend', resultCard('ok', 'celebrate', '任務完成',
+          `<div class="big-n"><b>${firstTry}</b><small>/3</small><span>第一次就猜中</span></div>
+           <p>你第一次就猜中 ${firstTry}/3 題。人耳都聽得出差別，AI 模型能聽得更細。拿到一把鑰匙了！</p>
+           <div class="row"><button class="btn" id="back">回到第一章</button></div>`));
+        const card = app.querySelector('.rs-card');
+        card.scrollIntoView({behavior: reduce?'auto':'smooth', block:'nearest'});
         app.querySelector('#back').onclick = ()=> go(kbMap);
       }
     } else {
       missed = true; b.classList.add('wrong');
-      setPico('不太對，再按一次播放鍵比較看看。');
+      setPico('不太對，再按一次播放鍵比較看看。', 'warn');
     }
   });
 }
@@ -449,9 +468,10 @@ function targetRow(){ return `<div class="target" aria-hidden="true">${[...PHRAS
 /* ---------- level 2: decode ---------- */
 function l2(){
   app.innerHTML = `
-    <h2>聲音解碼室</h2>
-    <p class="muted">輸入下面的測試文字。小偷會「聽」你打字，然後試著還原。</p>
+    ${lvHead(2, '聲音解碼室', '輸入下面的測試文字。小偷會「聽」你打字，然後試著還原。')}
+    ${missionCard('detect', '任務', '輸入測試文字，看小偷能還原幾個字。')}
     <div class="v2-panel">
+      <p class="st-h"><span class="st-no">1</span><b>打字給小偷聽</b></p>
       <p>測試文字：<b style="font-size:20px;letter-spacing:.08em">${PHRASE}</b></p>
       <input class="typebox" id="tb" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="輸入測試文字" placeholder="在這裡打字">
       <div class="wave" id="wave" aria-hidden="true"></div>
@@ -461,13 +481,13 @@ function l2(){
       </div>
     </div>
     <div class="v2-panel" id="out" hidden>
-      <p><b>小偷的解碼結果</b>　<span class="tag">示範資料</span></p>
+      <p class="st-h"><span class="st-no">2</span><b>小偷的解碼結果</b>　<span class="tag">示範資料</span></p>
       <div class="decode" id="slots"></div>
       ${targetRow()}
-      <p class="score" id="score" style="margin-top:14px"></p>
+      <div id="rscard"></div>
       <p class="small muted">正式版這裡接上你們的辨識模組，顯示實測結果並改用實線「實測」標籤。</p>
     </div>
-    ${pico('只用指定的測試文字就好，不要輸入真的密碼喔。')}`;
+    ${pico('只用指定的測試文字就好，不要輸入真的密碼喔。', 'think')}`;
   const tb = app.querySelector('#tb'), wave = app.querySelector('#wave'), dec = app.querySelector('#dec');
   let prev = '';
   function onType(){
@@ -483,8 +503,8 @@ function l2(){
     prev = v;
     const ok = v.toLowerCase() === PHRASE;
     dec.disabled = !ok;
-    if(ok) setPico('打好了！按「讓小偷解碼」看看會發生什麼事。');
-    else if(v.length >= PHRASE.length) setPico(`跟測試文字不一樣喔，請輸入 ${PHRASE}。`);
+    if(ok) setPico('打好了！按「讓小偷解碼」看看會發生什麼事。', 'wave');
+    else if(v.length >= PHRASE.length) setPico(`跟測試文字不一樣喔，請輸入 ${PHRASE}。`, 'warn');
   }
   tb.addEventListener('input', onType);
   app.querySelector('#auto').onclick = async ()=>{
@@ -495,72 +515,113 @@ function l2(){
     dec.disabled = true; tb.disabled = true;
     const out = app.querySelector('#out'); out.hidden = false;
     out.scrollIntoView({behavior: reduce?'auto':'smooth', block:'start'});
-    setPico('小偷正在比對聲音……');
+    setPico('小偷正在比對聲音……', 'detect');
     const hits = await reveal(app.querySelector('#slots'), guessFor([3,8]));
+    const N = PHRASE.length;
     state.beforeHits = hits; state.done.l2 = true; renderKeys();
-    app.querySelector('#score').innerHTML = `小偷猜中 <em>${hits}/${PHRASE.length}</em> 個字`;
-    setPico(`只靠聲音就還原了大半。這是本次測試的結果，不代表所有情境都會一樣。再拿到一把鑰匙！<div class="row" style="margin-top:10px"><button class="btn" id="back">回到第一章</button></div>`);
+    setPico('解碼完成！', 'wave');
+    const rs = app.querySelector('#rscard');
+    rs.innerHTML = resultCard('ok', 'celebrate', '解碼完成',
+      `<div class="big-n"><b>${hits}</b><small>/${N}</small><span>小偷猜中的字</span></div>
+       <div class="bar"><div class="track"><div class="fill" data-w="${hits/N*100}"></div></div></div>
+       <p>只靠聲音就還原了大半。這是本次測試的結果，不代表所有情境都會一樣。再拿到一把鑰匙！</p>
+       <div class="row"><button class="btn" id="back">回到第一章</button></div>`);
+    requestAnimationFrame(()=> requestAnimationFrame(()=> rs.querySelectorAll('.fill').forEach(f=> f.style.width = f.dataset.w+'%')));
     app.querySelector('#back').onclick = ()=> go(kbMap);
   };
 }
 
 /* ---------- level 3: defense ---------- */
+const GEAR_IC = {
+  A:'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>',
+  B:'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>',
+  C:'<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3z"/><path d="m9 12 2 2 4-4"/></svg>',
+};
+const WARN_IC = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2.5 20h19L12 3z"/><path d="M12 10v4M12 17.3h.01"/></svg>';
 function l3(){
   if(state.beforeHits === null) state.beforeHits = 8;
+  const LIMIT = 2;   // 圖書館情境：干擾程度上限（格）
   const GEAR = [
     {id:'A', t:'A 誘餌音', d:'打字時播放干擾聲，蓋過真實按鍵聲。', p:3, n:3, wrong:[0,1,2,3,4,6,7,8,9]},
     {id:'B', t:'B 資訊掩護', d:'打亂小偷可推測的輸入資訊。', p:2, n:1, wrong:[0,2,3,5,7,8]},
     {id:'C', t:'C App 防護', d:'在應用程式端加入防護，需要事先安裝。', p:3, n:1, wrong:[0,1,3,4,6,7,8,9]},
   ];
-  const pips = (v,max=3)=> Array.from({length:max},(_,i)=>`<i class="${i<v?'f':''}"></i>`).join('');
+  // 格數條；limit＝在第幾格後畫出「上限」記號
+  const pips = (v,max=3,limit)=> Array.from({length:max},(_,i)=>`<i class="${i<v?'f':''}"></i>${limit && i===limit-1 ? '<u class="lim-mark"></u>' : ''}`).join('');
+  const limitStrip = `<div class="lim" role="note">
+      <span class="lim-ic">${WARN_IC}</span>
+      <div class="lim-t"><b>限制條件</b><span>干擾程度不能超過 2 格，不然會吵到別人。</span></div>
+      <span class="lim-side"><span class="lim-meter" aria-hidden="true"><i class="f"></i><i class="f"></i><i></i></span><small>上限 2 格</small></span>
+    </div>`;
   app.innerHTML = `
-    <h2>保險箱攻防戰</h2>
-    <div class="scenario"><b>情境</b>　你在圖書館登入公司系統。<br><b>限制</b>　干擾程度不能超過 2 格，不然會吵到別人。</div>
-    <p class="muted">選一個防禦裝備，用同樣的測試文字再測一次。</p>
+    ${lvHead(3, '保險箱攻防戰', '選一個防禦裝備，用同樣的測試文字再測一次。')}
+    ${missionCard('question', '情境', '你在圖書館登入公司系統。', limitStrip)}
+    <p class="st-h st-plain"><span class="st-no">1</span><b>選擇裝備</b></p>
     <div class="gear" id="gear">${GEAR.map(g=>`
-      <button class="v2-card" data-g="${g.id}">
-        <div class="gt">${g.t}</div><div class="small muted">${g.d}</div>
-        <div class="meter"><span>防護</span><span class="pips">${pips(g.p)}</span></div>
-        <div class="meter noise"><span>干擾</span><span class="pips">${pips(g.n)}</span></div>
+      <button type="button" class="gear-card" data-g="${g.id}" aria-pressed="false">
+        <span class="g-ic">${GEAR_IC[g.id]}</span>
+        <span class="g-main">
+          <span class="gt">${g.t}</span>
+          <span class="g-d">${g.d}</span>
+          <span class="meter"><span>防護</span><span class="pips" aria-hidden="true">${pips(g.p)}</span></span>
+          <span class="meter noise"><span>干擾</span><span class="pips" aria-hidden="true">${pips(g.n, 3, LIMIT)}</span></span>
+        </span>
+        <span class="g-flag ok" hidden>已裝備</span><span class="g-flag no" hidden>超過限制</span>
       </button>`).join('')}</div>
-    <div class="v2-panel" id="out" hidden>
-      <p><b>防禦後再測一次</b>　<span class="tag">示範資料</span></p>
-      <div class="decode" id="slots"></div>
-      ${targetRow()}
-      <div class="v2-bars">
-        <div class="bar"><div class="lbl"><span>防禦前</span><span id="bv"></span></div><div class="track"><div class="fill" id="bf"></div></div></div>
-        <div class="bar after"><div class="lbl"><span id="al">防禦後</span><span id="av"></span></div><div class="track"><div class="fill" id="af"></div></div></div>
+    <section id="out" hidden>
+      <div class="v2-panel" id="dpanel">
+        <p class="st-h"><span class="st-no">2</span><b>防禦後再測一次</b>　<span class="tag">示範資料</span></p>
+        <div class="decode" id="slots"></div>
+        ${targetRow()}
+        <p class="small muted">同一段文字、同一種測試方式，前後才能比較。正式版請附上資料來源與評估指標。</p>
       </div>
-      <p class="small muted">同一段文字、同一種測試方式，前後才能比較。正式版請附上資料來源與評估指標。</p>
-    </div>
-    ${pico('選擇防護裝備，再用同樣的方式測試，才能比較差異！')}`;
+      <div id="rscard"></div>
+    </section>
+    ${pico('選擇防護裝備，再用同樣的方式測試，才能比較差異！', 'shield')}`;
   let busy = false;
-  app.querySelectorAll('.v2-card').forEach(b=> b.onclick = async ()=>{
+  const out = app.querySelector('#out'), dpanel = app.querySelector('#dpanel'), rscard = app.querySelector('#rscard');
+  const cards = [...app.querySelectorAll('.gear-card')];
+  const mark = (b, st)=>{   // st: 'bad'｜'picked'｜null
+    cards.forEach(x=>{ x.classList.remove('bad','picked'); x.setAttribute('aria-pressed','false'); x.querySelector('.g-flag.ok').hidden = true; x.querySelector('.g-flag.no').hidden = true; });
+    if(!st) return;
+    void b.offsetWidth;
+    b.classList.add(st);
+    if(st==='picked'){ b.setAttribute('aria-pressed','true'); b.querySelector('.g-flag.ok').hidden = false; }
+    else b.querySelector('.g-flag.no').hidden = false;
+  };
+  const side = (label, n, N, cls)=> `<div class="vs-col ${cls}"><span class="vs-l">${label}</span>
+      <div class="vs-n"><span class="vs-k">猜中字數</span><b>${n}</b><small>/${N}</small></div>
+      <div class="bar"><div class="track"><div class="fill" data-w="${n/N*100}"></div></div></div></div>`;
+  cards.forEach(b=> b.onclick = async ()=>{
     if(busy) return;
     const g = GEAR.find(x=>x.id===b.dataset.g);
-    app.querySelectorAll('.v2-card').forEach(x=>x.classList.remove('bad','picked'));
-    void b.offsetWidth;
-    if(g.n > 2){
-      b.classList.add('bad');
+    if(g.n > LIMIT){
+      // 被限制擋下：留在同一頁，直接改選別的裝備；沒有前後數字、不給鑰匙
+      mark(b, 'bad');
       for(let i=0;i<6;i++){ setTimeout(()=>click(600+Math.random()*2500,0.04,0.5), i*70); }
-      setPico('防護很強，但整間圖書館都在瞪你了。干擾超過限制，換一個試試。');
+      out.hidden = false; dpanel.hidden = true;
+      rscard.innerHTML = resultCard('warn', 'warn', '被限制擋下了',
+        `<p>${g.t}的干擾是 ${g.n} 格，超過上限 ${LIMIT} 格，所以不能用。</p>
+         <p class="small muted">換一個裝備試試，直接點上面的別張卡片。</p>`);
+      setPico('防護很強，但整間圖書館都在瞪你了。干擾超過限制，換一個試試。', 'warn');
+      rscard.scrollIntoView({behavior: reduce?'auto':'smooth', block:'nearest'});
       return;
     }
-    busy = true; b.classList.add('picked'); state.gear = g.t;
-    const out = app.querySelector('#out'); out.hidden = false;
+    busy = true; mark(b, 'picked'); state.gear = g.t;
+    out.hidden = false; dpanel.hidden = false; rscard.innerHTML = '';
     out.scrollIntoView({behavior: reduce?'auto':'smooth', block:'start'});
-    setPico(`裝上 ${g.t}，小偷再聽一次……`);
+    setPico(`裝上 ${g.t}，小偷再聽一次……`, 'detect');
     const hits = await reveal(app.querySelector('#slots'), guessFor(g.wrong));
-    const N = PHRASE.length;
-    app.querySelector('#bv').textContent = `猜中 ${state.beforeHits}/${N}`;
-    app.querySelector('#av').textContent = `猜中 ${hits}/${N}`;
-    app.querySelector('#al').textContent = `防禦後（${g.t}）`;
-    requestAnimationFrame(()=>{
-      app.querySelector('#bf').style.width = (state.beforeHits/N*100)+'%';
-      app.querySelector('#af').style.width = (hits/N*100)+'%';
-    });
+    const N = PHRASE.length, before = state.beforeHits, drop = before - hits;
     state.done.l3 = true; renderKeys();
-    setPico(`小偷從 ${state.beforeHits} 個字降到 ${hits} 個字。如果效果不明顯，也要照實顯示喔。第一章完成！<div class="row" style="margin-top:10px"><button class="btn" id="back">回到辦公室</button><button class="btn ghost" id="again">換個裝備</button></div>`);
+    const good = drop > 0;   // 照實顯示：沒有下降就不慶祝
+    rscard.innerHTML = resultCard(good ? 'ok' : 'warn', good ? 'celebrate' : 'warn', good ? '過關！小偷猜中的字變少了' : '這次沒有明顯下降',
+      `<span class="tag">示範資料</span>
+       <div class="vs">${side('防禦前', before, N, 'before')}<span class="vs-ar" aria-hidden="true">→</span>${side(`防禦後（${g.t}）`, hits, N, 'after')}</div>
+       ${good ? `<p class="delta">少猜中 ${drop} 個字</p>` : ''}
+       <div class="row"><button class="btn" id="back">回到辦公室</button><button class="btn ghost" id="again">換個裝備</button></div>`);
+    requestAnimationFrame(()=> requestAnimationFrame(()=> rscard.querySelectorAll('.fill').forEach(f=> f.style.width = f.dataset.w+'%')));
+    setPico(good ? `小偷從 ${before} 個字降到 ${hits} 個字。如果效果不明顯，也要照實顯示喔。第一章完成！` : '這次的示範沒有明顯下降，照實告訴你。第一章完成！', good ? 'wave' : 'think');
     app.querySelector('#back').onclick = ()=> go(office);
     app.querySelector('#again').onclick = ()=> go(l3);
   });
@@ -569,7 +630,7 @@ function l3(){
 /* ---------- ending ---------- */
 function ending(){
   app.innerHTML = `
-    <div class="badge"><img src="${CELEBRATE_SRC}" alt=""></div>
+    <div class="badge"><img src="${picoSrc("celebrate")}" alt=""></div>
     <h1 style="text-align:center">守護者徽章</h1>
     <p class="lead" style="text-align:center">保險箱守住了。</p>
     <div class="v2-panel">
@@ -583,7 +644,7 @@ function ending(){
         <li>你在辦公室找到了 ${state.found.size}/${SPOTS.length} 個洩漏點。</li>
       </ul>
     </div>
-    ${pico('看不見的威脅，不代表不存在。你已經學會怎麼發現並降低風險了！')}
+    ${pico('看不見的威脅，不代表不存在。你已經學會怎麼發現並降低風險了！', 'shield')}
     <div class="row"><button class="btn" id="re">重新挑戰</button></div>`;
   app.querySelector('#re').onclick = ()=>{ state.done={l1:false,l2:false,l3:false,w1:false}; state.beforeHits=null; state.gear=null; state.found=new Set(); state.lastFind=0; go(start); };
 }
