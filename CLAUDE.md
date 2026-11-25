@@ -33,12 +33,13 @@ venv\Scripts\python.exe app.py   REM http://localhost:5000（不用 activate：v
 | `static/js/script.js` | 路由（網址 hash 切換分頁、`#report` 導到防禦頁）、皮可聊天 |
 | `static/js/risk.js` | **風險等級與前後比較的規則**（純函式；字元正確率、示範門檻、有效下降的定義）。改規則只改這裡 |
 | `static/js/engine.js` | 偵測引擎（檔案分類、上傳辨識、一鍵錄製，不碰畫面）與結果暫存 `SCA.store` |
-| `static/js/detect.js`、`defense.js` | 偵測頁、防禦與檢測報告頁（防禦 A、B 開關、再次檢測、前後比較、PDF）。網頁版沒有音量與雜訊強度的控制項（調整功能只在 SCA-Defense 桌面版提供），後端 API 的 `volume`、`intensity` 參數保留給桌面版 |
+| `static/js/results.js` | 結果畫面共用的片段（風險總覽的三塊、皮可表情、前後比較用的文字）；偵測頁與防禦頁都用，不要各寫一份 |
+| `static/js/detect.js`、`defense.js` | 偵測頁（上傳、一鍵錄製、偵測結果、模組一、模組二、風險總覽——**分析結果都在偵測頁**）、防禦頁（防禦 A、B 開關、再次檢測、前後比較、PDF；重測前不重複顯示分析，只留說明連回偵測頁）。網頁版沒有音量與雜訊強度的控制項（調整功能只在 SCA-Defense 桌面版提供），後端 API 的 `volume`、`intensity` 參數保留給桌面版 |
 | `static/js/home.js`、`game.js`、`enterprise.js` | 首頁新聞與論文篩選（「全部」先顯示 8 張、看更多）、小測驗遊戲（前端，不呼叫 API）、企業方案表單 |
 | `static/js/motion.js`、`keyfx.js` | 動態層（進場、數字跳動、長條成長、捲動進度、選單底線；減少動態效果時關閉）、背景大鍵盤（滑鼠經過的鍵亮起；手機寬度與減少動態效果時不觸發） |
 | `static/js/i18n.js`、`i18n-dict.js` | 中英切換：引擎用 MutationObserver 即時換掉畫面上的文字節點與屬性；字典 `i18n-dict.js`（逐個文字節點比對，含數字的句子用 patterns）。**新增畫面文字要同步補英文**；常見問題用 id 對照；Gemini 回答、使用者輸入不翻 |
 | `static/js/tour.js` | 網站導覽（7 步，聚光燈＋皮可說明卡）：只在首頁自動播、每次打開網站（新分頁）播一次（`sessionStorage`）；`?tour`、頁首「網站導覽」鈕、皮可常見問題第一顆可重看；導覽文字的英文在 `i18n-dict.js` |
-| `static/css/theme.css`、`shell.css`、`pages.css` | 改版的色彩變數、外框（頁首／頁尾／皮可）、首頁／小測驗／企業方案的樣式。色彩變數與樣式都放在 `.v2` 範圍（不放 `:root`；新元素要包在 `<div class="v2">` 裡）。設計稿裡與常見名稱相衝的類別（`card`、`hint`、`mono`、`panel`、`bars`、`verdict`、`stage`）在新版改名為 `v2-xxx` |
+| `static/css/theme.css`、`shell.css`、`pages.css` | 改版的色彩變數、外框（頁首／頁尾／皮可）、首頁／小測驗／企業方案的樣式。色彩變數與樣式都放在 `.v2` 範圍（不放 `:root`；新元素要包在 `<div class="v2">` 裡）。內容寬度全站統一 1280px（`.v2 .wrap`，頁首、頁尾、各頁左緣對齊；長段落自己限制約 40em）。設計稿裡與常見名稱相衝的類別（`card`、`hint`、`mono`、`panel`、`bars`、`verdict`、`stage`）在新版改名為 `v2-xxx` |
 | `models/keystroke/`、`models/website/` | 兩個模組的 pipeline 與權重（大檔走 Git LFS） |
 | `defenses/` | 防禦 A、B 的實作 |
 | `quiz_module/` | 小測驗題庫 |

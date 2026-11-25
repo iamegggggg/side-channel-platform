@@ -3,7 +3,7 @@
 // 原則：沒有正確答案時不顯示任何百分比；網站辨識的信心一律標「模型信心（不是正確率）」。
 (function () {
   "use strict";
-  const E = window.SCA.engine, R = window.SCA.risk, store = window.SCA.store;
+  const E = window.SCA.engine, R = window.SCA.risk, store = window.SCA.store, RES = window.SCA.results;
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   if (!$("dz")) return;   // 這一頁不存在就不做事
@@ -12,7 +12,7 @@
   const runBtn = $("dt-run"), statusEl = $("dt-status"), thinkImg = $("dt-think");
   const recBtn = $("rec-btn"), recLbl = $("rec-lbl"), recTimer = $("rec-timer"), recMinutes = $("rec-minutes");
   const recLive = $("rec-live"), recPg = $("rec-pg");
-  const resultCard = $("dt-result");
+  const resultCard = $("dt-result"), riskCard = $("dt-risk");
   const isMobile = () => window.matchMedia("(max-width: 760px)").matches;   // 手機寬度不能一鍵錄製
 
   // ── 狀態 ──
@@ -97,7 +97,7 @@
       setStatus("兩個模組都沒有成功，請看下方的訊息。", "warn");
     }
     render();
-    if ((cur.ks || cur.wb) && window.SCA_replay) window.SCA_replay(resultCard);   // 結果出來了：結果卡重播一次進場（數字跳動、長條成長）
+    if ((cur.ks || cur.wb) && window.SCA_replay) { window.SCA_replay(resultCard); window.SCA_replay(riskCard); }   // 結果出來了：結果卡與風險總覽重播一次進場（數字跳動、長條成長）
   }
   function applyResult(kind, r) {
     cur.busy[kind] = false;
@@ -221,7 +221,7 @@
       await E.stopRecording(rec.session);
       if (!reached) {
         // 未達要求時間：不把資料丟進模型（網站模型至少需要 60 筆資料）
-        cur = null; resultCard.hidden = true;
+        cur = null; resultCard.hidden = true; riskCard.hidden = true;
         setStatus(`錄製資料未達要求時間（需 ${fmtTimer(rec.durationSec)}，實際只錄到 ${fmtTimer(elapsedSec)}），已略過辨識，請重新錄製。`, "warn");
         return;
       }
@@ -379,7 +379,7 @@
   }
 
   function render() {
-    if (!cur) { resultCard.hidden = true; return; }
+    if (!cur) { resultCard.hidden = true; riskCard.hidden = true; return; }
     resultCard.hidden = false;
     const actual = store.get().actualSite;
     const a = R.assessKeystroke(cur.ks);
@@ -415,6 +415,10 @@
     }
     if (cur.wb && w) parts.push(`判斷你正在使用「${w.labelZh}」` + (w.actual ? `（${w.hit ? "猜中" : "猜錯"}你選的「${w.actualZh}」）` : `（模型信心 ${R.fmtPct(w.modelConfidence)}，不是正確率）`));
     $("dt-line").textContent = parts.length ? "皮可" + parts.join("；") + "。" : (cur.busy.ks || cur.busy.wb ? "辨識中…" : "");
+
+    // 風險總覽：放在結果卡下方；等級門檻說明結果卡已經有（dt-lv-note），這裡不重複
+    riskCard.hidden = !(cur.ks || cur.wb);
+    $("dt-risk-body").innerHTML = (cur.ks || cur.wb) ? RES.tilesHtml({ A: a, W: w }, null, false, { note: false }) : "";
   }
 
   // 網站類別名稱：中文版「聊天 Chat」，英文版只寫英文（避免 Chat Chat）
@@ -426,7 +430,7 @@
     store.clear();
     ksFile = ksEventsFile = wbFile = null;
     dzInput.value = ""; dzNames.textContent = ""; runBtn.disabled = true;
-    resultCard.hidden = true; setStatus("");
+    resultCard.hidden = true; riskCard.hidden = true; setStatus("");
     window.scrollTo(0, 0);
   });
 
