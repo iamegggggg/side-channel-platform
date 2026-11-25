@@ -33,7 +33,7 @@ venv\Scripts\python.exe app.py   REM http://localhost:5000（不用 activate：v
 | `static/js/script.js` | 路由（網址 hash 切換分頁、`#report` 導到防禦頁）、皮可聊天 |
 | `static/js/risk.js` | **風險等級與前後比較的規則**（純函式；字元正確率、示範門檻、有效下降的定義）。改規則只改這裡 |
 | `static/js/engine.js` | 偵測引擎（檔案分類、上傳辨識、一鍵錄製，不碰畫面）與結果暫存 `SCA.store` |
-| `static/js/detect.js`、`defense.js` | 偵測頁、防禦與檢測報告頁（防禦 A、B 開關、再次檢測、前後比較、PDF） |
+| `static/js/detect.js`、`defense.js` | 偵測頁、防禦與檢測報告頁（防禦 A、B 開關、再次檢測、前後比較、PDF）。網頁版沒有音量與雜訊強度的控制項（調整功能只在 SCA-Defense 桌面版提供），後端 API 的 `volume`、`intensity` 參數保留給桌面版 |
 | `static/js/home.js`、`game.js`、`enterprise.js` | 首頁新聞與論文篩選（「全部」先顯示 8 張、看更多）、小測驗遊戲（前端，不呼叫 API）、企業方案表單 |
 | `static/js/motion.js`、`keyfx.js` | 動態層（進場、數字跳動、長條成長、捲動進度、選單底線；減少動態效果時關閉）、背景大鍵盤（滑鼠經過的鍵亮起；手機寬度與減少動態效果時不觸發） |
 | `static/js/i18n.js`、`i18n-dict.js` | 中英切換：引擎用 MutationObserver 即時換掉畫面上的文字節點與屬性；字典 `i18n-dict.js`（逐個文字節點比對，含數字的句子用 patterns）。**新增畫面文字要同步補英文**；常見問題用 id 對照；Gemini 回答、使用者輸入不翻 |
