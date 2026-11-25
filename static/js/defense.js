@@ -18,7 +18,7 @@
   // ───────── 說明原理（皮可泡泡）─────────
   const DEFENSE_INFO = {
     A: { title: "防禦 A · 打字聲遮蔽", explanation: "鍵盤聲學攻擊是靠每個按鍵獨特的敲擊聲來反推你打了什麼字。防禦 A 用全域鍵盤鉤子監聽按鍵（不記錄按了什麼鍵、不寫檔），每次按鍵就從 1007 個誘餌音池隨機挑幾個從喇叭播出，混入攻擊者錄到的音訊、讓他的 CNN 誤判。專題實測：字元還原率 92.46% → 64.60%，語句還原的 BLEU 分數 75.27 → 39.53（BLEU 是 0–100 的相似度分數，不是百分比）。作用在執行本網站的電腦上（本機執行時即你的電腦），記得開喇叭 🔊" },
-    B: { title: "防禦 B · 資源掩護雜訊", explanation: "資源旁通道攻擊是觀察 CPU／記憶體／GPU／網速的使用模式，來指認你正在用哪個網站或 App。防禦 B 在背景製造隨機、非週期性的假負載（CPU、記憶體、網路），把真實使用模式蓋掉、拉平不同網站的特徵差異，讓分類模型準確率下降。觸發間隔都是隨機抽樣、沒有固定週期（避免被 FFT 頻譜分析濾掉）；強度可選 low／medium／high。作用在執行本網站的電腦上。" },
+    B: { title: "防禦 B · 資源掩護雜訊", explanation: "資源旁通道攻擊是觀察 CPU／記憶體／GPU／網速的使用模式，來指認你正在用哪個網站或 App。防禦 B 在背景製造隨機、非週期性的假負載（CPU、記憶體、網路），把真實使用模式蓋掉、拉平不同網站的特徵差異，讓分類模型準確率下降。觸發間隔都是隨機抽樣、沒有固定週期（避免被 FFT 頻譜分析濾掉）；強度固定為預設的中等（調整功能只在 SCA-Defense 桌面版提供）。作用在執行本網站的電腦上。" },
     C: { title: "防禦 C · 完整系統級防禦（桌面 App 版）", explanation: "瀏覽器裡的體驗版只保護得到網頁這一層。防禦 C 是完整版的桌面 App，能跨所有程式做全域防護：全系統的誘餌鍵盤聲＋FFT 帶通遮蔽、記憶體與網路掩護工作、以及 CPU 突波保護。因為要存取系統層級的資源，瀏覽器做不到，所以需要下載桌面版安裝 🔒" },
   };
   document.querySelectorAll("[data-explain]").forEach((btn) => btn.addEventListener("click", () => {
@@ -27,31 +27,20 @@
   }));
 
   // ───────── 防禦 A、B：呼叫後端啟動／停止「真正的」防禦程式 ─────────
-  const def = { A: false, B: false, intensity: "medium", volume: 1.2 };
-  let volDragging = false;   // 正在拖動音量滑桿時，不要被後端回報的狀態蓋掉
+  const def = { A: false, B: false };
   async function fetchStatus() {
     try {
       const d = await (await fetch("/api/defense/status")).json();
       if (!d || d.error) return null;
       def.A = !!(d.A && d.A.running);
       def.B = !!(d.B && d.B.running);
-      if (d.B && d.B.intensity) def.intensity = d.B.intensity;
-      if (d.A && typeof d.A.volume === "number" && !volDragging) def.volume = d.A.volume;
       return d;
     } catch (_) { return null; }
   }
-  const volEl = $("a-vol"), volOut = $("a-vol-out");
-  const fmtVol = (v) => v.toFixed(1) + " 倍";
-  function paintVolume() {
-    if (!volDragging) volEl.value = String(def.volume);
-    volOut.textContent = fmtVol(def.volume);
-  }
   function paintSwitches() {
-    paintVolume();
     if (typeof renderStaticViz === "function" && REDUCE) renderStaticViz();
     $("sw-a").setAttribute("aria-checked", String(def.A));
     $("sw-b").setAttribute("aria-checked", String(def.B));
-    if (def.B) $("b-lv").value = def.intensity;
     $("vz-a-cap").textContent = def.A
       ? "示意動畫：黑色是你的按鍵聲，紅色是誘餌按鍵聲，攻擊者分不出哪個才是真的"
       : "示意動畫：每個尖峰都是一次清楚的按鍵，攻擊者聽得出你打了什麼";
@@ -64,15 +53,12 @@
     sw.disabled = true;
     st.className = "df-card-status";
     st.textContent = enabled ? "啟動中…" : "停止中…";
-    const body = { enabled };
-    if (id === "B") body.intensity = $("b-lv").value;
-    if (id === "A" && enabled) body.volume = def.volume;   // 啟動時用滑桿目前的音量
+    const body = { enabled };   // 音量與雜訊強度不從網頁送，由後端用預設值（調整只在桌面版）
     try {
       const res = await fetch(`/api/defense/${id}/toggle`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       const data = await res.json();
       if (!res.ok || !data.success) throw new Error(data.error || `伺服器回應 ${res.status}`);
       def[id] = enabled;
-      if (id === "B" && enabled) def.intensity = body.intensity;
       st.textContent = enabled ? "已啟用" : "已停止";
       st.classList.toggle("on", enabled);
     } catch (err) {
@@ -83,46 +69,8 @@
       paintSwitches(); updatePolling(); renderResults();
     }
   }
-  // ── 防禦 A 的誘餌音量：拖動時呼叫 API（只送 volume，不改啟停），防禦執行中即時生效 ──
-  // 拖動中最多每 150 毫秒送一次，放開時再送最後的值；沒有在執行時也會送（後端記住，下次啟動沿用）。
-  let volTimer = null, volSending = false, volPending = false;
-  async function sendVolume() {
-    if (volTimer) { clearTimeout(volTimer); volTimer = null; }
-    if (volSending) { volPending = true; return; }
-    volSending = true;
-    const st = $("df-st-a");
-    try {
-      do {
-        volPending = false;
-        const sent = def.volume;
-        try {
-          const res = await fetch("/api/defense/A/toggle", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ volume: sent }) });
-          const data = await res.json();
-          if (!res.ok || !data.success) throw new Error(data.error || `伺服器回應 ${res.status}`);
-          if (typeof data.volume === "number" && data.volume !== sent && !volPending) { def.volume = data.volume; paintVolume(); }   // 後端夾回範圍時以後端為準
-          if (st.classList.contains("err")) { st.className = "df-card-status"; st.textContent = ""; }
-        } catch (err) {
-          st.className = "df-card-status err";
-          st.textContent = "⚠️ 音量沒有套用：" + err.message;
-          volPending = false;
-          await fetchStatus(); paintVolume();   // 還原成後端真實的音量
-        }
-      } while (volPending);
-    } finally { volSending = false; }
-  }
-  volEl.addEventListener("input", () => {
-    volDragging = true;
-    def.volume = Math.round(parseFloat(volEl.value) * 10) / 10;
-    volOut.textContent = fmtVol(def.volume);
-    if (!volTimer) volTimer = setTimeout(sendVolume, 150);
-  });
-  volEl.addEventListener("change", () => { volDragging = false; sendVolume(); });
   $("sw-a").addEventListener("click", () => toggle("A", !def.A));
   $("sw-b").addEventListener("click", () => toggle("B", !def.B));
-  // 強度在「下次開啟防禦 B」時套用（與舊版行為一致）；正在執行時提醒一下
-  $("b-lv").addEventListener("change", () => {
-    if (def.B) { const st = $("df-st-b"); st.className = "df-card-status"; st.textContent = "強度會在下次開啟防禦 B 時套用。"; }
-  });
 
   // 防禦 B 執行時，定時向後端拿真實的 CPU／記憶體使用率（只在這一頁、分頁可見時輪詢）
   let pollHandle = null;
@@ -476,7 +424,7 @@
     $("df-run-lbl").textContent = "啟動中…";
     setStatus("正在啟動錄製…", "busy");
     await fetchStatus(); paintSwitches();
-    rec.defense = { A: def.A, B: def.B, intensity: def.intensity };
+    rec.defense = { A: def.A, B: def.B };
     const minutes = Math.min(Math.max(before.minutes || 1, 1), 15);   // 沿用第一次的長度（網站模型至少要 60 筆資料）
     rec.durationSec = minutes * 60;
     const s = await E.startRecording(minutes);

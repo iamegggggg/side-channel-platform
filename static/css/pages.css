@@ -739,7 +739,6 @@
 .v2 .cta .cta-note{margin:0;font-size:15px;color:rgba(255,255,255,.92)}
 .v2 .cta .cta-note[hidden],.v2 .cta .btn[hidden]{display:none}
 .v2 .df-now .site-chips{margin-left:auto}
-.v2 .field input[type=range]{min-height:0;height:24px;border:none;background:none;padding:0}   /* 滑桿不要套用文字輸入框的框線與高度 */
 .v2 #df-mobile-note{display:none;margin:0;font-size:14.5px;color:var(--muted)}
 @media(max-width:760px){
   .v2 #df-mobile-note{display:block}
