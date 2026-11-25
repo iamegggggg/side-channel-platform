@@ -5,7 +5,7 @@
      所以播到一半重新整理也不會重播。從其他連結（例如 /#defense）進來不播，也不記。網址加 ?tour 每次都播。
    - 導覽中鎖住捲動；選單步驟會直接跳到該頁；Esc 跳過、← → 換步。
    - 手機寬度也走偵測、防禦頁，只是偵測那一步的文案改成「上傳音訊或 CSV」（手機沒有一鍵錄製）。
-   - 每一步的皮可表情照設計稿：wave 在第一步與最後一步，其餘依序 think、report、detect、question、upload、shield。
+   - 共 7 步。皮可表情：wave 在第一步與最後一步，其餘依序 think、report、question、upload、shield。
    - 說明卡不遮住右下角的皮可（最後一步框住皮可，說明卡放在它上方）；導覽中皮可的氣泡先藏起來。
    - prefers-reduced-motion：不捲動動畫、不轉場。
    - 只記一個「看過了」的旗標，不記錄任何使用者資料。
@@ -22,7 +22,6 @@
     { p: "wave", page: "home", t: "歡迎來到 SCA Monitor", d: "我是皮可！帶你逛一圈：這個網站會讓你親眼看到，打字聲和電腦的資源使用怎麼洩漏你在做什麼。", go: "開始導覽" },
     { p: "think", page: "home", sel: "#v-home .hero h1", t: "旁通道攻擊是什麼？", d: "攻擊者不用入侵你的電腦，只要錄下打字聲、觀察資源使用，就能猜出你打了什麼、在看哪類網站。" },
     { p: "report", page: "home", sel: ".hv2", t: "防禦前後，實測對照", d: "這是我們專題實測的數字：開啟防禦後，攻擊者能還原的內容明顯下降。" },
-    { p: "detect", page: "home", sel: "#sig .sig-grid", live: true, t: "親手試試看", d: "這是模擬攻擊者看到的畫面（不會真的錄音）。現在就可以試：在鍵盤上打字，左邊會畫出每個按鍵的聲波；點右邊的網站按鈕，看攻擊者怎麼從資源曲線猜你在用什麼。" },
     { p: "question", page: "game", sel: "#g-root", t: "小測驗", d: "還不熟旁通道？先玩小測驗：找出辦公室的洩漏點、聽聲音猜按鍵，幾分鐘就能抓到概念。" },
     { p: "upload", page: "detect", sel: "#v-detect .v2-card", t: "偵測", d: "把打字錄音或資源紀錄丟進來，或用一鍵錄製，我會分析攻擊者能讀出多少。", dm: "上傳音訊或 CSV，我會分析攻擊者能讀出多少。一鍵錄製請在電腦上使用。" },
     { p: "shield", page: "defense", sel: "#v-defense .grid2", t: "防禦與檢測報告", d: "偵測完的分析報告和防禦都在這一頁：打開防禦 A（誘餌按鍵聲）和 B（資源掩護雜訊），看訊號被干擾，再測一次，下面的報告會比較前後。" },
@@ -64,7 +63,7 @@
     spot.style.cssText = "top:" + top + "px;left:" + left + "px;width:" + w + "px;height:" + h + "px";
     bl[0].style.cssText = blk(0, 0, vw, top); bl[1].style.cssText = blk(top + h, 0, vw, vh - top - h);
     bl[2].style.cssText = blk(top, 0, left, h); bl[3].style.cssText = blk(top, left + w, vw - left - w, h);
-    hole.style.cssText = blk(top, left, w, h); hole.style.pointerEvents = (steps[i] && steps[i].live) ? "none" : "auto";
+    hole.style.cssText = blk(top, left, w, h); hole.style.pointerEvents = "auto";
     var cw = card.offsetWidth, ch = card.offsetHeight, ct, cl;
     /* 說明卡放在目標下方；放不下放上方；都放不下才貼在底部（不蓋住皮可那一步會放在上方） */
     if (top + h + 16 + ch < vh) ct = top + h + 16; else if (top - 16 - ch > 0) ct = top - 16 - ch; else ct = Math.max(12, vh - ch - 12);
@@ -103,9 +102,7 @@
       if (tgt.closest("nav.main")) tgt.scrollIntoView({ inline: "center", block: "nearest" });
     }
     place(); setTimeout(place, RM ? 0 : 420); setTimeout(place, RM ? 0 : 800);
-    /* 「親手試試看」那一步要讓打字進到示範（示範不收按鈕上的按鍵），所以不把焦點放在按鈕上 */
-    if (s.live) { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }
-    else ui.querySelector("#tr-next").focus({ preventScroll: true });
+    ui.querySelector("#tr-next").focus({ preventScroll: true });
   }
   function next() { if (i < steps.length - 1) { i++; show(); } else end(); }
   function prev() { if (i > 0) { i--; show(); } }
@@ -124,8 +121,6 @@
   function keys(e) {
     if (!ui) return;
     var inCard = e.target.closest && e.target.closest(".tr-card");
-    var live = steps[i] && steps[i].live;
-    if (live && (e.key.length === 1 || e.key === "Backspace") && !inCard) return;   // 「親手試試看」：打字照常進到示範
     if ([" ", "PageDown", "PageUp", "Home", "End", "ArrowUp", "ArrowDown"].indexOf(e.key) >= 0 && !(e.target.closest && e.target.closest(".tr-card button"))) { e.preventDefault(); e.stopPropagation(); return; }
     if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); end(); }
     else if (e.key === "ArrowRight") { e.preventDefault(); e.stopPropagation(); next(); }

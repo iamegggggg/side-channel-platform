@@ -65,7 +65,7 @@
   function show(el) { el.classList.add("in"); onIn(el); }
 
   if (!("IntersectionObserver" in window)) return;
-  var SEL = ".view h1, .view .lead, .view .hero .row, .view > .wrap > .stack > *, .view .v2-card, .view .paper, .view .cta, .view .sig-band, .view .grid2 > *, .view .rk";
+  var SEL = ".view h1, .view .lead, .view .hero .row, .view > .wrap > .stack > *, .view .v2-card, .view .paper, .view .cta, .view .grid2 > *, .view .rk";
   var io = new IntersectionObserver(function (es) {
     es.forEach(function (e) { if (e.isIntersecting) { show(e.target); io.unobserve(e.target); } });
   }, { rootMargin: "0px 0px -8% 0px" });
@@ -92,7 +92,7 @@
   var tm = null; function later() { clearTimeout(tm); tm = setTimeout(scan, 30); }
   addEventListener("hashchange", later);
   /* 會一直更新的小地方（計時、狀態列、波形）不要觸發重掃 */
-  var NOISY = "svg,.vz,.sig-band,#rec-timer,#df-timer,#dt-status,#df-status,#df-st-a,#df-st-b,#df-msg,#f-msg";
+  var NOISY = "svg,.vz,#rec-timer,#df-timer,#dt-status,#df-status,#df-st-a,#df-st-b,#df-msg,#f-msg";
   new MutationObserver(function (rs) {
     for (var i = 0; i < rs.length; i++) {
       var t = rs[i].target;
