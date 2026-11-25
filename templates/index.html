@@ -189,44 +189,48 @@
     </div>
   </section>
 
-  <!-- ───────────── 企業方案（改版：設計稿 v22，構想版）───────────── -->
+  <!-- ───────────── 企業方案（內容依 docs/design/enterprise-reference.html，配色與元件用現在的淺色風格；
+       管理後台構想預設收合，按「看管理後台」才展開）───────────── -->
   <section class="panel" id="panel-enterprise">
     <div class="v2">
       <div class="view" id="v-enterprise">
         <div class="wrap stack-lg">
-          <div class="v2-card stack" style="background:var(--night);color:var(--night-ink);border-color:var(--night-line)">
+          <div class="v2-card stack ent-hero" style="background:var(--night);border-color:var(--night-line)">
             <h1 style="color:var(--night-ink)">你們會議室裡的打字聲，正在洩漏什麼？</h1>
-            <p style="color:var(--night-muted);font-size:18px;max-width:36em">我們正在規劃把旁通道健檢與防護帶進辦公室：先實測風險，再集中部署防護。以下是企業版構想，目前沒有對外提供服務。</p>
-            <div class="row"><a class="btn btn-mint lg" href="#enterprise-contact">給我們意見</a><a class="btn lg" href="#ent-console">看管理後台構想</a></div>
+            <p style="color:var(--night-muted);font-size:18px;max-width:36em">先替辦公環境做一次旁通道健檢，用實測數據呈現風險；再以 SCA-Defense 企業版集中部署防護，並持續回報成效。</p>
+            <div class="row"><a class="btn btn-mint lg" href="#enterprise-contact">預約企業健檢</a><a class="btn lg" href="#enterprise-contact">申請 30 天試用</a></div>
           </div>
 
           <div class="stack">
-            <h2>導入流程（構想）</h2>
+            <h2>導入流程</h2>
             <ol class="flow flow-4">
               <li><h3>環境健檢</h3><p class="muted">到會議室與辦公區實測，交出風險報告。</p></li>
-              <li><h3>先在一個部門試行</h3><p class="muted">先在一個部門安裝，前後重測比對效果。</p></li>
-              <li><h3>全面部署</h3><p class="muted">IT 從管理後台批次安裝、統一政策。</p></li>
-              <li><h3>持續回報</h3><p class="muted">定期產出防護報告與員工訓練進度。</p></li>
+              <li><h3>部門試點</h3><p class="muted">一個部門安裝 30 天，前後重測比對。</p></li>
+              <li><h3>全面部署</h3><p class="muted">IT 從管理後台批次安裝、統一設定政策。</p></li>
+              <li><h3>持續回報</h3><p class="muted">每月防護報告與員工訓練完成率。</p></li>
             </ol>
           </div>
 
           <div class="stack">
-            <h2>三個發展方向</h2>
+            <h2>免費看見風險，付費擋下風險</h2>
             <div class="grid3">
-              <div class="plan"><span class="pill lo">現在就能用</span><span class="plan-t">網頁平台</span><p class="muted">給一般使用者</p>
-                <ul><li>小測驗與快速檢測</li><li>單次檢測報告</li><li>網頁版防禦 A、B</li></ul>
-                <a class="btn" href="#detect" style="margin-top:auto">開始檢測</a></div>
-              <div class="plan"><span class="pill mid">規劃中</span><span class="plan-t">企業健檢</span><p class="muted">到場實測</p>
-                <ul><li>會議室與辦公區實測</li><li>企業旁通道風險報告</li><li>主管簡報與防護建議</li></ul>
-                <a class="btn" href="#enterprise-contact" style="margin-top:auto">給我們意見</a></div>
-              <div class="plan feat"><span class="pill mid">規劃中</span><span class="plan-t">SCA-Defense 企業版</span><p class="muted">集中管理的桌面防護</p>
-                <ul><li>防禦 A + B 常駐、麥克風存取示警</li><li>批次部署與集中管理後台</li><li>統一防禦政策</li><li>防護報告與稽核紀錄匯出</li><li>員工資安意識訓練</li></ul>
-                <a class="btn btn-mint" href="#ent-console" style="margin-top:auto">看管理後台構想</a></div>
+              <div class="plan"><span class="tag">體驗</span><span class="plan-t">免費</span><p class="muted">網頁平台</p>
+                <ul><li>打字挑戰與快速檢測</li><li>單次檢測報告</li><li>網頁版防禦 A、B</li></ul>
+                <a class="btn" href="#detect" style="margin-top:auto">開始打字挑戰</a></div>
+              <div class="plan"><span class="tag">企業健檢</span><span class="plan-t">[單次價格]</span><p class="muted">到場實測，一次性服務</p>
+                <ul><li>會議室與辦公區實測</li><li>企業旁通道風險報告</li><li>主管簡報與防護建議</li><li>費用可折抵企業版首年</li></ul>
+                <a class="btn" href="#enterprise-contact" style="margin-top:auto">預約健檢</a></div>
+              <div class="plan feat"><span class="tag">SCA-Defense 企業版</span><span class="plan-t">[每台／年]</span><p class="muted">依電腦數量訂閱</p>
+                <ul><li>防禦 A + B 常駐、麥克風存取示警</li><li>批次部署與集中管理後台</li><li>統一防禦政策</li><li>月報與稽核紀錄匯出</li><li>員工打字挑戰訓練模組</li></ul>
+                <div class="row" style="margin-top:auto"><a class="btn btn-mint" href="#enterprise-contact">申請 30 天試用</a><button class="btn" type="button" id="ent-toggle" aria-expanded="false" aria-controls="ent-console">看管理後台</button></div></div>
             </div>
           </div>
 
-          <div class="stack" id="ent-console">
-            <h2>IT 管理後台（構想畫面）</h2>
+          <div class="stack" id="ent-console" hidden>
+            <div class="row" style="justify-content:space-between;align-items:center">
+              <h2>IT 管理後台（構想畫面）</h2>
+              <button class="btn mini" type="button" id="ent-close">收合管理後台</button>
+            </div>
             <p class="notice">示範資料：以下裝置、告警與訓練數字皆為虛構，用來展示規劃中的後台功能。</p>
             <div class="grid4">
               <div class="kpi"><span class="muted">防護覆蓋率</span><b style="color:var(--teal)">6 / 8 台</b></div>
@@ -248,23 +252,25 @@
           </div>
 
           <div class="stack">
-            <h2>IT 可能會問的問題（規劃中的做法）</h2>
+            <h2>導入前，IT 最常問的問題</h2>
             <details class="faq"><summary>誘餌按鍵聲會吵到同事嗎？</summary><p>規劃為只在偵測到有程式使用麥克風時才啟動，音量上限由 IT 統一設定，麥克風不再被使用就停止。</p></details>
-            <details class="faq"><summary>會拖慢電腦或佔用頻寬嗎？</summary><p>資源掩護設計成以低優先度在背景執行；實際對效能的影響，會在部門試行時實測後公布。</p></details>
+            <details class="faq"><summary>開視訊會議時怎麼辦？</summary><p>視訊會議正是風險較高的情境：研究顯示，從 Zoom 錄音也能辨識打字內容（Harrison 等人，2023）。防禦 A 在會議中的效果我們還沒實測，因為會議軟體的回音消除可能會濾掉誘餌聲，對方也可能聽得到。規劃中的做法是讓使用者或 IT 決定會議期間是否開啟，並在部門試點時實測效果。</p></details>
+            <details class="faq"><summary>會拖慢電腦或佔用頻寬嗎？</summary><p>資源掩護設計成以低優先度在背景執行；實際對效能的影響，會在部門試點時實測後公布。</p></details>
             <details class="faq"><summary>員工的打字內容會被上傳嗎？</summary><p>不會。偵測與防護都在本機完成，平台不蒐集、不上傳打字內容；管理後台只回報防護狀態與告警事件，不含輸入內容。</p></details>
-            <details class="faq"><summary>開視訊會議時怎麼辦？</summary><p>視訊會議正是風險較高的情境：研究顯示，從 Zoom 錄音也能辨識打字內容（Harrison 等人，2023）。防禦 A 在會議中的效果我們還沒實測，因為會議軟體的回音消除可能會濾掉誘餌聲，對方也可能聽得到。規劃中的做法是讓使用者或 IT 決定會議期間是否開啟，並在部門試行時實測效果。</p></details>
           </div>
 
           <div class="v2-card stack" id="enterprise-contact">
-            <h2>給我們意見</h2>
-            <p class="muted">企業版還在規劃，歡迎告訴我們你最在意哪一部分。示範版不會真的送出資料。</p>
-            <div class="grid2">
-              <div class="field"><label for="f-co">單位名稱</label><input id="f-co" type="text"></div>
-              <div class="field"><label for="f-p">聯絡人</label><input id="f-p" type="text"></div>
-              <div class="field"><label for="f-m">Email</label><input id="f-m" type="email"></div>
-              <div class="field"><label for="f-n">需求</label><select id="f-n"><option>企業健檢</option><option>管理後台</option><option>教學合作</option><option>其他</option></select></div>
-            </div>
-            <div class="row"><button class="btn primary" id="f-send" type="button">送出意見</button><span class="muted" id="f-msg" role="status"></span></div>
+            <h2>預約企業健檢或試用</h2>
+            <form id="contact-form" class="stack" novalidate>
+              <div class="grid2">
+                <div class="field"><label for="f-co">公司名稱</label><input id="f-co" type="text" required></div>
+                <div class="field"><label for="f-p">聯絡人</label><input id="f-p" type="text" required></div>
+                <div class="field"><label for="f-m">公司 Email</label><input id="f-m" type="email" required></div>
+                <div class="field"><label for="f-n">預計防護電腦數</label><select id="f-n"><option>50 台以下</option><option>50–200 台</option><option>200 台以上</option></select></div>
+              </div>
+              <div class="field"><label for="f-need">需求</label><select id="f-need"><option>預約企業健檢</option><option>申請 30 天試用</option><option>員工教育訓練</option></select></div>
+              <div class="row"><button class="btn primary" type="submit">送出申請</button><span class="muted" id="f-msg" role="status"></span></div>
+            </form>
           </div>
         </div>
       </div>

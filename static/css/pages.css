@@ -124,6 +124,10 @@
 .v2 .plan.feat{background:var(--night);color:var(--night-ink);border-color:var(--night-line)}
 .v2 .plan.feat .muted{color:var(--night-muted)}
 .v2 .plan .plan-t{font-family:var(--mono);font-size:28px;font-weight:900}
+.v2 .plan .tag{align-self:flex-start;border:0;border-radius:999px;background:var(--teal-soft);color:var(--teal);font-size:13px;padding:3px 12px}
+.v2 .plan .row{gap:10px}
+.v2 #ent-console[hidden]{display:none}
+.v2 #v-enterprise h1,.v2 #v-enterprise h2,.v2 #v-enterprise h3,.v2 #v-enterprise summary{text-wrap:balance}
 .v2 .plan ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:7px;font-size:15px}
 .v2 details.faq{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 20px}
 .v2 details.faq summary{cursor:pointer;font-weight:700}
