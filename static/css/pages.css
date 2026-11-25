@@ -33,7 +33,7 @@
 .v2 .view[hidden]{display:none}
 .v2 .v2-card{background:var(--surface);border-radius:var(--r-lg);padding:28px;box-shadow:var(--shadow);border:1px solid var(--line)}
 .v2 .v2-panel{background:var(--surface-2);border-radius:var(--r);padding:20px;border:1px solid var(--line)}
-.v2 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 24px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-weight:700;font-size:16px;cursor:pointer;text-decoration:none;color:var(--ink)}
+.v2 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:12px 24px;line-height:1.3;text-align:center;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-weight:700;font-size:16px;cursor:pointer;text-decoration:none;color:var(--ink)}
 .v2 .btn:hover{background:var(--surface-2)}
 .v2 .btn.primary{background:var(--teal);border-color:var(--teal);color:#fff}
 .v2 .btn.primary:hover{filter:brightness(1.07)}
@@ -42,8 +42,8 @@
 .v2 .btn-mint:hover{filter:brightness(1.06)}
 .v2 .btn-line{background:transparent;border:1px solid var(--night-line);color:var(--night-ink)}
 .v2 .btn-line:hover{background:var(--night-3)}
-.v2 .btn.lg{min-height:56px;padding:0 30px;font-size:17px}
-.v2 .btn.mini{min-height:38px;padding:0 14px;font-size:14px}
+.v2 .btn.lg{min-height:56px;padding:14px 30px;font-size:17px}
+.v2 .btn.mini{min-height:38px;padding:8px 14px;font-size:14px}
 .v2 .btn[disabled]{opacity:.45;cursor:not-allowed}
 .v2 .eyebrow{color:var(--teal);font-weight:700;font-size:14px}
 .v2 .pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;padding:3px 11px;border-radius:999px;background:var(--surface-3);color:var(--muted)}
