@@ -346,7 +346,7 @@
             <div class="row" style="justify-content:space-between"><h2>偵測結果</h2><span class="pill" id="dt-level"></span></div>
             <p class="dt-line" id="dt-line"></p>
             <p class="muted" id="dt-lv-note" style="font-size:13.5px" hidden></p>
-            <div class="row"><a class="btn primary" href="#defense">看分析報告與防禦</a><button class="btn" id="dt-again" type="button">重新偵測</button></div>
+            <div class="row"><a class="btn primary" href="#defense">去開啟防禦 →</a><button class="btn" id="dt-again" type="button">重新偵測</button></div>
             <div class="dt-mods">
               <div class="dt-mod stack m1">
                 <span class="dt-mod-h">模組一・鍵盤聲學辨識</span>
@@ -387,6 +387,11 @@
               </div>
             </div>
           </div>
+
+          <div class="v2-card stack" id="dt-risk" hidden>
+            <h2>風險總覽</h2>
+            <div id="dt-risk-body"></div>
+          </div>
         </div>
       </div>
     </div>
@@ -400,7 +405,7 @@
           <div class="rp-head">
             <div class="stack" style="gap:6px">
               <h1>防禦與檢測報告</h1>
-              <p class="muted">先看攻擊者從你身上讀出多少，再打開防禦 A、B，按「再次檢測」比較前後。</p>
+              <p class="muted">分析結果在偵測頁；這裡打開防禦 A、B，按「再次檢測」，比較防禦前後的差異。</p>
               <p class="rp-src" id="df-src"></p>
             </div>
             <div class="stack" style="gap:6px;align-items:flex-end"><button class="btn" id="df-pdf" type="button">下載報告 PDF</button><span class="rp-msg" id="df-msg" role="status"></span></div>
@@ -554,6 +559,7 @@
 <script src="{{ url_for('static', filename='js/enterprise.js') }}"></script>
 <script src="{{ url_for('static', filename='js/risk.js') }}"></script>
 <script src="{{ url_for('static', filename='js/engine.js') }}"></script>
+<script src="{{ url_for('static', filename='js/results.js') }}"></script>
 <script src="{{ url_for('static', filename='js/detect.js') }}"></script>
 <script src="{{ url_for('static', filename='js/defense.js') }}"></script>
 <script src="{{ url_for('static', filename='js/tour.js') }}"></script>

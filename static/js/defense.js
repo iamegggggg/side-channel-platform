@@ -12,8 +12,8 @@
   const isActive = () => panel.classList.contains("active");
   const isMobile = () => window.matchMedia("(max-width: 760px)").matches;
   const REDUCE = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const IMG = (name) => `/static/img/pico/${name}.png`;
-  const LV_CLASS = { high: "hi", mid: "mid", low: "lo" };
+  // 風險總覽等共用的畫面片段在 results.js（偵測頁與這一頁都用）
+  const { IMG, STATUS_TEXT, verdictOf, noAnswerReason, overallPico, tilesHtml } = window.SCA.results;
 
   // ───────── 說明原理（皮可泡泡）─────────
   const DEFENSE_INFO = {
@@ -223,7 +223,6 @@
   // ───────── 結果畫面 ─────────
   let view = "after";   // 有再次檢測結果時，辨識結果區預設顯示防禦後
   const defLabel = (d) => d ? `防禦 A ${d.A ? "開" : "關"}・防禦 B ${d.B ? "開" : "關"}` : "未開啟防禦";
-  const STATUS_TEXT = { down: "有效下降", same: "差異不大", up: "升高", na: "無法比較" };
   const diffHtml = (pred, ref) => window.SCA.detect ? window.SCA.detect.diffHtml(pred, ref) : esc(pred);
 
   function analyses(st) {
@@ -235,17 +234,6 @@
     }
     return out;
   }
-  function verdictOf(cK, cW) {
-    const s = [cK && cK.status, cW && cW.status].filter(Boolean);
-    if (s.includes("down")) return "down";
-    if (s.includes("up")) return "up";
-    if (s.includes("same")) return "same";
-    return "na";
-  }
-  const noAnswerReason = (a) => a.kind === "nogt" ? "這次沒有正確答案（沒有按鍵事件），算不出字元正確率"
-    : a.kind === "few" ? `這次按鍵只有 ${a.total} 下（至少 ${R.MIN_KEYS} 下才計算正確率）`
-    : "這次沒有打字聲資料";
-
   function m1Html(res, a) {
     if (!res.ks) return '<div class="dt-empty">這次沒有打字聲資料。</div>';
     const ks = res.ks, gt = a.kind === "gt" || a.kind === "few";
@@ -291,55 +279,15 @@
     return h;
   }
 
-  function overallPico(level, verdict, hasAfter) {
-    if (hasAfter) return verdict === "down" ? "shield" : verdict === "na" ? "report" : "warn";
-    return level === "unknown" ? "report" : level === "low" ? "shield" : "warn";
-  }
-  function bannerMsg(an, shown, hasAfter, verdict) {
-    if (hasAfter) {
-      const parts = [];
-      if (an.cK.status !== "na") parts.push(`字元正確率 <b>${esc(R.fmtPct(an.cK.before))} → ${esc(R.fmtPct(an.cK.after))}</b>（${STATUS_TEXT[an.cK.status]}）`);
-      if (an.cW.status !== "na") parts.push(`實際類別信心 <b>${esc(R.fmtPct(an.cW.beforeConfidence))} → ${esc(R.fmtPct(an.cW.afterConfidence))}</b>${an.cW.beforeHit !== an.cW.afterHit ? `（${an.cW.beforeHit ? "猜中" : "猜錯"}→${an.cW.afterHit ? "猜中" : "猜錯"}）` : ""}（${STATUS_TEXT[an.cW.status]}）`);
-      const label = defLabel(store.get().after.defense);
-      if (!parts.length) return `用「${esc(label)}」重測了，但<b>沒辦法比較</b>：${esc(an.cK.reason)}${an.cW.reason ? "　" + esc(an.cW.reason) : ""}`;
-      const tail = { down: "防禦有效下降。", same: "差異不大。", up: "數字反而升高了，防禦設定可能沒有生效或太弱。", na: "" }[verdict];
-      return `用「${esc(label)}」重測後：${parts.join("，")}。${tail}` + (an.cK.status === "na" ? `　（鍵盤部分${esc(an.cK.reason)}）` : "");
-    }
-    const A = shown.A, lvText = R.LEVEL_TEXT[R.overallLevel(A)];
-    if (A.kind === "gt") return `你的風險等級是「<b>${lvText}</b>」：打字內容被還原了 <b>${esc(R.fmtPct(A.accuracy))}</b>。要不要打開上面的防禦 A、B，再按「再次檢測」比較看看？`;
-    return `目前算不出風險等級：${esc(noAnswerReason(A))}。要比較防禦前後，建議用一鍵錄製，這樣兩次都有正確答案。`;
-  }
-  function tilesHtml(shown, an, showingAfter) {
-    const A = shown.A, W = shown.W, level = R.overallLevel(A);
-    const was = (txt) => (showingAfter ? `<span class="rk-was">${txt}</span>` : "");
-    // 鍵盤
-    let t1;
-    if (A.kind === "gt") {
-      t1 = `<div class="rk"><div class="rk-h"><span>鍵盤聲洩漏</span><span class="pill ${LV_CLASS[level]}">${R.LEVEL_TEXT[level]}</span></div>` +
-        `<p class="rk-t">打字內容被還原 <b>${esc(R.fmtPct(A.accuracy))}</b>（字元正確率，對照你實際打的）。</p>` +
-        was(an.cK && an.cK.status !== "na" ? `未防禦時 ${esc(R.fmtPct(an.cK.before))}・${STATUS_TEXT[an.cK.status]}` : "") + "</div>";
-    } else {
-      t1 = `<div class="rk"><div class="rk-h"><span>鍵盤聲洩漏</span><span class="pill">${A.kind === "none" ? "無資料" : "無法評估"}</span></div>` +
-        `<p class="rk-t">${A.kind === "none" ? "這次沒有打字聲資料。" : esc(noAnswerReason(A)) + "，只顯示還原出的句子。"}</p></div>`;
-    }
-    // 網站（不單獨分級）
-    let t2;
-    if (!W) t2 = '<div class="rk"><div class="rk-h"><span>使用行為洩漏</span><span class="pill">無資料</span></div><p class="rk-t">這次沒有系統資源資料。</p></div>';
-    else {
-      const body = W.actual
-        ? `判斷你正在用<b>「${esc(W.labelZh)}」</b>；你選的是「${esc(W.actualZh)}」：<b>${W.hit ? "猜中" : "猜錯"}</b>，實際類別信心 <b>${esc(R.fmtPct(W.actualConfidence))}</b>。`
-        : `判斷你正在用<b>「${esc(W.labelZh)}」</b>（模型信心 <b>${esc(R.fmtPct(W.modelConfidence))}</b>，不是正確率）。`;
-      let wasTxt = "";
-      if (showingAfter && an.cW && an.cW.status !== "na") wasTxt = `未防禦時：${an.cW.beforeHit ? "猜中" : "猜錯"}、實際類別信心 ${esc(R.fmtPct(an.cW.beforeConfidence))}・${STATUS_TEXT[an.cW.status]}`;
-      t2 = `<div class="rk"><div class="rk-h"><span>使用行為洩漏</span><span class="pill">不單獨分級</span></div><p class="rk-t">${body}</p>${was(wasTxt)}</div>`;
-    }
-    const pico = overallPico(level, showingAfter ? verdictOf(an.cK, an.cW) : null, showingAfter);
-    const lv = level === "unknown" ? "na" : LV_CLASS[level];
-    const big = level === "unknown" ? "無法評估" : R.LEVEL_TEXT[level];
-    const t3 = `<div class="rk lvl ${lv}"><img class="rk-pico" src="${IMG(pico)}" alt=""><span style="font-weight:700">整體風險等級</span><span class="big">${big}</span>` +
-      (level === "unknown" ? '<p class="rk-note">沒有正確答案時算不出風險等級；網站辨識不單獨分級。</p>'
-        : `<p class="rk-note">等級門檻（示範門檻）：字元正確率 ≥ ${R.THRESHOLDS.high * 100}% 為高、${R.THRESHOLDS.mid * 100}–${R.THRESHOLDS.high * 100}% 為中、< ${R.THRESHOLDS.mid * 100}% 為低。</p>`) + "</div>";
-    return `<div class="rk-grid">${t3}${t1}${t2}</div>`;
+  // 再次檢測後的橫幅：防禦前後的數字變化（重測前的橫幅已移除，那段資訊在偵測頁的結果卡）
+  function bannerMsg(an, verdict) {
+    const parts = [];
+    if (an.cK.status !== "na") parts.push(`字元正確率 <b>${esc(R.fmtPct(an.cK.before))} → ${esc(R.fmtPct(an.cK.after))}</b>（${STATUS_TEXT[an.cK.status]}）`);
+    if (an.cW.status !== "na") parts.push(`實際類別信心 <b>${esc(R.fmtPct(an.cW.beforeConfidence))} → ${esc(R.fmtPct(an.cW.afterConfidence))}</b>${an.cW.beforeHit !== an.cW.afterHit ? `（${an.cW.beforeHit ? "猜中" : "猜錯"}→${an.cW.afterHit ? "猜中" : "猜錯"}）` : ""}（${STATUS_TEXT[an.cW.status]}）`);
+    const label = defLabel(store.get().after.defense);
+    if (!parts.length) return `用「${esc(label)}」重測了，但<b>沒辦法比較</b>：${esc(an.cK.reason)}${an.cW.reason ? "　" + esc(an.cW.reason) : ""}`;
+    const tail = { down: "防禦有效下降。", same: "差異不大。", up: "數字反而升高了，防禦設定可能沒有生效或太弱。", na: "" }[verdict];
+    return `用「${esc(label)}」重測後：${parts.join("，")}。${tail}` + (an.cK.status === "na" ? `　（鍵盤部分${esc(an.cK.reason)}）` : "");
   }
   function cmpTable(an, st) {
     const rows = [];
@@ -362,7 +310,7 @@
     const src = $("df-src");
     if (!hasBefore) {
       src.textContent = "還沒有檢測資料。";
-      root.innerHTML = `<div class="df-banner"><img src="${IMG("report")}" alt="" width="395" height="367"><div class="stack" style="gap:12px"><p class="msg"><b>請先偵測</b>：還沒有偵測結果。先到偵測頁上傳資料或一鍵錄製，這裡才會顯示攻擊者讀出多少，並讓你比較開啟防禦前後的差異。</p><div class="row"><a class="btn primary" href="#detect">去偵測 →</a></div></div></div>`;
+      root.innerHTML = `<div class="v2-card df-hint"><p class="msg"><b>請先偵測</b>：還沒有偵測結果。先到偵測頁上傳資料或一鍵錄製；回來開啟防禦 A、B 並按「再次檢測」，這裡才會比較防禦前後的差異。</p><a class="btn primary" href="#detect">去偵測 →</a></div>`;
       $("df-run").disabled = true;
       $("df-pdf").disabled = true;
       return;
@@ -371,27 +319,32 @@
     src.textContent = "檢測資料：" + (b.source === "record" ? `上次一鍵錄製的內容（${b.minutes || "?"} 分鐘）` : "上次上傳的檔案") + "。";
     $("df-run").disabled = rec.active || rec.starting || rec.busy;
     $("df-pdf").disabled = false;
-    const an = analyses(st);
     const hasAfter = !!st.after;
-    if (!hasAfter) view = "before";
-    const showingAfter = hasAfter && view === "after";
+    if (!hasAfter) {
+      // 重測前：分析結果在偵測頁，這裡不重複顯示，只留一行說明連回去
+      view = "before";
+      root.innerHTML = `<div class="v2-card df-hint"><p class="msg">第一次偵測的分析結果（辨識內容與風險總覽）在偵測頁。開啟上面的防禦 A、B，再按「再次檢測」，這裡才會顯示防禦後的結果和防禦前後比較。</p><a class="btn" href="#detect">回偵測頁看分析 →</a></div>`;
+      return;
+    }
+    const an = analyses(st);
+    const showingAfter = view === "after";
     const shown = showingAfter ? an.a : an.b;
     const res = showingAfter ? st.after : st.before;
     const which = showingAfter ? "after" : "before";
-    const verdict = hasAfter ? verdictOf(an.cK, an.cW) : null;
-    const dirty = hasAfter && (st.after.defense.A !== def.A || st.after.defense.B !== def.B);
+    const verdict = verdictOf(an.cK, an.cW);
+    const dirty = st.after.defense.A !== def.A || st.after.defense.B !== def.B;
     const level = R.overallLevel(shown.A);
-    const pico = overallPico(level, verdict, hasAfter);
+    const pico = overallPico(level, verdict, true);
 
     let h = `<div class="df-now" id="df-now"><h2>辨識結果</h2><span class="pill ${showingAfter ? "lo" : ""}">目前顯示：${esc(showingAfter ? "防禦後（" + defLabel(st.after.defense) + "）" : "未開啟防禦（第一次）")} 的結果</span>`;
-    if (hasAfter) h += `<span class="site-chips" role="group" aria-label="切換顯示"><button type="button" class="site-chip" data-view="before" aria-pressed="${!showingAfter}">看第一次</button><button type="button" class="site-chip" data-view="after" aria-pressed="${showingAfter}">看防禦後</button></span>`;
+    h += `<span class="site-chips" role="group" aria-label="切換顯示"><button type="button" class="site-chip" data-view="before" aria-pressed="${!showingAfter}">看第一次</button><button type="button" class="site-chip" data-view="after" aria-pressed="${showingAfter}">看防禦後</button></span>`;
     if (dirty) h += '<span class="notice">防禦設定已變更，請再次檢測</span>';
     h += "</div>";
     h += `<div class="grid2"><div class="v2-card stack mod m1"><h2 style="font-size:20px">模組一・鍵盤聲學辨識</h2><p class="muted" style="font-size:14px">CNN 逐鍵辨識 → 模糊字典修正 → 語言模型（LLM）語意還原</p>${m1Html(res, shown.A)}</div>` +
       `<div class="v2-card stack mod m2"><h2 style="font-size:20px">模組二・資源旁通道辨識</h2><p class="muted" style="font-size:14px">判斷你目前在使用哪一類網站</p>${m2Html(res, shown.W, which)}</div></div>`;
     h += `<div class="v2-card stack mod m3"><h2 style="font-size:20px">風險總覽</h2>${tilesHtml(shown, an, showingAfter)}</div>`;
-    h += `<div class="df-banner"><img src="${IMG(pico)}" alt="" width="352" height="370"><p class="msg">${bannerMsg(an, shown, hasAfter, verdict)}</p></div>`;
-    if (hasAfter) h += cmpTable(an, st);
+    h += `<div class="df-banner"><img src="${IMG(pico)}" alt="" width="352" height="370"><p class="msg">${bannerMsg(an, verdict)}</p></div>`;
+    h += cmpTable(an, st);
     root.innerHTML = h;
   }
 

@@ -70,7 +70,7 @@
 .v2 ::selection { background: var(--teal); color: var(--accent-ink); }
 .v2 .v2-mono { font-family: var(--mono); }
 .v2 .muted { color: var(--muted); }
-.v2 .wrap { max-width: 1140px; margin: 0 auto; padding: 0 20px; }
+.v2 .wrap { max-width: 1280px; margin: 0 auto; padding: 0 20px; }
 .v2 .desktop-only { }
 .v2 .mobile-only { display: none; }
 
