@@ -1,0 +1,103 @@
+{
+  "title": "午夜訊號咖啡",
+  "exportDate": "2026-11-26",
+  "scenes": [
+    {
+      "path": "static/games/piko-cafe/night.png",
+      "purpose": "咖啡廳主畫面與入口",
+      "origin": "generated for this project",
+      "width": 1672,
+      "height": 941,
+      "sizeBytes": 1690917,
+      "sha256": "ba661d5b2cebca42026816eadc4c2e748064755ba78ea13aa9979d47324a388f"
+    },
+    {
+      "path": "static/games/piko-cafe/lab.png",
+      "purpose": "訊號閣樓與結局",
+      "origin": "generated for this project",
+      "width": 1672,
+      "height": 941,
+      "sizeBytes": 1791765,
+      "sha256": "2fa4e298ab77d314fe1048f57fec0085a4cdaab1a43c0fb161a57c4ea11efb8b"
+    }
+  ],
+  "mascot": [
+    {
+      "path": "assets/mascot/piko.svg",
+      "purpose": "目前 UI 的像素版皮可",
+      "origin": "extracted from current build source"
+    },
+    {
+      "path": "assets/mascot/piko-reference.webp",
+      "purpose": "原平台皮可造型參考",
+      "origin": "retained embedded reference from the user platform draft"
+    }
+  ],
+  "icons": [
+    {
+      "path": "assets/icons/camera.svg",
+      "origin": "extracted from current game source"
+    },
+    {
+      "path": "assets/icons/chart.svg",
+      "origin": "extracted from current game source"
+    },
+    {
+      "path": "assets/icons/code.svg",
+      "origin": "extracted from current game source"
+    },
+    {
+      "path": "assets/icons/file.svg",
+      "origin": "extracted from current game source"
+    },
+    {
+      "path": "assets/icons/guardian-badge.svg",
+      "origin": "extracted from current game source"
+    },
+    {
+      "path": "assets/icons/key.svg",
+      "origin": "extracted from current game source"
+    },
+    {
+      "path": "assets/icons/keyboard.svg",
+      "origin": "extracted from current game source"
+    },
+    {
+      "path": "assets/icons/message.svg",
+      "origin": "extracted from current game source"
+    },
+    {
+      "path": "assets/icons/mirror.svg",
+      "origin": "extracted from current game source"
+    },
+    {
+      "path": "assets/icons/phone.svg",
+      "origin": "extracted from current game source"
+    },
+    {
+      "path": "assets/icons/shield.svg",
+      "origin": "extracted from current game source"
+    },
+    {
+      "path": "assets/icons/video.svg",
+      "origin": "extracted from current game source"
+    },
+    {
+      "path": "assets/icons/wave.svg",
+      "origin": "extracted from current game source"
+    },
+    {
+      "path": "assets/icons/web.svg",
+      "origin": "extracted from current game source"
+    }
+  ],
+  "audio": {
+    "files": [],
+    "implementation": "Web Audio synthesis in original-game.js"
+  },
+  "fonts": {
+    "files": [],
+    "implementation": "system font fallback"
+  },
+  "content": "content/game-content.json"
+}

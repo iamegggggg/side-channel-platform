@@ -1,0 +1,21 @@
+{
+  "game": {
+    "background": "#101b29",
+    "header": "#142431",
+    "panel": "#142e3b",
+    "panelSoft": "#17323d",
+    "text": "#f0e5d0",
+    "secondary": "#a9afb0",
+    "mint": "#93d7c5",
+    "gold": "#e9c780",
+    "warning": "#c47d68",
+    "border": "#4b6d73"
+  },
+  "desktop": {
+    "background": "#244f5d",
+    "window": "#e5ece6",
+    "input": "#fffef5",
+    "action": "#467f70",
+    "text": "#253b42"
+  }
+}

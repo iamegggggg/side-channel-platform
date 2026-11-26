@@ -8,6 +8,31 @@ const panels = {
   defense: document.getElementById("panel-defense"),
   enterprise: document.getElementById("panel-enterprise"),
 };
+// ── 偵探遊戲頁（#48）：遊戲在 iframe 裡。進這一頁才載入、離開就卸載（音效、計時器、序章輸入都跟著清掉；進度存在 localStorage）。
+//    iframe 高度＝視窗高度減頁首（再減英文提示列），用 CSS 變數 --hdr／--note 交給 pages.css。
+const gameFrame = document.getElementById("game-frame");
+const gameView = document.getElementById("v-game");
+function layoutGame() {
+  if (!gameView) return;
+  const hdr = document.querySelector("header.top"), note = document.getElementById("game-note");
+  gameView.style.setProperty("--hdr", (hdr ? Math.round(hdr.getBoundingClientRect().height) : 72) + "px");
+  gameView.style.setProperty("--note", (note && note.offsetHeight ? note.offsetHeight : 0) + "px");
+}
+function syncGame(tab) {
+  if (!gameFrame) return;
+  if (tab === "game") {
+    layoutGame();
+    if (!gameFrame.dataset.on) { gameFrame.dataset.on = "1"; gameFrame.src = gameFrame.dataset.src; }
+  } else if (gameFrame.dataset.on) {
+    delete gameFrame.dataset.on; gameFrame.src = "about:blank";
+  }
+}
+if (gameView && window.ResizeObserver) {
+  const ro = new ResizeObserver(layoutGame);
+  ro.observe(document.querySelector("header.top")); ro.observe(document.getElementById("game-note"));
+}
+window.addEventListener("resize", layoutGame);
+
 function activateTab(tab) {
   if (!panels[tab]) tab = "home";
   tabBtns.forEach((a) => {
@@ -16,6 +41,7 @@ function activateTab(tab) {
   });
   Object.keys(panels).forEach((k) => panels[k].classList.toggle("active", k === tab));
   document.body.dataset.view = tab;   // CSS 用它判斷目前在哪一頁
+  syncGame(tab);
   if (window.__pico) window.__pico.onTab(tab);   // 偵測／防禦顯示浮動皮可，其餘隱藏
 }
 // 網址 hash 可能是分頁名（#detect），也可能是某頁裡的錨點（#ent-console）：後者要切到那個錨點所在的分頁。
@@ -294,7 +320,7 @@ const PICO_WAIT_LINES = [
   window.__pico = {
     onTab(tab) {
       // 每一頁都顯示皮可。偵測／防禦頁有自己的說明與提示，其餘頁面用一般問答（ask）。
-      // 小測驗頁遊戲裡有自己的皮可，右下角小助手由 CSS（body[data-view="game"]）藏起來。
+      // 偵探遊戲頁遊戲裡有自己的皮可，右下角小助手由 CSS（body[data-view="game"]）藏起來。
       ctx = (tab === "detect" || tab === "defense") ? tab : "ask";
       dock.classList.remove("hidden");
       plusBtn.style.display = (ctx === "detect") ? "" : "none";

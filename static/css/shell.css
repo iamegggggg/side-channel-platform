@@ -50,10 +50,11 @@ footer{background:rgba(246,214,216,.75)}
 .v2 .pico-dock{position:fixed;right:22px;bottom:22px;z-index:40;display:flex;flex-direction:column;align-items:flex-end;gap:6px;transition:opacity .25s,transform .25s}
 .v2 .pico-dock.hidden{display:none}
 .v2 .pico-dock.away{opacity:0;transform:translateY(12px) scale(.85);pointer-events:none}
-/* 小測驗頁遊戲裡自己有皮可，右下角的小助手在那一頁藏起來，避免重複 */
+/* 偵探遊戲頁：遊戲裡自己有皮可，右下角的小助手會擋到遊戲按鈕，在那一頁藏起來；背景鍵盤特效也不畫 */
 body[data-view="game"] .v2 .pico-dock,
 body[data-view="game"] .v2 .pico-panel,
-body[data-view="game"] .v2 .pico-scrim{display:none}
+body[data-view="game"] .v2 .pico-scrim,
+body[data-view="game"] #key-fx{display:none}
 
 .v2 .pico-bubble{position:relative;cursor:pointer;max-width:230px;background:var(--surface-2);color:var(--ink);border:1px solid var(--surface-3);border-radius:16px;padding:10px 14px;font-size:14px;line-height:1.5;box-shadow:var(--shadow);margin-right:24px;animation:pico-pop .5s cubic-bezier(.2,1.3,.4,1) both}
 .v2 .pico-bubble b{color:var(--teal)}
