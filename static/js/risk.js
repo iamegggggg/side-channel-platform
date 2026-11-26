@@ -1,4 +1,4 @@
-// 風險等級與前後比較的規則（純函式，不碰畫面；node 也能載入來驗證）。
+// 風險等級的規則（純函式，不碰畫面；node 也能載入來驗證）。平台不保存、也不比較使用者的輸入，所以這裡沒有前後比較（#52）。
 // 規則的來源與討論：#14 的留言與內文「風險等級規則」。重點：
 //   - 只有「有正確答案」時才算得出字元正確率；沒有正確答案就不顯示任何百分比、等級是「無法評估」。
 //   - 網站辨識沒有正確答案：只顯示模型判斷與「模型信心（不是正確率）」；使用者自己選了實際類別時，
@@ -10,10 +10,7 @@
   // ── 示範門檻（畫面上要標「示範門檻」）──
   const THRESHOLDS = { high: 0.8, mid: 0.5 };   // ≥80% 高；50–80% 中；<50% 低
   const MIN_KEYS = 10;                          // 按鍵少於 10 下，正確率沒有參考價值
-  const ACC_DELTA = 0.05;                       // 鍵盤：正確率變動 ≥ 5 個百分點才算有變化
-  const SITE_DELTA = 0.10;                      // 網站：實際類別信心變動 ≥ 10 個百分點才算有變化
 
-  const LEVELS = ["low", "mid", "high"];        // 由低到高，用來比較「降了一級」
   const LEVEL_TEXT = { high: "高", mid: "中", low: "低", unknown: "無法評估" };
 
   // 使用者可以選的網站類別：key 是後端 site.label / all_scores 用的顯示名稱（display_name 的結果）
@@ -108,46 +105,15 @@
     return ksAssessment && ksAssessment.kind === "gt" ? ksAssessment.level : "unknown";
   }
 
-  // ── 前後比較（防禦前後）──
-  //   status："down" 有效下降／"same" 差異不大／"up" 升高／"na" 無法比較（reason 說明原因）
-  function compareKeystroke(before, after) {
-    if (!before || !after || before.kind !== "gt" || after.kind !== "gt") {
-      return { status: "na", reason: "兩次都要有正確答案才能比較字元正確率（建議兩次都用一鍵錄製）。" };
-    }
-    const dAcc = round4(after.accuracy) - round4(before.accuracy);
-    const dTier = LEVELS.indexOf(after.level) - LEVELS.indexOf(before.level);
-    const eps = 1e-9;
-    let status = "same";
-    if (dAcc <= -ACC_DELTA + eps || dTier < 0) status = "down";
-    else if (dAcc >= ACC_DELTA - eps || dTier > 0) status = "up";
-    return { status, deltaPoints: Math.round(dAcc * 1000) / 10, before: before.accuracy, after: after.accuracy,
-             beforeLevel: before.level, afterLevel: after.level };
-  }
-  function compareWebsite(before, after) {
-    if (!before || !after || !before.actual || !after.actual) {
-      return { status: "na", reason: "兩次都要選「實際類別」才能比較（選「不想回答」就只比較模型的判斷）。" };
-    }
-    if (before.actual !== after.actual) {
-      return { status: "na", reason: "兩次選的實際類別不一樣，無法比較。" };
-    }
-    const dConf = round4((after.actualConfidence || 0)) - round4((before.actualConfidence || 0));
-    const eps = 1e-9;
-    let status = "same";
-    if ((before.hit && !after.hit) || dConf <= -SITE_DELTA + eps) status = "down";
-    else if ((!before.hit && after.hit) || dConf >= SITE_DELTA - eps) status = "up";
-    return { status, deltaPoints: Math.round(dConf * 1000) / 10, beforeHit: before.hit, afterHit: after.hit,
-             beforeConfidence: before.actualConfidence, afterConfidence: after.actualConfidence };
-  }
-
   // 顯示用：0–1 → "92.5%"（與後端 _fmt_pct 一樣一位小數）；null → "—"
   function fmtPct(x) {
     return typeof x === "number" && !Number.isNaN(x) ? (x * 100).toFixed(1) + "%" : "—";
   }
 
   const api = {
-    THRESHOLDS, MIN_KEYS, ACC_DELTA, SITE_DELTA, LEVEL_TEXT, SITES,
+    THRESHOLDS, MIN_KEYS, LEVEL_TEXT, SITES,
     siteZh, levenshtein, charAccuracy, levelOf, finalStage,
-    assessKeystroke, assessWebsite, overallLevel, compareKeystroke, compareWebsite, fmtPct,
+    assessKeystroke, assessWebsite, overallLevel, fmtPct,
   };
   root.SCA = root.SCA || {};
   root.SCA.risk = api;

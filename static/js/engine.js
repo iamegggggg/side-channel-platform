@@ -1,6 +1,6 @@
 // 偵測引擎：檔案分類、上傳辨識、一鍵錄製、輪詢——全部不碰畫面，只回傳結果。
-// 邏輯從原本 script.js 的偵測段落搬過來（API 與流程沒變），讓偵測頁與防禦頁的「再次檢測」共用。
-// 另外有一個結果暫存（SCA.store）：存在記憶體並備份到 sessionStorage（重新整理還在、關掉分頁就清掉）。
+// 邏輯從原本 script.js 的偵測段落搬過來（API 與流程沒變），讓偵測頁與防禦頁共用。
+// 結果不在這裡保存：偵測頁與防禦頁各自把結果放在自己的記憶體（#52），不寫任何瀏覽器儲存。
 //
 // 回傳格式統一：成功 { ok: true, data }，失敗 { ok: false, error: "給使用者看的訊息" }。
 (function (root) {
@@ -140,30 +140,28 @@
     return { ks, wb };
   }
 
-  // ── 結果暫存 ──
-  //   before：第一次偵測 { ks, wb, source: "record"|"upload", minutes, at }
-  //   after：防禦後再次檢測（第二階段的防禦頁用）
-  //   actualSite／actualSiteAfter：使用者自選的實際網站類別（"Chat"｜"Search"｜"Video"｜"Game"｜"skip"｜null）
-  const store = (function () {
-    const KEY = "sca.state.v1";
-    const blank = () => ({ before: null, after: null, actualSite: null, actualSiteAfter: null });
-    let state;
-    try {
-      const saved = JSON.parse(sessionStorage.getItem(KEY));
-      state = saved && typeof saved === "object" ? Object.assign(blank(), saved) : blank();
-    } catch (_) { state = blank(); }
-    const listeners = [];
-    function save() {
-      try { sessionStorage.setItem(KEY, JSON.stringify(state)); } catch (_) { /* 容量不足或被停用：只留在記憶體 */ }
+  // ── 結果不保存（#52）──
+  // 偵測頁與防禦頁的結果只留在各自頁面的記憶體裡，重新整理就清空；這個檔案不寫任何瀏覽器儲存。
+  // 舊版曾把結果備份到 sessionStorage 的 sca.state.v1：載入時把還留在使用者瀏覽器裡的舊資料刪掉。
+  try { sessionStorage.removeItem("sca.state.v1"); } catch (_) { /* 儲存被停用就算了 */ }
+  try { localStorage.removeItem("sca.state.v1"); } catch (_) { /* 同上 */ }
+
+  // ── 下載報告 PDF（偵測頁、防禦頁共用）──
+  // 只把這一頁目前的結果送給 /api/report/pdf 產生檔案、存到使用者電腦；伺服器不存這份內容。
+  const REPORT_SITES = ["Chat", "Search", "Video", "Game"];
+  const reportSite = (v) => (REPORT_SITES.includes(v) ? v : null);   // "skip"、空值都當作沒選
+  async function downloadReportPdf(payload, filename) {
+    const r = await fetch("/api/report/pdf", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+    if (!r.ok) {
+      let m = `伺服器回應 ${r.status}`;
+      try { const j = await r.json(); if (j && j.error) m = j.error; } catch (_) { /* 不是 JSON */ }
+      throw new Error(m);
     }
-    function emit() { listeners.forEach((fn) => { try { fn(state); } catch (_) { /* 不讓一個監聽者壞掉影響其他人 */ } }); }
-    return {
-      get: () => state,
-      set(patch) { Object.assign(state, patch); save(); emit(); },
-      clear() { state = blank(); save(); emit(); },
-      subscribe(fn) { listeners.push(fn); },
-    };
-  })();
+    const url = URL.createObjectURL(await r.blob());
+    const a = document.createElement("a"); a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
 
   root.SCA = root.SCA || {};
   root.SCA.engine = {
@@ -171,6 +169,6 @@
     classifyFile, csvEventsFileToJSON,
     predictKeystrokeFile, predictWebsiteFile,
     startRecording, stopRecording, waitResourceDone, analyzeRecording,
+    reportSite, downloadReportPdf,
   };
-  root.SCA.store = store;
 })(typeof window !== "undefined" ? window : globalThis);

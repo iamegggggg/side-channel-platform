@@ -3,7 +3,7 @@
 // 原則：沒有正確答案時不顯示任何百分比；網站辨識的信心一律標「模型信心（不是正確率）」。
 (function () {
   "use strict";
-  const E = window.SCA.engine, R = window.SCA.risk, store = window.SCA.store, RES = window.SCA.results;
+  const E = window.SCA.engine, R = window.SCA.risk, RES = window.SCA.results;
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   if (!$("dz")) return;   // 這一頁不存在就不做事
@@ -12,6 +12,8 @@
   const runBtn = $("dt-run"), statusEl = $("dt-status"), thinkImg = $("dt-think");
   const recBtn = $("rec-btn"), recLbl = $("rec-lbl"), recTimer = $("rec-timer"), recMinutes = $("rec-minutes");
   const recLive = $("rec-live"), recPg = $("rec-pg");
+  const pdfBtn = $("dt-pdf"), pdfMsg = $("dt-pdf-msg");
+  let pdfBusy = false;
   const resultCard = $("dt-result"), riskCard = $("dt-risk");
   const isMobile = () => window.matchMedia("(max-width: 760px)").matches;   // 手機寬度不能一鍵錄製
 
@@ -90,7 +92,6 @@
     cur.busy = { ks: false, wb: false };
     updateBusy();
     if (cur.ks || cur.wb) {
-      store.set({ before: { ks: cur.ks, wb: cur.wb, source: cur.source, minutes: cur.minutes, at: cur.at } });
       const a = R.assessKeystroke(cur.ks);
       setStatus(a.warning ? "⚠ " + a.warning : "辨識完成。", a.warning ? "warn" : "");
     } else {
@@ -131,7 +132,7 @@
   });
 
   // ── 一鍵錄製（需要在電腦上，錄的是執行這個伺服器的那台電腦）──
-  // 使用須知確認視窗：偵測頁的一鍵錄製、防禦頁的再次檢測共用。
+  // 使用須知確認視窗：偵測頁的一鍵錄製、防禦頁的檢測共用。
   // 同意狀態只存在記憶體（同一次瀏覽同意一次後不再跳出；重新整理網頁會再次要求確認）。
   const consent = { scrim: $("cs-scrim"), agree: $("cs-agree"), cancel: $("cs-cancel"), done: false, resolve: null };
   function closeConsent(result) {
@@ -256,9 +257,11 @@
   });
 
   // ── 網站實際類別 ──
+  // 只放在這一頁的記憶體，不和防禦頁共用
+  let actualSite = null;   // "Chat"｜"Search"｜"Video"｜"Game"｜"skip"｜null
   document.querySelectorAll("#site-ask .site-chip").forEach((b) => b.addEventListener("click", () => {
     const v = b.dataset.site;
-    store.set({ actualSite: store.get().actualSite === v ? null : v });
+    actualSite = actualSite === v ? null : v;
     render();
   }));
 
@@ -379,9 +382,9 @@
   }
 
   function render() {
-    if (!cur) { resultCard.hidden = true; riskCard.hidden = true; return; }
+    if (!cur) { resultCard.hidden = true; riskCard.hidden = true; syncPdfBtn(); return; }
     resultCard.hidden = false;
-    const actual = store.get().actualSite;
+    const actual = actualSite;
     const a = R.assessKeystroke(cur.ks);
     const w = R.assessWebsite(cur.wb, actual);
     const pending = rec.active ? "錄製中，錄完後皮可會在這裡顯示分析結果。" : null;
@@ -418,7 +421,8 @@
 
     // 風險總覽：放在結果卡下方；等級門檻說明結果卡已經有（dt-lv-note），這裡不重複
     riskCard.hidden = !(cur.ks || cur.wb);
-    $("dt-risk-body").innerHTML = (cur.ks || cur.wb) ? RES.tilesHtml({ A: a, W: w }, null, false, { note: false }) : "";
+    $("dt-risk-body").innerHTML = (cur.ks || cur.wb) ? RES.tilesHtml({ A: a, W: w }, { note: false }) : "";
+    syncPdfBtn();
   }
 
   // 網站類別名稱：中文版「聊天 Chat」，英文版只寫英文（避免 Chat Chat）
@@ -426,11 +430,10 @@
 
   // ── 重新偵測 ──
   $("dt-again").addEventListener("click", () => {
-    cur = null;
-    store.clear();
+    cur = null; actualSite = null;
     ksFile = ksEventsFile = wbFile = null;
     dzInput.value = ""; dzNames.textContent = ""; runBtn.disabled = true;
-    resultCard.hidden = true; riskCard.hidden = true; setStatus("");
+    resultCard.hidden = true; riskCard.hidden = true; setStatus(""); pdfMsg.textContent = ""; syncPdfBtn();
     window.scrollTo(0, 0);
   });
 
@@ -443,12 +446,19 @@
     },
   };
 
-  // ── 載入時：如果這個分頁已經有偵測結果（重新整理、從防禦頁回來），直接顯示 ──
-  const saved = store.get().before;
-  if (saved && (saved.ks || saved.wb)) {
-    cur = { ks: saved.ks, wb: saved.wb, source: saved.source, minutes: saved.minutes, at: saved.at, errors: {}, busy: { ks: false, wb: false } };
-    render();
-  }
+  // ── 下載偵測報告 PDF（只輸出這一頁這次的結果）──
+  const hasResult = () => !!(cur && (cur.ks || cur.wb));
+  function syncPdfBtn() { pdfBtn.disabled = !hasResult() || pdfBusy || rec.active; }
+  pdfBtn.addEventListener("click", async () => {
+    if (!hasResult()) return;
+    const label = pdfBtn.textContent;
+    pdfBusy = true; syncPdfBtn(); pdfBtn.textContent = "產生報告中…"; pdfMsg.textContent = "";
+    try {
+      await E.downloadReportPdf({ generated_at: new Date().toISOString(), kind: "detect", actual_site: E.reportSite(actualSite), keystroke: cur.ks || null, website: cur.wb || null }, "sca_detect_report.pdf");
+      pdfMsg.textContent = "已下載偵測報告。";
+    } catch (err) { pdfMsg.textContent = "產生報告失敗：" + err.message; }
+    finally { pdfBusy = false; pdfBtn.textContent = label; syncPdfBtn(); }
+  });
   // 切換語言時重畫（網站名稱等依語言不同），畫完 i18n.js 會再翻一次文字
   window.addEventListener("sca-lang", () => { render(); });
 })();

@@ -24,7 +24,7 @@
     { p: "report", page: "home", sel: ".hv2", t: "防禦前後，實測對照", d: "這是我們專題實測的數字：開啟防禦後，攻擊者能還原的內容明顯下降。" },
     { p: "question", page: "game", sel: "#game-frame", t: "偵探遊戲", d: "還不熟旁通道？先玩偵探遊戲《午夜訊號咖啡》：在咖啡廳找出洩漏點、聽聲音猜按鍵，幾分鐘就能抓到概念。" },
     { p: "upload", page: "detect", sel: "#v-detect .v2-card", t: "偵測", d: "把打字錄音或資源紀錄丟進來，或用一鍵錄製，我會分析攻擊者能讀出多少。", dm: "上傳音訊或 CSV，我會分析攻擊者能讀出多少。一鍵錄製請在電腦上使用。" },
-    { p: "shield", page: "defense", sel: "#v-defense .grid2", t: "防禦與檢測報告", d: "分析結果在偵測頁。這一頁打開防禦 A（誘餌按鍵聲）和 B（資源掩護雜訊），看訊號被干擾，再測一次，下面會比較防禦前後。" },
+    { p: "shield", page: "defense", sel: "#v-defense .grid2", t: "防禦與檢測", d: "這一頁開啟防禦 A、B 後直接檢測，看攻擊者在防禦下還讀得出多少。" },
     { p: "wave", page: "defense", sel: "#pico-launch", t: "有問題就問我", d: "我會一直待在右下角，點我就能看常見問題。祝你玩得開心！", go: "開始使用" }
   ];
   var ui = null, i = 0, steps = STEPS, tgt = null, nav = 0;

@@ -1,9 +1,10 @@
-// 防禦與檢測報告頁（改版第二階段）：防禦 A、B 開關、再次檢測、前後比較、風險總覽、報告 PDF、下載 SCA-Defense。
-// 規則在 risk.js（風險等級、有效下降的定義），錄製與辨識在 engine.js；結果由偵測頁寫進 SCA.store。
-// 原則：沒有偵測結果就顯示「請先偵測」；沒有正確答案不顯示任何百分比；只比較兩次都是真實結果的項目。
+// 防禦與檢測頁：防禦 A、B 開關、在目前的防禦設定下檢測、風險總覽、防禦檢測報告 PDF、下載 SCA-Defense。
+// 規則在 risk.js（風險等級），錄製與辨識在 engine.js。
+// 原則（#52）：這一頁只顯示自己這次檢測的結果，只放在記憶體、不保存，也不讀偵測頁的結果、不做任何比較；
+// 沒有正確答案不顯示任何百分比。
 (function () {
   "use strict";
-  const E = window.SCA.engine, R = window.SCA.risk, store = window.SCA.store;
+  const E = window.SCA.engine, R = window.SCA.risk;
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   if (!$("v-defense")) return;
@@ -13,7 +14,7 @@
   const isMobile = () => window.matchMedia("(max-width: 760px)").matches;
   const REDUCE = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   // 風險總覽等共用的畫面片段在 results.js（偵測頁與這一頁都用）
-  const { IMG, STATUS_TEXT, verdictOf, noAnswerReason, overallPico, tilesHtml } = window.SCA.results;
+  const { noAnswerReason, tilesHtml } = window.SCA.results;
 
   // ───────── 說明原理（皮可泡泡）─────────
   const DEFENSE_INFO = {
@@ -221,19 +222,16 @@
   if (REDUCE) renderStaticViz(); else requestAnimationFrame(frame);
 
   // ───────── 結果畫面 ─────────
-  let view = "after";   // 有再次檢測結果時，辨識結果區預設顯示防禦後
+  // 這一頁只顯示「這次檢測」的結果：只放在這一頁的記憶體（重新整理就清空），不讀偵測頁的結果，也不和任何東西比較。
+  let cur = null;          // { ks, wb, minutes, at, defense: { A, B } }（defense＝檢測當時開了哪些防禦）
+  let actualSite = null;   // 實際網站類別（選填）："Chat"｜"Search"｜"Video"｜"Game"｜"skip"｜null
+  let pdfBusy = false;
+  const pdfMsg = $("df-msg");
+  const hasResult = () => !!(cur && (cur.ks || cur.wb));
   const defLabel = (d) => d ? `防禦 A ${d.A ? "開" : "關"}・防禦 B ${d.B ? "開" : "關"}` : "未開啟防禦";
   const diffHtml = (pred, ref) => window.SCA.detect ? window.SCA.detect.diffHtml(pred, ref) : esc(pred);
+  function renderPdfBtn() { $("df-pdf").disabled = !hasResult() || pdfBusy; }
 
-  function analyses(st) {
-    const out = { b: { A: R.assessKeystroke(st.before && st.before.ks), W: R.assessWebsite(st.before && st.before.wb, st.actualSite) }, a: null, cK: null, cW: null };
-    if (st.after) {
-      out.a = { A: R.assessKeystroke(st.after.ks), W: R.assessWebsite(st.after.wb, st.actualSiteAfter) };
-      out.cK = R.compareKeystroke(out.b.A, out.a.A);
-      out.cW = R.compareWebsite(out.b.W, out.a.W);
-    }
-    return out;
-  }
   function m1Html(res, a) {
     if (!res.ks) return '<div class="dt-empty">這次沒有打字聲資料。</div>';
     const ks = res.ks, gt = a.kind === "gt" || a.kind === "few";
@@ -258,7 +256,7 @@
   }
   // 網站類別名稱：中文版「聊天 Chat」，英文版只寫英文（避免 Chat Chat）
   const siteName = (s) => (window.SCA_LANG === "en" ? esc(s.key) : esc(s.zh) + ' <span class="muted">' + esc(s.key) + "</span>");
-  function m2Html(res, w, which) {
+  function m2Html(res, w) {
     if (!res.wb || !w) return '<div class="dt-empty">這次沒有系統資源資料。</div>';
     let h = "";
     h += `<div class="v2-verdict"><span class="muted">判斷結果</span><b>${esc(w.labelZh)}</b>` +
@@ -271,119 +269,61 @@
       `<div class="sitebar"><div class="lab"><span>${siteName(s)}` +
       (w.actual === s.key ? ' <span class="pill lo" style="font-size:11.5px;padding:1px 8px">你選的</span>' : "") +
       `</span><span class="v2-mono">${esc(R.fmtPct(s.score))}</span></div><div class="bar ${w.actual === s.key ? "t" : "s"}"><i style="width:${(s.score * 100).toFixed(1)}%"></i></div></div>`).join("") + "</div>";
-    const cur = which === "after" ? store.get().actualSiteAfter : store.get().actualSite;
     h += '<div class="site-ask"><span class="lab">你剛剛主要在用哪類網站？<span class="muted">（選填）</span></span><div class="site-chips" role="group">' +
       R.SITES.concat([{ key: "skip", zh: "不想回答" }]).map((s) =>
-        `<button type="button" class="site-chip" data-which="${which}" data-site="${s.key}" aria-pressed="${s.key === cur}">${esc(s.zh)}</button>`).join("") + "</div></div>";
+        `<button type="button" class="site-chip" data-site="${s.key}" aria-pressed="${s.key === actualSite}">${esc(s.zh)}</button>`).join("") + "</div></div>";
     h += '<p class="muted" style="font-size:13px">各類別的百分比是模型輸出的分數（模型信心），不是正確率。</p>';
     return h;
   }
 
-  // 再次檢測後的橫幅：防禦前後的數字變化（重測前的橫幅已移除，那段資訊在偵測頁的結果卡）
-  function bannerMsg(an, verdict) {
-    const parts = [];
-    if (an.cK.status !== "na") parts.push(`字元正確率 <b>${esc(R.fmtPct(an.cK.before))} → ${esc(R.fmtPct(an.cK.after))}</b>（${STATUS_TEXT[an.cK.status]}）`);
-    if (an.cW.status !== "na") parts.push(`實際類別信心 <b>${esc(R.fmtPct(an.cW.beforeConfidence))} → ${esc(R.fmtPct(an.cW.afterConfidence))}</b>${an.cW.beforeHit !== an.cW.afterHit ? `（${an.cW.beforeHit ? "猜中" : "猜錯"}→${an.cW.afterHit ? "猜中" : "猜錯"}）` : ""}（${STATUS_TEXT[an.cW.status]}）`);
-    const label = defLabel(store.get().after.defense);
-    if (!parts.length) return `用「${esc(label)}」重測了，但<b>沒辦法比較</b>：${esc(an.cK.reason)}${an.cW.reason ? "　" + esc(an.cW.reason) : ""}`;
-    const tail = { down: "防禦有效下降。", same: "差異不大。", up: "數字反而升高了，防禦設定可能沒有生效或太弱。", na: "" }[verdict];
-    return `用「${esc(label)}」重測後：${parts.join("，")}。${tail}` + (an.cK.status === "na" ? `　（鍵盤部分${esc(an.cK.reason)}）` : "");
-  }
-  function cmpTable(an, st) {
-    const rows = [];
-    if (an.cK && an.cK.status !== "na") {
-      rows.push(`<tr><td>鍵盤聲：字元正確率</td><td class="n">${esc(R.fmtPct(an.cK.before))}</td><td class="n ${an.cK.status === "down" ? "down" : an.cK.status === "up" ? "up" : ""}">${esc(R.fmtPct(an.cK.after))}</td></tr>`);
-      rows.push(`<tr><td>整體風險等級</td><td class="n">${R.LEVEL_TEXT[an.cK.beforeLevel]}</td><td class="n ${an.cK.status === "down" ? "down" : an.cK.status === "up" ? "up" : ""}">${R.LEVEL_TEXT[an.cK.afterLevel]}</td></tr>`);
-    }
-    if (an.cW && an.cW.status !== "na") {
-      rows.push(`<tr><td>使用行為：猜中／猜錯</td><td class="n">${an.cW.beforeHit ? "猜中" : "猜錯"}</td><td class="n ${an.cW.status === "down" ? "down" : an.cW.status === "up" ? "up" : ""}">${an.cW.afterHit ? "猜中" : "猜錯"}</td></tr>`);
-      rows.push(`<tr><td>使用行為：實際類別的信心（模型信心）</td><td class="n">${esc(R.fmtPct(an.cW.beforeConfidence))}</td><td class="n ${an.cW.status === "down" ? "down" : an.cW.status === "up" ? "up" : ""}">${esc(R.fmtPct(an.cW.afterConfidence))}</td></tr>`);
-    }
-    if (!rows.length) return "";
-    return `<div class="v2-card stack"><h2 style="font-size:20px">防禦前後比較</h2><table class="cmp"><thead><tr><th>項目</th><th>未防禦（第一次）</th><th>防禦後（${esc(defLabel(st.after.defense))}）</th></tr></thead><tbody>${rows.join("")}</tbody></table>` +
-      `<p class="muted" style="font-size:14px">有效下降的定義：字元正確率下降 ≥ ${R.ACC_DELTA * 100} 個百分點或等級下降一級；網站是猜中變猜錯，或實際類別信心下降 ≥ ${R.SITE_DELTA * 100} 個百分點。其餘算「差異不大」。專題實測（多次測試結果）：字元還原 92.46% → 64.60%（防禦 A）；網站辨識 97.93% → 44.23%（防禦 B）。</p></div>`;
-  }
-
   function renderResults() {
-    const st = store.get(), root = $("df-res");
-    const hasBefore = !!(st.before && (st.before.ks || st.before.wb));
-    const src = $("df-src");
-    if (!hasBefore) {
-      src.textContent = "還沒有檢測資料。";
-      root.innerHTML = `<div class="v2-card df-hint"><p class="msg"><b>請先偵測</b>：還沒有偵測結果。先到偵測頁上傳資料或一鍵錄製；回來開啟防禦 A、B 並按「再次檢測」，這裡才會比較防禦前後的差異。</p><a class="btn primary" href="#detect">去偵測 →</a></div>`;
-      $("df-run").disabled = true;
-      $("df-pdf").disabled = true;
-      return;
-    }
-    const b = st.before;
-    src.textContent = "檢測資料：" + (b.source === "record" ? `上次一鍵錄製的內容（${b.minutes || "?"} 分鐘）` : "上次上傳的檔案") + "。";
-    $("df-run").disabled = rec.active || rec.starting || rec.busy;
-    $("df-pdf").disabled = false;
-    const hasAfter = !!st.after;
-    if (!hasAfter) {
-      // 重測前：分析結果在偵測頁，這裡不重複顯示，只留一行說明連回去
-      view = "before";
-      root.innerHTML = `<div class="v2-card df-hint"><p class="msg">第一次偵測的分析結果（辨識內容與風險總覽）在偵測頁。開啟上面的防禦 A、B，再按「再次檢測」，這裡才會顯示防禦後的結果和防禦前後比較。</p><a class="btn" href="#detect">回偵測頁看分析 →</a></div>`;
-      return;
-    }
-    const an = analyses(st);
-    const showingAfter = view === "after";
-    const shown = showingAfter ? an.a : an.b;
-    const res = showingAfter ? st.after : st.before;
-    const which = showingAfter ? "after" : "before";
-    const verdict = verdictOf(an.cK, an.cW);
-    const dirty = st.after.defense.A !== def.A || st.after.defense.B !== def.B;
-    const level = R.overallLevel(shown.A);
-    const pico = overallPico(level, verdict, true);
-
-    let h = `<div class="df-now" id="df-now"><h2>辨識結果</h2><span class="pill ${showingAfter ? "lo" : ""}">目前顯示：${esc(showingAfter ? "防禦後（" + defLabel(st.after.defense) + "）" : "未開啟防禦（第一次）")} 的結果</span>`;
-    h += `<span class="site-chips" role="group" aria-label="切換顯示"><button type="button" class="site-chip" data-view="before" aria-pressed="${!showingAfter}">看第一次</button><button type="button" class="site-chip" data-view="after" aria-pressed="${showingAfter}">看防禦後</button></span>`;
-    if (dirty) h += '<span class="notice">防禦設定已變更，請再次檢測</span>';
+    const root = $("df-res");
+    renderPdfBtn();
+    if (!hasResult()) { root.innerHTML = ""; return; }
+    const A = R.assessKeystroke(cur.ks), W = R.assessWebsite(cur.wb, actualSite), shown = { A, W };
+    const dirty = cur.defense.A !== def.A || cur.defense.B !== def.B;
+    let h = `<div class="df-now" id="df-now"><h2>檢測結果</h2><span class="pill ${cur.defense.A || cur.defense.B ? "lo" : ""}">這次檢測時：${esc(defLabel(cur.defense))}</span>`;
+    if (dirty) h += `<span class="notice">設定已和這次檢測不同：目前是「${esc(defLabel(def))}」，下面的結果是在「${esc(defLabel(cur.defense))}」下檢測的</span>`;
     h += "</div>";
-    h += `<div class="grid2"><div class="v2-card stack mod m1"><h2 style="font-size:20px">模組一・鍵盤聲學辨識</h2><p class="muted" style="font-size:14px">CNN 逐鍵辨識 → 模糊字典修正 → 語言模型（LLM）語意還原</p>${m1Html(res, shown.A)}</div>` +
-      `<div class="v2-card stack mod m2"><h2 style="font-size:20px">模組二・資源旁通道辨識</h2><p class="muted" style="font-size:14px">判斷你目前在使用哪一類網站</p>${m2Html(res, shown.W, which)}</div></div>`;
-    h += `<div class="v2-card stack mod m3"><h2 style="font-size:20px">風險總覽</h2>${tilesHtml(shown, an, showingAfter)}</div>`;
-    h += `<div class="df-banner"><img src="${IMG(pico)}" alt="" width="352" height="370"><p class="msg">${bannerMsg(an, verdict)}</p></div>`;
-    h += cmpTable(an, st);
+    h += `<div class="grid2"><div class="v2-card stack mod m1"><h2 style="font-size:20px">模組一・鍵盤聲學辨識</h2><p class="muted" style="font-size:14px">CNN 逐鍵辨識 → 模糊字典修正 → 語言模型（LLM）語意還原</p>${m1Html(cur, A)}</div>` +
+      `<div class="v2-card stack mod m2"><h2 style="font-size:20px">模組二・資源旁通道辨識</h2><p class="muted" style="font-size:14px">判斷你目前在使用哪一類網站</p>${m2Html(cur, W)}</div></div>`;
+    h += `<div class="v2-card stack mod m3"><h2 style="font-size:20px">風險總覽</h2>${tilesHtml(shown)}</div>`;
     root.innerHTML = h;
   }
 
-  // 在結果區選實際類別、切換顯示（事件委派，因為結果區每次都重畫）
+  // 在結果區選實際類別（事件委派，因為結果區每次都重畫）
   $("df-res").addEventListener("click", (e) => {
     const chip = e.target.closest(".site-chip");
     if (!chip) return;
-    if (chip.dataset.view) { view = chip.dataset.view; renderResults(); return; }
-    const st = store.get(), key = chip.dataset.which === "after" ? "actualSiteAfter" : "actualSite";
-    store.set({ [key]: st[key] === chip.dataset.site ? null : chip.dataset.site });
+    actualSite = actualSite === chip.dataset.site ? null : chip.dataset.site;
+    renderResults();
   });
-
-  // ───────── 再次檢測（防禦後重新錄製）─────────
+  // ───────── 在目前的防禦設定下檢測（獨立錄製，不需要先偵測）─────────
   const rec = { active: false, starting: false, busy: false, session: null, start: 0, durationSec: 60, timer: null, auto: null, defense: null };
   const setStatus = (text, cls) => { $("df-status").textContent = text || ""; $("df-status").className = "dt-status" + (cls ? " " + cls : ""); };
   const fmtTimer = (sec) => String(Math.floor(sec / 60)).padStart(2, "0") + ":" + String(Math.floor(sec % 60)).padStart(2, "0");
   function resetRunUi() {
     $("df-run").classList.remove("busy");
-    $("df-run-lbl").textContent = "用目前的防禦設定再次檢測";
+    $("df-run-lbl").textContent = "在目前的防禦設定下檢測";
     $("df-live").hidden = true; $("df-timer").textContent = ""; $("df-pg").style.width = "0%";
     $("df-think").hidden = true;
+    $("df-minutes").disabled = false;
   }
-  async function startRetest() {
+  async function startCheck() {
     if (rec.starting || rec.active || rec.busy || isMobile()) return;
-    const before = store.get().before;
-    if (!before) { setStatus("請先偵測：到偵測頁做第一次檢測，才有東西可以比較。", "warn"); return; }
     if (!(await window.SCA.consent.request())) return;
     rec.starting = true;
-    $("df-run").disabled = true;
+    $("df-run").disabled = true; $("df-minutes").disabled = true;
     $("df-run-lbl").textContent = "啟動中…";
     setStatus("正在啟動錄製…", "busy");
     await fetchStatus(); paintSwitches();
-    rec.defense = { A: def.A, B: def.B };
-    const minutes = Math.min(Math.max(before.minutes || 1, 1), 15);   // 沿用第一次的長度（網站模型至少要 60 筆資料）
+    rec.defense = { A: def.A, B: def.B };   // 記下「檢測當時」開了哪些防禦，結果和報告都標這個
+    const minutes = Math.min(Math.max(parseFloat($("df-minutes").value) || 1, 1), 15);   // 網站模型至少要 60 筆資料，所以最少 1 分鐘
     rec.durationSec = minutes * 60;
     const s = await E.startRecording(minutes);
     if (!s.micOk && !s.resOk) {
       setStatus("麥克風與系統資源都啟動失敗：" + [s.errors.ks, s.errors.wb].filter(Boolean).join("；"), "warn");
-      rec.starting = false; resetRunUi(); renderResults();
+      rec.starting = false; resetRunUi(); $("df-run").disabled = false; renderResults();
       return;
     }
     rec.session = s.session; rec.starting = false; rec.active = true; rec.start = Date.now();
@@ -394,16 +334,16 @@
     const warn = [];
     if (!s.micOk) warn.push("麥克風啟動失敗：" + s.errors.ks);
     if (!s.resOk) warn.push("系統資源啟動失敗：" + s.errors.wb);
-    setStatus(`錄製中（目前${def.A || def.B ? defLabel(rec.defense) : "沒有開啟任何防禦，重測結果會和第一次差不多"}）` + (warn.length ? "。注意：" + warn.join("；") : "…"), warn.length ? "warn" : "busy");
+    setStatus(`錄製中（${defLabel(rec.defense)}）` + (warn.length ? "。注意：" + warn.join("；") : "…"), warn.length ? "warn" : "busy");
     rec.timer = setInterval(() => {
       const raw = (Date.now() - rec.start) / 1000, el = Math.min(raw, rec.durationSec);
       $("df-timer").textContent = fmtTimer(el) + " / " + fmtTimer(rec.durationSec);
       $("df-pg").style.width = Math.min(100, (el / rec.durationSec) * 100) + "%";
-      if (raw >= rec.durationSec) stopRetest();
+      if (raw >= rec.durationSec) stopCheck();
     }, 200);
-    rec.auto = setTimeout(stopRetest, rec.durationSec * 1000 + 250);
+    rec.auto = setTimeout(stopCheck, rec.durationSec * 1000 + 250);
   }
-  async function stopRetest() {
+  async function stopCheck() {
     if (!rec.active) return;
     rec.active = false; rec.busy = true;
     clearInterval(rec.timer); clearTimeout(rec.auto);
@@ -419,23 +359,22 @@
       setStatus("錄製結束，皮可辨識中…", "busy");
       const wait = await E.waitResourceDone(rec.session);
       const res = await E.analyzeRecording(rec.session, {});
-      const after = { ks: res.ks && res.ks.ok ? res.ks.data : null, wb: res.wb && res.wb.ok ? res.wb.data : null, source: "record", minutes: rec.session.minutes, at: Date.now(), defense: rec.defense };
-      if (!after.ks && !after.wb) {
+      const got = { ks: res.ks && res.ks.ok ? res.ks.data : null, wb: res.wb && res.wb.ok ? res.wb.data : null, minutes: rec.session.minutes, at: Date.now(), defense: rec.defense };
+      if (!got.ks && !got.wb) {
         const errs = [res.ks && !res.ks.ok ? "鍵盤聲學：" + res.ks.error : "", res.wb && !res.wb.ok ? "資源旁通道：" + res.wb.error : "", wait.error || ""].filter(Boolean);
-        setStatus("再次檢測沒有成功：" + (errs.join("；") || "兩個模組都沒有結果"), "warn");
+        setStatus("檢測沒有成功：" + (errs.join("；") || "兩個模組都沒有結果"), "warn");
         return;
       }
-      const st = store.get();
-      view = "after";
-      store.set({ after, actualSiteAfter: st.actualSiteAfter !== null && st.actualSiteAfter !== undefined ? st.actualSiteAfter : st.actualSite });
-      const a = R.assessKeystroke(after.ks);
-      setStatus(a.warning ? "⚠ " + a.warning : "再次檢測完成，結果在下面。", a.warning ? "warn" : "");
+      cur = got; actualSite = null;   // 新的結果取代舊的；實際類別要重新選
+      pdfMsg.textContent = "";
+      const a = R.assessKeystroke(got.ks);
+      setStatus(a.warning ? "⚠ " + a.warning : "檢測完成，結果在下面。", a.warning ? "warn" : "");
       const now = $("df-now"); if (now) now.scrollIntoView({ behavior: REDUCE ? "auto" : "smooth", block: "start" });
     } finally {
-      rec.busy = false; rec.session = null; resetRunUi(); renderResults();
+      rec.busy = false; rec.session = null; resetRunUi(); $("df-run").disabled = false; renderResults();
     }
   }
-  $("df-run").addEventListener("click", () => { if (rec.active) stopRetest(); else startRetest(); });
+  $("df-run").addEventListener("click", () => { if (rec.active) stopCheck(); else startCheck(); });
   $("df-run").addEventListener("keydown", (e) => { if (rec.active && (e.key === " " || e.code === "Space" || e.key === "Enter")) e.preventDefault(); });
   document.addEventListener("keydown", (e) => {
     if (!rec.active) return;
@@ -443,30 +382,20 @@
     if (!typing && (e.key === " " || e.code === "Space")) e.preventDefault();   // 錄製中空白鍵不要捲頁
   });
 
-  // ───────── 報告 PDF（匯出目前顯示的那一份結果）─────────
+  // ───────── 下載防禦檢測報告 PDF（只輸出這一頁這次的結果）─────────
   $("df-pdf").addEventListener("click", async () => {
-    const st = store.get();
-    const res = st.after && view === "after" ? st.after : st.before;
-    const msg = $("df-msg");
-    if (!res || !(res.ks || res.wb)) { msg.textContent = "請先偵測，沒有可以輸出的辨識結果。"; return; }
-    const btn = $("df-pdf"), label = "下載報告 PDF";
-    btn.disabled = true; btn.textContent = "產生報告中…"; msg.textContent = "";
+    if (!hasResult()) { pdfMsg.textContent = "還沒有檢測結果，請先在目前的防禦設定下檢測。"; return; }
+    const btn = $("df-pdf"), label = btn.textContent;
+    pdfBusy = true; renderPdfBtn(); btn.textContent = "產生報告中…"; pdfMsg.textContent = "";
     try {
-      const r = await fetch("/api/report/pdf", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ generated_at: new Date().toISOString(), keystroke: res.ks || null, website: res.wb || null }) });
-      if (!r.ok) {
-        let m = `伺服器回應 ${r.status}`;
-        try { const j = await r.json(); if (j && j.error) m = j.error; } catch (_) { /* 不是 JSON */ }
-        throw new Error(m);
-      }
-      const url = URL.createObjectURL(await r.blob());
-      const a = document.createElement("a"); a.href = url; a.download = "pico_analysis_report.pdf";
-      document.body.appendChild(a); a.click(); a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      msg.textContent = st.after && view === "after" ? "已下載「防禦後」這份結果的報告。" : "已下載報告。";
-    } catch (err) { msg.textContent = "產生報告失敗：" + err.message; }
-    finally { btn.textContent = label; btn.disabled = !(store.get().before); }
+      await E.downloadReportPdf({
+        generated_at: new Date().toISOString(), kind: "defense", defense: { A: !!cur.defense.A, B: !!cur.defense.B },
+        actual_site: E.reportSite(actualSite), keystroke: cur.ks || null, website: cur.wb || null,
+      }, "sca_defense_report.pdf");
+      pdfMsg.textContent = "已下載防禦檢測報告。";
+    } catch (err) { pdfMsg.textContent = "產生報告失敗：" + err.message; }
+    finally { pdfBusy = false; btn.textContent = label; renderPdfBtn(); }
   });
-
   // ───────── 讓防禦常駐：下載桌面版（沒有安裝檔時顯示說明，不是 404）─────────
   async function checkAppInfo() {
     const btn = $("df-cta-btn"), note = $("df-cta-note");
@@ -486,7 +415,6 @@
   }
   window.addEventListener("hashchange", () => { updatePolling(); if (isActive()) onEnter(); });
   document.addEventListener("visibilitychange", updatePolling);
-  store.subscribe(renderResults);
   window.addEventListener("sca-lang", renderResults);   // 切換語言時重畫
   paintSwitches(); renderResults(); checkAppInfo();
   if (isActive()) onEnter();

@@ -225,8 +225,6 @@
 .v2 .rk.lvl.lo{background:var(--blue-soft);border-color:transparent}
 .v2 .rk.lvl.lo .big{color:var(--blue)}
 .v2 .rk-note{font-size:13px;color:var(--muted)}
-.v2 .df-hint{display:flex;align-items:center;justify-content:space-between;gap:14px 20px;flex-wrap:wrap;padding:18px 24px}
-.v2 .df-hint .msg{margin:0;flex:1 1 320px;max-width:44em}
 .v2 .rp-rows{display:flex;flex-direction:column}
 .v2 .rp-row{display:grid;grid-template-columns:132px minmax(0,1fr);gap:14px;align-items:baseline;padding:12px 0;border-bottom:1px solid var(--line)}
 .v2 .rp-row:last-child{border-bottom:none}
@@ -236,11 +234,6 @@
 @media(max-width:600px){
 .v2 .rp-row{grid-template-columns:minmax(0,1fr);gap:4px}
 }
-.v2 .cmp{width:100%;border-collapse:collapse;font-size:15px}
-.v2 .cmp th,.v2 .cmp td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}
-.v2 .cmp th{font-size:13px;color:var(--muted);font-weight:700}
-.v2 .cmp td.n{font-family:var(--mono);font-weight:700}
-.v2 .cmp td.n.down{color:var(--teal)}
 .v2 .rp-msg{font-size:14px;color:var(--teal)}
 .v2 .rp-msg:empty{display:none}
 @media(prefers-reduced-motion:reduce){
@@ -262,7 +255,6 @@
 .v2 .lg i.d{background:var(--clay)}
 .v2 .df-now{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .v2 .df-now .pill{font-size:14px;padding:5px 14px}
-.v2 .rk-was{font-size:13px;color:var(--muted)}
 .v2 #v-defense [hidden]{display:none!important}
 .v2 .hv .hv-rows{display:flex;flex-direction:column;gap:16px}
 .v2 .hv-row .lab{display:flex;justify-content:space-between;align-items:baseline;font-size:15px;margin-bottom:6px}
@@ -308,7 +300,6 @@
 .v2 .v2-mono,.v2 .paper .yr,.v2 .paper .stat,.v2 .bignum,.v2 .compare td.b,.v2 .compare td.a,.v2 .plan .plan-t,.v2 .kpi b{font-family:inherit;font-variant-numeric:tabular-nums}
 .v2 .trace .out,.v2 .rp-row .v,.v2 .cx-c .v.v2-mono,.v2 .typein,.v2 .typebox,.v2 #ks-events,.v2 .v2-stage .tx{font-family:var(--mono)}
 .v2 .eyebrow{color:var(--muted);font-weight:500;font-size:15px}
-.v2 .rp-src{color:var(--muted);font-size:16px}
 .v2 .view>.wrap.stack-lg{gap:56px}
 .v2 #v-home>.wrap.stack-lg{gap:clamp(80px,9vw,136px)}
 .v2 .v2-card,.v2 .paper,.v2 .v2-panel,.v2 .rk,.v2 .dt-mod,.v2 .rec-box,.v2 .vz,.v2 .trace .tr,.v2 .dt-empty{border-color:transparent;box-shadow:none}
@@ -325,7 +316,7 @@
 .v2 .rk.lvl.lo{background:var(--blue-soft)}
 .v2 .dz{border-color:color-mix(in srgb,var(--teal) 40%,transparent);background:var(--surface-2)}
 .v2 .dz:hover,.v2 .dz.over{background:var(--teal-soft)}
-.v2 .rp-row,.v2 .cmp th,.v2 .cmp td,.v2 .cx-row{border-color:var(--surface-3)}
+.v2 .rp-row,.v2 .cx-row{border-color:var(--surface-3)}
 .v2 .btn{background:var(--surface-2);border-color:transparent;transition:background .15s,transform .1s,color .15s}
 .v2 .btn:hover{background:var(--surface-3)}
 .v2 .btn:active{transform:scale(.97)}
@@ -531,17 +522,8 @@
   .v2 .rec-box .rec-mobile-note{display:block}
 }
 
-/* =====================================================================
-   防禦與檢測報告頁補充（設計稿的 .pk-banner 被轉換腳本略過了，這裡補回，改名 df-banner）
-   ===================================================================== */
-.v2 .df-banner{display:flex;gap:18px;align-items:center;background:var(--teal-soft);border:1px solid #bfe3d6;border-radius:var(--r-lg);padding:20px 24px}
-.v2 .df-banner img{width:84px;height:auto;flex:none}
-.v2 .df-banner .msg{margin:0;font-size:17px;font-weight:500;line-height:1.6}
-.v2 .df-banner .msg b{color:var(--teal)}
-@media(max-width:600px){.v2 .df-banner{flex-direction:column;align-items:flex-start}}
 .v2 .rk.lvl.na{background:var(--surface-2)}
 .v2 .rk.lvl.na .big{font-size:clamp(28px,4.5vw,40px);color:var(--muted)}
-.v2 .cmp td.n.up{color:var(--clay)}
 .v2 .df-card-status{margin:0;font-size:13.5px;color:var(--muted);min-height:1.2em}
 .v2 .df-card-status.on{color:var(--teal);font-weight:700}
 .v2 .df-card-status.err{color:var(--clay)}
@@ -549,7 +531,6 @@
 .v2 .df-meter[hidden]{display:none}
 .v2 .cta .cta-note{margin:0;font-size:15px;color:rgba(255,255,255,.92)}
 .v2 .cta .cta-note[hidden],.v2 .cta .btn[hidden]{display:none}
-.v2 .df-now .site-chips{margin-left:auto}
 .v2 #df-mobile-note{display:none;margin:0;font-size:14.5px;color:var(--muted)}
 @media(max-width:760px){
   .v2 #df-mobile-note{display:block}
@@ -607,3 +588,7 @@ html.tour-lock{overflow:hidden}
 .v2 #v-game .game-note{display:none;margin:0;padding:8px 20px;background:var(--warn-soft);color:var(--warn);font-size:14px;font-weight:700;text-align:center}
 html[lang="en"] .v2 #v-game .game-note{display:block}
 .v2 #v-game .game-frame{display:block;width:100%;border:0;background:transparent;height:calc(100vh - var(--hdr,72px) - var(--note,0px));height:calc(100dvh - var(--hdr,72px) - var(--note,0px));min-height:300px}
+
+/* 偵測頁：結果區上方的「下載偵測報告 PDF」列（#52） */
+.v2 .dt-pdfbar{display:flex;align-items:center;justify-content:flex-end;gap:14px;flex-wrap:wrap}
+.v2 #df-minutes{width:84px}

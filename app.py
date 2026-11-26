@@ -477,9 +477,28 @@ def _sentence_bleu(pred, ref):
     return bp * math.exp(log_sum)
 
 
+# 報告種類與使用者可選的實際網站類別（白名單；其他值一律忽略）
+_REPORT_KINDS = {"detect": "旁通道偵測報告", "defense": "防禦檢測報告"}
+_REPORT_SITES = {"Chat": "聊天 Chat", "Search": "搜尋 Search", "Video": "影音 Video", "Game": "遊戲 Game"}
+
+
+def _report_defense_label(defense):
+    """{A, B} → 「防禦 A 開・防禦 B 關」。不是 dict 就回 None。"""
+    if not isinstance(defense, dict):
+        return None
+    on = lambda v: "開" if v is True else "關"  # noqa: E731  只有明確的 True 才算開
+    return f"防禦 A {on(defense.get('A'))}・防禦 B {on(defense.get('B'))}"
+
+
 def _build_report_pdf(data):
-    """依結果卡樣式產生單頁 PDF（綜合判斷 / 模組一 / 模組二 / 特徵佐證）。"""
+    """依結果卡樣式產生單頁 PDF（標題 / 綜合判斷 / 模組一 / 模組二 / 綜合統整）。
+
+    data["kind"]：detect（旁通道偵測報告）或 defense（防禦檢測報告，另外寫出檢測時開啟的防禦）。
+    報告只放這一次的結果，沒有任何比較。PDF 在記憶體產生，不存檔、不寫 log。
+    所有放進 Paragraph 的文字（辨識結果、使用者輸入、標籤）都先做 XML 跳脫，免得 <b>、& 被當成標記。
+    """
     import io as _io
+    from xml.sax.saxutils import escape as _xml_escape
 
     from reportlab.lib import colors
     from reportlab.lib.pagesizes import A4
@@ -582,25 +601,47 @@ def _build_report_pdf(data):
     rvalR = ParagraphStyle("rvl", fontName=font, fontSize=13, leading=17, textColor=C_INK, alignment=2)
     rmetaR = ParagraphStyle("rm", fontName=font, fontSize=9.5, leading=13, textColor=C_MUTED, alignment=2)
 
+    def esc(v):
+        """放進 Paragraph 前的 XML 跳脫（& < >）；None 當空字串。"""
+        return _xml_escape("" if v is None else str(v))
+
     ks = data.get("keystroke") or {}
     wb = data.get("website") or {}
     site = wb.get("site") or {}
     generated_at = data.get("generated_at") or ""
+    kind = data.get("kind") if data.get("kind") in _REPORT_KINDS else "detect"
+    is_defense = kind == "defense"
+    def_label = _report_defense_label(data.get("defense")) if is_defense else None
+    actual_site = data.get("actual_site") if data.get("actual_site") in _REPORT_SITES else None
 
     story = []
+
+    # 標題（偵測報告／防禦檢測報告）；防禦檢測報告另外寫出檢測當時開啟的防禦
+    title_st = ParagraphStyle("ttl", fontName=font, fontSize=18, leading=24, textColor=C_INK)
+    if def_label:   # 標題左、檢測當時開啟的防禦靠右，同一列（省一行高度，報告維持一頁）
+        dfl = ParagraphStyle("dfl", fontName=font, fontSize=10.5, leading=15, textColor=C_MINT_TX, alignment=2)
+        ttab = Table([[Paragraph(esc(_REPORT_KINDS[kind]), title_st),
+                       Paragraph(f"檢測時開啟的防禦<br/><b>{esc(def_label)}</b>", dfl)]], colWidths=[85 * mm, 85 * mm])
+        ttab.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "BOTTOM"), ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                                  ("RIGHTPADDING", (0, 0), (-1, -1), 0), ("TOPPADDING", (0, 0), (-1, -1), 0),
+                                  ("BOTTOMPADDING", (0, 0), (-1, -1), 0)]))
+        story.append(ttab)
+    else:
+        story.append(Paragraph(esc(_REPORT_KINDS[kind]), title_st))
+    story.append(Spacer(1, 8))
 
     # 頁首：綜合判斷 + 分析時間
     lab = site.get("label")
     if lab and ks.get("corrected"):
-        summary = f"偵測到 {lab} 使用中，鍵盤輸入已完整還原"
+        summary = f"偵測到 {esc(lab)} 使用中，鍵盤輸入已完整還原"
     elif lab:
-        summary = f"偵測到 {lab} 使用中"
+        summary = f"偵測到 {esc(lab)} 使用中"
     elif ks.get("corrected"):
-        summary = f"鍵盤輸入還原為「{ks.get('corrected')}」"
+        summary = f"鍵盤輸入還原為「{esc(ks.get('corrected'))}」"
     else:
-        summary = "本次偵測結果"
+        summary = "本次檢測結果" if is_defense else "本次偵測結果"
     htab = Table([[[Paragraph("綜合判斷", label), Paragraph(summary, head)],
-                   [Paragraph("分析時間", rlabR), Paragraph(generated_at, rvalR)]]],
+                   [Paragraph("分析時間", rlabR), Paragraph(esc(generated_at), rvalR)]]],
                  colWidths=[120 * mm, 50 * mm])
     htab.setStyle(TableStyle([
         ("VALIGN", (0, 0), (-1, -1), "TOP"),
@@ -608,7 +649,7 @@ def _build_report_pdf(data):
         ("TOPPADDING", (0, 0), (-1, -1), 0),
     ]))
     story.append(htab)
-    story.append(Spacer(1, 14))
+    story.append(Spacer(1, 10))
     story.append(HRule())
     story.append(Spacer(1, 12))
 
@@ -636,7 +677,7 @@ def _build_report_pdf(data):
         story.append(Spacer(1, 8))
 
         def _kv(lbl_, val_):
-            t = Table([[Paragraph(lbl_, rlbl), Paragraph(val_ or "（空）", rval)]],
+            t = Table([[Paragraph(lbl_, rlbl), Paragraph(esc(val_) or "（空）", rval)]],
                       colWidths=[26 * mm, CW - 26 * mm])
             t.setStyle(TableStyle([
                 ("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0),
@@ -647,7 +688,7 @@ def _build_report_pdf(data):
         gt = ks.get("ground_truth")
         if gt:
             gtVal = ParagraphStyle("gtv", fontName=font, fontSize=10.5, leading=15, textColor=C_MINT_TX)
-            gtrow = Table([[Paragraph("Ground Truth", rlbl), Paragraph(gt, gtVal)]],
+            gtrow = Table([[Paragraph("Ground Truth", rlbl), Paragraph(esc(gt), gtVal)]],
                           colWidths=[26 * mm, CW - 26 * mm])
             gtrow.setStyle(TableStyle([
                 ("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0),
@@ -667,7 +708,7 @@ def _build_report_pdf(data):
         if ov is not None:
             story.append(Spacer(1, 8))
             ovp = Pill(f"重疊率 {int(round(float(ov) * 100))}%")
-            ot = Table([[ovp, Paragraph(ov_note or "", note)]],
+            ot = Table([[ovp, Paragraph(esc(ov_note), note)]],
                        colWidths=[ovp.width + 8, CW - ovp.width - 8])
             ot.setStyle(TableStyle([
                 ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
@@ -713,7 +754,7 @@ def _build_report_pdf(data):
             at.setStyle(TableStyle(ast))
             story.append(at)
 
-        story.append(Spacer(1, 14))
+        story.append(Spacer(1, 10))
         story.append(HRule())
         story.append(Spacer(1, 12))
 
@@ -722,7 +763,7 @@ def _build_report_pdf(data):
     if scores:
         windows = wb.get("windows")
         m2h = Table([[Paragraph("模組二　資源旁通道辨識", sect),
-                      Paragraph(f"分析視窗數 {windows}" if windows is not None else "", rmetaR)]],
+                      Paragraph(f"分析視窗數 {esc(windows)}" if windows is not None else "", rmetaR)]],
                     colWidths=[120 * mm, 50 * mm])
         m2h.setStyle(TableStyle([
             ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
@@ -735,12 +776,19 @@ def _build_report_pdf(data):
         top = ordered[0][1] or 1
         for i, (name, sc) in enumerate(ordered):
             story.append(ScoreBar(name, float(sc) / float(top), _fmt_pct(sc), strong=(i == 0)))
-            story.append(Spacer(1, 8))
+            story.append(Spacer(1, 5))
+
+        if actual_site:
+            hit = lab == actual_site
+            story.append(Spacer(1, 6))
+            story.append(Paragraph(
+                f"你選填的實際類別：<b>{esc(_REPORT_SITES[actual_site])}</b>，判斷結果{'猜中' if hit else '猜錯'}。",
+                ParagraphStyle("act", fontName=font, fontSize=10, leading=15, textColor=C_MUTED)))
 
         src = wb.get("file")
         if src:
             story.append(Spacer(1, 8))
-            story.append(Paragraph(f"來源　{src}",
+            story.append(Paragraph(f"來源　{esc(src)}",
                                    ParagraphStyle("src", fontName=font, fontSize=9, textColor=C_FAINT)))
 
     # ── 綜合統整（兩模組結果的白話整合，放在最下面）──
@@ -749,7 +797,7 @@ def _build_report_pdf(data):
     if ks_ok or wb_ok:
         sum_body = ParagraphStyle("sumb", fontName=font, fontSize=10.5, leading=17,
                                   textColor=C_INK, wordWrap="CJK", spaceAfter=5)
-        story.append(Spacer(1, 14))
+        story.append(Spacer(1, 10))
         story.append(HRule())
         story.append(Spacer(1, 12))
         story.append(Paragraph("綜合統整", sect))
@@ -764,12 +812,12 @@ def _build_report_pdf(data):
                 w = _word_acc(m1_text, gt)
                 b = _sentence_bleu(m1_text, gt)
                 story.append(Paragraph(
-                    f"<b>模組一 · 鍵盤聲學：</b>從打字聲最終還原為「{m1_text}」。對照實際輸入，"
+                    f"<b>模組一 · 鍵盤聲學：</b>從打字聲最終還原為「{esc(m1_text)}」。對照實際輸入，"
                     f"字元準確率 {_fmt_pct(c)}、單字準確率 {_fmt_pct(w)}、句子重疊率(BLEU) {_fmt_pct(b)}；"
                     f"經 CNN → 模糊修正 → 語意修正三階段後品質逐步提升。", sum_body))
             else:
                 story.append(Paragraph(
-                    f"<b>模組一 · 鍵盤聲學：</b>從打字聲最終還原為「{m1_text}」"
+                    f"<b>模組一 · 鍵盤聲學：</b>從打字聲最終還原為「{esc(m1_text)}」"
                     f"（本次無實際按鍵可對照，故未計算準確率）。", sum_body))
 
         if wb_ok:
@@ -777,23 +825,24 @@ def _build_report_pdf(data):
             ordered = sorted(site["all_scores"].items(), key=lambda kv: kv[1], reverse=True)
             gap = ""
             if len(ordered) >= 2:
-                gap = f"，明顯高於第二名「{ordered[1][0]}」（{_fmt_pct(ordered[1][1])}）"
+                gap = f"，明顯高於第二名「{esc(ordered[1][0])}」（{_fmt_pct(ordered[1][1])}）"
             story.append(Paragraph(
-                f"<b>模組二 · 資源旁通道：</b>從系統資源使用模式判定目前最可能在使用「{lab}」，"
+                f"<b>模組二 · 資源旁通道：</b>從系統資源使用模式判定目前最可能在使用「{esc(lab)}」，"
                 f"信心 {_fmt_pct(site.get('confidence'))}{gap}。", sum_body))
 
         if ks_ok and wb_ok:
             lab = site.get("label", "—")
+            tail = (f"以上是在「{esc(def_label)}」下檢測時，攻擊者仍然讀得出的內容。" if def_label
+                    else "建議搭配防禦機制（打字聲遮蔽、資源掩護雜訊）降低暴露。")
             story.append(Paragraph(
-                f"<b>綜合判斷：</b>此裝置在使用「{lab}」的同時，打字內容也被還原為「{m1_text}」——"
-                f"代表「正在用哪個網站／App」與「打了什麼」都可能經由旁通道被推斷出來，"
-                f"建議搭配防禦機制（打字聲遮蔽、資源掩護雜訊）降低暴露。", sum_body))
+                f"<b>綜合判斷：</b>此裝置在使用「{esc(lab)}」的同時，打字內容也被還原為「{esc(m1_text)}」——"
+                f"代表「正在用哪個網站／App」與「打了什麼」都可能經由旁通道被推斷出來，{tail}", sum_body))
 
     buf = _io.BytesIO()
     doc = SimpleDocTemplate(
         buf, pagesize=A4,
-        leftMargin=20 * mm, rightMargin=20 * mm, topMargin=22 * mm, bottomMargin=20 * mm,
-        title="旁通道偵測辨識報告",
+        leftMargin=20 * mm, rightMargin=20 * mm, topMargin=15 * mm, bottomMargin=14 * mm,
+        title=_REPORT_KINDS[kind],
     )
     doc.build(story)
     return buf.getvalue()
@@ -839,17 +888,33 @@ def download_defense():
     return send_from_directory(DOWNLOADS_DIR, name, as_attachment=True)
 
 
+def _log_error_location(what, exc):
+    """錯誤只記「例外類別」與「最後一層出錯的 檔名:行號」。
+    不記例外訊息、不記 traceback 的程式碼與變數內容、不記請求內容（報告裡有使用者的辨識結果與輸入）。"""
+    tb = exc.__traceback__
+    while tb is not None and tb.tb_next is not None:
+        tb = tb.tb_next
+    where = f"{os.path.basename(tb.tb_frame.f_code.co_filename)}:{tb.tb_lineno}" if tb is not None else "?"
+    app.logger.error("%s：%s（%s）", what, type(exc).__name__, where)
+
+
 @app.route("/api/report/pdf", methods=["POST"])
 def report_pdf():
+    """產生 PDF 報告。請求：{kind: "detect"|"defense", defense: {A, B}, actual_site, keystroke, website, generated_at}。
+    只放這一次的結果；PDF 在記憶體產生後直接回傳，伺服器不存檔、不把請求內容寫進 log。"""
     data = request.get_json(force=True, silent=True) or {}
+    kind = data.get("kind") if data.get("kind") in _REPORT_KINDS else "detect"
     if not (data.get("keystroke") or data.get("website")):
-        return jsonify({"success": False, "error": "沒有可輸出的辨識結果，請先完成一次偵測。"}), 400
+        what = "防禦檢測" if kind == "defense" else "偵測"
+        return jsonify({"success": False, "error": f"沒有可輸出的辨識結果，請先完成一次{what}。"}), 400
+    if kind == "defense" and _report_defense_label(data.get("defense")) is None:
+        return jsonify({"success": False, "error": "防禦檢測報告需要附上檢測時的防禦設定（defense）。"}), 400
     try:
         pdf_bytes = _build_report_pdf(data)
     except ImportError as e:
-        # 缺的不一定是 reportlab：把真正的例外與 traceback 記到伺服器 log，
+        # 缺的不一定是 reportlab：log 記例外類別、缺少的模組名稱與出錯位置（模組名稱是程式碼層級的資訊，不是使用者內容）；
         # 畫面訊息也帶上缺少的模組名稱，避免被「請安裝 reportlab」誤導。
-        app.logger.exception("產生 PDF 時 import 失敗（缺少模組：%s）", getattr(e, "name", None) or e)
+        _log_error_location(f"產生 PDF 時 import 失敗（缺少模組：{getattr(e, 'name', None) or '?'}）", e)
         return jsonify({
             "success": False,
             "error": f"產生 PDF 時缺少套件（{getattr(e, 'name', None) or e}）。"
@@ -857,13 +922,13 @@ def report_pdf():
                      "或重新執行 setup_windows.bat / setup_mac.sh 安裝套件。",
         }), 500
     except Exception as e:  # noqa: BLE001
-        app.logger.exception("產生 PDF 報告失敗")
-        return jsonify({"success": False, "error": f"產生報告時發生錯誤：{e}"}), 500
+        _log_error_location("產生 PDF 報告失敗", e)
+        return jsonify({"success": False, "error": f"產生報告時發生錯誤（{type(e).__name__}）。"}), 500
 
     return Response(
         pdf_bytes,
         mimetype="application/pdf",
-        headers={"Content-Disposition": 'attachment; filename="pico_analysis_report.pdf"'},
+        headers={"Content-Disposition": f'attachment; filename="sca_{kind}_report.pdf"'},
     )
 
 
