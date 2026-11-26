@@ -601,9 +601,9 @@ html.tour-lock{overflow:hidden}
 /* 內容寬度全站統一 1280px（頁首、頁尾、各頁左緣對齊）。長段落自己限制一行的寬度（約 40em），不要一路拉到卡片邊 */
 .v2 #v-home .about > p,.v2 #v-enterprise details.faq p,.v2 #v-detect .v2-card > p.muted,.v2 #v-detect details.adv p{max-width:40em}
 
-/* ===== 偵探遊戲頁（#48）：遊戲放在 iframe 裡，樣式與主站完全隔離。全寬、深色，不套 1280px 內容寬度。
+/* ===== 偵探遊戲頁（#48）：遊戲放在 iframe 裡，樣式與主站完全隔離。全寬，不套 1280px 內容寬度。
    高度＝視窗高度減頁首（頁首高度由 script.js 量好放進 --hdr；英文提示列的高度放進 --note），遊戲在 iframe 內自己捲動。 ===== */
 .v2 #v-game.view{padding:0}
 .v2 #v-game .game-note{display:none;margin:0;padding:8px 20px;background:var(--warn-soft);color:var(--warn);font-size:14px;font-weight:700;text-align:center}
 html[lang="en"] .v2 #v-game .game-note{display:block}
-.v2 #v-game .game-frame{display:block;width:100%;border:0;background:#142126;height:calc(100vh - var(--hdr,72px) - var(--note,0px));height:calc(100dvh - var(--hdr,72px) - var(--note,0px));min-height:300px}
+.v2 #v-game .game-frame{display:block;width:100%;border:0;background:transparent;height:calc(100vh - var(--hdr,72px) - var(--note,0px));height:calc(100dvh - var(--hdr,72px) - var(--note,0px));min-height:300px}

@@ -1,0 +1,25 @@
+/* ===== 淺色主題：和 SCA Monitor 主站一致 ===== */
+body{background:linear-gradient(180deg,#fbeceb 0%,#f8e3e3 100%)!important;background-image:linear-gradient(180deg,#fbeceb 0%,#f8e3e3 100%)!important;color:#111b26}
+/* 遊戲內頁首和頁面背景同色（透明＝直接露出 body 的淺粉紅漸層），只留底線，避免和主站白色頁首疊成兩條 */
+.topbar{background:transparent!important;border-bottom:1px solid #e3d3d3!important;box-shadow:none!important}
+.prologue-intro h1,.title-copy h1,.gs h1{color:#111b26!important;text-shadow:none!important}
+.prologue-intro p{color:#566474!important}
+.btn{box-shadow:3px 3px 0 #c9d2dc!important}
+#g-root .btn,.sheet-wrap .btn{background:#0b7a60!important;border-color:#0b7a60!important;color:#fff!important}
+#g-root .btn.ghost,.sheet-wrap .btn.ghost{background:#fff!important;border-color:#c9d2dc!important;color:#111b26!important}
+.btn:hover{background:#08664f!important;color:#fff!important}
+#g-root .btn.ghost:hover,.sheet-wrap .btn.ghost:hover{background:#f3f6f9!important;color:#111b26!important}
+.desktop-workspace{background:linear-gradient(145deg,#dcf1e9,#e8f3ee 55%,#f1f6f3)!important}
+/* 對話框背後的遮罩維持深色半透明，讓對話框清楚浮在上面 */
+.sheet-wrap,.desktop-overlay{background:rgba(17,27,38,.55)!important}
+/* 場景上的小標題與對話框標題用主站墨色 */
+.bubble.dialogue-box>b,.bubble b{color:#0b7a60!important}
+/* 序章模擬視窗：原本偏淡的小字加深，達到可讀對比 */
+.contact small,.chat-heading small,.chat-time,.chat-empty,.chat-delivered{color:#566474!important}
+.contact-avatar{background:#3f7e70!important;border-color:#2f6457!important;color:#fff!important}
+.contact-avatar.second{background:#6e7758!important;border-color:#565e44!important}
+.contact.active small{color:#3f4b57!important}
+
+/* 對比補強（#50 對比測試）：交接包的琥珀色 #9a6200 放在淺粉紅／淺藍灰底上只有 4.1～4.2，低於 4.5，這幾處加深一階；輸入框預設的 placeholder 灰字也只有 4.25 */
+.title-prologue,.title-chapter b,#journal>b,#commission>b{color:#855300!important}
+.typebox::placeholder{color:#566474;opacity:1}
