@@ -29,6 +29,8 @@ import uuid
 import pandas as pd
 import psutil
 
+from models.job_registry import JobRegistry
+
 try:
     import requests
 except ImportError:
@@ -137,17 +139,19 @@ def _sample_once(prev_net, dt):
 
 
 class RecordingJob:
-    """一次錄製工作。用 class 變數當簡易的記憶體內工作清單（單機使用足夠）。"""
+    """一次資源錄製工作。只放在記憶體（REGISTRY），錄製結束後最多保留 10 分鐘就自動刪除（#54）。"""
 
-    _jobs = {}
-    _jobs_lock = threading.Lock()
+    REGISTRY = JobRegistry()
 
-    def __init__(self, duration_sec, interval_sec=1.0):
+    def __init__(self, duration_sec, interval_sec=1.0, source="other"):
         self.id = uuid.uuid4().hex[:12]
+        self.source = source  # 哪一頁開始的（detect／defense），開始新錄製時用來刪同一來源的舊工作
+        self._discarded = False
+        self._rows_lock = threading.Lock()
         self.duration_sec = duration_sec
         self.interval_sec = interval_sec
         self.rows = []
-        self.status = "recording"  # recording | done | stopped | error
+        self.status = "recording"  # recording | done | stopped | error | deleted
         self.error = None
 
         from models.website import lhm_recorder
@@ -160,20 +164,34 @@ class RecordingJob:
         self._thread = threading.Thread(target=self._run, daemon=True)
 
     @classmethod
-    def start(cls, duration_sec, interval_sec=1.0):
-        job = cls(duration_sec, interval_sec)
-        with cls._jobs_lock:
-            cls._jobs[job.id] = job
+    def start(cls, duration_sec, interval_sec=1.0, source="other"):
+        cls.REGISTRY.drop_source(source)  # 同一來源的舊紀錄立即刪除
+        job = cls(duration_sec, interval_sec, source)
+        cls.REGISTRY.add(job)
         job._thread.start()
         return job
 
     @classmethod
     def get(cls, job_id):
-        with cls._jobs_lock:
-            return cls._jobs.get(job_id)
+        return cls.REGISTRY.get(job_id)
 
     def stop(self):
         self._stop_flag.set()
+
+    def discard(self):
+        """真的刪除：讓取樣執行緒結束並清空資料。可重複呼叫。"""
+        self._discarded = True
+        self._stop_flag.set()
+        with self._rows_lock:
+            self.rows = []
+        self.status = "deleted"
+
+    def _finish(self, status):
+        """錄製結束：記下狀態並開始 10 分鐘的保留計時（已被刪除的工作不再改狀態）。"""
+        if self._discarded:
+            return
+        self.status = status
+        self.REGISTRY.arm(self)
 
     def _run(self):
         try:
@@ -184,16 +202,21 @@ class RecordingJob:
             n_samples = max(int(round(self.duration_sec / self.interval_sec)), floor)
             for _ in range(n_samples):
                 # 已達最低可用列數後，收到停止才真的停；未達門檻前繼續補，確保模組二有足夠資料
+                if self._discarded:
+                    return
                 if self._stop_flag.is_set() and len(self.rows) >= floor:
-                    self.status = "stopped"
+                    self._finish("stopped")
                     return
                 time.sleep(self.interval_sec)
                 row, prev_net = _sample_once(prev_net, self.interval_sec)
-                self.rows.append(row)
-            self.status = "done"
+                with self._rows_lock:
+                    if self._discarded:
+                        return
+                    self.rows.append(row)
+            self._finish("done")
         except Exception as e:  # noqa: BLE001
             self.error = str(e)
-            self.status = "error"
+            self._finish("error")
 
     def progress(self):
         elapsed = min(len(self.rows) * self.interval_sec, self.duration_sec)
@@ -210,4 +233,5 @@ class RecordingJob:
         }
 
     def to_dataframe(self):
-        return pd.DataFrame(self.rows)
+        with self._rows_lock:
+            return pd.DataFrame(list(self.rows))
