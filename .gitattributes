@@ -10,3 +10,9 @@
 *.mp4 binary
 *.jpg binary
 *.png binary
+
+# 偵探遊戲：原始碼與建置產物固定用 LF（build.cjs 的定位點含換行字元，CRLF 會讓建置靜靜漏掉整段功能，#50）
+games/piko-cafe/** text eol=lf
+static/games/piko-cafe/** text eol=lf
+games/piko-cafe/**/*.png binary
+static/games/piko-cafe/**/*.png binary

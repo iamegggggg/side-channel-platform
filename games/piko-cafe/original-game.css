@@ -1,7 +1,7 @@
 .bubble b{display:block;font-size:13px;color:var(--teal);margin-bottom:2px;font-weight:700}
 
 /* buttons inside game + sheet */
-#g-root .btn,.sheet-wrap .btn{background:var(--teal);border-color:var(--teal);color:#fff;min-height:48px}
+#g-root .btn,.sheet-wrap .btn{background:var(--teal);border-color:var(--teal);color:#111b26;min-height:48px}
 #g-root .btn.ghost,.sheet-wrap .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
 #g-root .btn:disabled{opacity:.4}
 #g-root .panel{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px;margin:16px 0}
@@ -12,7 +12,7 @@
 .route li{position:relative;margin-bottom:14px}
 .node{display:flex;gap:14px;align-items:center;width:100%;text-align:left;background:var(--surface);border:2px solid var(--line);border-radius:16px;padding:12px 14px 12px 8px;cursor:pointer;color:var(--ink)}
 .node .num{flex:0 0 34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:900;background:var(--surface-2);color:var(--muted);position:relative;z-index:1}
-.node.open{border-color:var(--teal)} .node.open .num{background:var(--teal);color:#fff}
+.node.open{border-color:var(--teal)} .node.open .num{background:var(--teal);color:#111b26}
 .node.done .num{background:var(--teal-soft);color:var(--teal)}
 .node:disabled{opacity:.5;cursor:not-allowed}
 .node .t{font-weight:700} .node .d{font-size:14px;color:var(--muted)}
@@ -23,10 +23,10 @@
 .cap{background:var(--surface-2);border:1px solid var(--line);border-bottom:5px solid var(--line);border-radius:10px;padding:10px 16px;font-weight:700;min-width:60px;transition:transform .06s;color:var(--ink)}
 .cap:active{transform:translateY(3px);border-bottom-width:2px}
 .cap.wide{min-width:120px}
-.cap.right{background:var(--teal);color:#fff;border-color:var(--teal)}
+.cap.right{background:var(--teal);color:#111b26;border-color:var(--teal)}
 .cap.wrong{opacity:.4}
 .mystery{display:flex;align-items:center;gap:14px;margin:12px 0 16px}
-.play{width:62px;height:62px;border-radius:50%;border:0;background:var(--clay);color:#fff;display:grid;place-items:center;cursor:pointer}
+.play{width:62px;height:62px;border-radius:50%;border:0;background:var(--clay);color:#111b26;display:grid;place-items:center;cursor:pointer}
 .play svg{width:26px;height:26px}
 
 /* decode */
@@ -91,7 +91,7 @@ ul.learn li{margin:6px 0}
 .chip .t{font-weight:700} .chip .d{font-size:13px;color:var(--muted)}
 
 /* bottom sheet */
-.sheet-wrap{position:fixed;inset:0;background:rgba(8,12,36,.5);display:flex;align-items:flex-end;justify-content:center;z-index:30}
+.sheet-wrap{position:fixed;inset:0;background:rgba(223,229,236,.5);display:flex;align-items:flex-end;justify-content:center;z-index:30}
 .sheet-wrap[hidden]{display:none}
 .sheet{background:var(--surface);width:100%;max-width:680px;border-radius:20px 20px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom,0px));max-height:85vh;overflow:auto}
 .sheet h3{font-size:22px;font-weight:900;margin:6px 0 10px}
