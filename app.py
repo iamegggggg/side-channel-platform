@@ -12,7 +12,7 @@ import json
 import os
 import tempfile
 
-from flask import Flask, Response, jsonify, redirect, render_template, request
+from flask import Flask, Request, Response, jsonify, redirect, render_template, request
 
 try:
     from dotenv import load_dotenv
@@ -22,7 +22,18 @@ except ImportError:
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
+
+
+class _InMemoryRequest(Request):
+    """上傳的檔案一律留在記憶體。Werkzeug 預設超過 500KB 會把上傳內容先寫到硬碟的暫存檔，
+    平台不保存使用者的輸入，所以改成直接放記憶體（上傳上限 64MB，見下）。（#54）"""
+
+    def _get_file_stream(self, *args, **kwargs):
+        return io.BytesIO()
+
+
 app = Flask(__name__)
+app.request_class = _InMemoryRequest
 app.config["MAX_CONTENT_LENGTH"] = 64 * 1024 * 1024  # 64MB 上傳上限
 
 
@@ -59,6 +70,59 @@ def legacy_app_redirect():
 
 
 # ─────────────────────────────────────────────
+# 一鍵錄製工作：已刪除／已過期的回應、刪除 API（#54）
+#   錄音、按鍵事件、資源紀錄只存在記憶體；辨識完最多保留 10 分鐘，之後自動刪除。
+#   工作消失時（過期、手動刪除、伺服器重開）一律回這個友善說明，不是 404 頁面。
+# ─────────────────────────────────────────────
+_RECORDING_GONE_MSG = "錄音已自動刪除：錄音只暫存在執行這個網站的電腦記憶體中，辨識完 10 分鐘內會自動刪除。"
+
+
+def _recording_gone():
+    best = request.accept_mimetypes.best_match(["application/json", "text/html"])
+    if best == "text/html" and request.accept_mimetypes["text/html"] >= request.accept_mimetypes["application/json"]:
+        # 使用者直接用瀏覽器開下載網址：給一頁看得懂的中文說明
+        page = (
+            "<!doctype html><html lang=\"zh-Hant\"><head><meta charset=\"utf-8\">"
+            "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
+            "<title>錄音已自動刪除</title>"
+            "<style>body{font:16px/1.7 system-ui,\"Noto Sans TC\",sans-serif;max-width:32em;margin:15vh auto;padding:0 20px;color:#1d2733}"
+            "a{color:#0b7a60}</style></head><body><h1>錄音已自動刪除</h1>"
+            "<p>錄音只暫存在執行這個網站的電腦記憶體中，辨識完 10 分鐘內會自動刪除，所以這個檔案已經不在伺服器上了。</p>"
+            "<p><a href=\"/#detect\">回到偵測頁重新錄製</a></p></body></html>"
+        )
+        return Response(page, status=410, mimetype="text/html")
+    return jsonify({"success": False, "error": _RECORDING_GONE_MSG, "code": "recording_gone"}), 410
+
+
+def _recording_source():
+    """哪一頁開始這次錄製（偵測頁 detect／防禦頁 defense）；只收白名單，用來刪除同一頁的舊錄音。"""
+    from models.job_registry import clean_source
+
+    data = request.get_json(force=True, silent=True)
+    return clean_source(data.get("source") if isinstance(data, dict) else None)
+
+
+def _valid_job_id(v):
+    return isinstance(v, str) and 0 < len(v) <= 32 and v.isalnum()
+
+
+@app.route("/api/record/delete", methods=["POST"])
+def record_delete():
+    """立即刪除這次一鍵錄製的錄音（鍵盤）與資源紀錄。可重複呼叫；已經不在的工作也算成功。"""
+    from models.keystroke.mic_recorder import KeystrokeRecordingJob
+    from models.website.recorder import RecordingJob
+
+    data = request.get_json(force=True, silent=True)
+    data = data if isinstance(data, dict) else {}
+    ks, wb = data.get("ks_job_id"), data.get("wb_job_id")
+    deleted = {
+        "ks": KeystrokeRecordingJob.REGISTRY.remove(ks) if _valid_job_id(ks) else False,
+        "wb": RecordingJob.REGISTRY.remove(wb) if _valid_job_id(wb) else False,
+    }
+    return jsonify({"success": True, "deleted": deleted})
+
+
+# ─────────────────────────────────────────────
 # 模組一：鍵盤聲學辨識 API
 # ─────────────────────────────────────────────
 @app.route("/api/keystroke/predict", methods=["POST"])
@@ -73,9 +137,16 @@ def keystroke_predict():
     suffix = os.path.splitext(audio_file.filename)[1] or ".wav"
     tmp_path = None
     try:
-        with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as tmp:
-            tmp_path = tmp.name
-            audio_file.save(tmp_path)
+        raw = audio_file.read()
+        if suffix.lower() == ".wav":
+            audio_src = io.BytesIO(raw)  # wav 直接在記憶體解碼，不寫硬碟
+        else:
+            # .webm／.mp3 等壓縮格式要靠 ffmpeg 解碼，只能先放暫存檔；下面的 finally 一定刪除
+            with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as tmp:
+                tmp_path = tmp.name
+                tmp.write(raw)
+            audio_src = tmp_path
+        del raw
 
         import librosa
 
@@ -84,7 +155,7 @@ def keystroke_predict():
         pipeline = KeystrokePipeline.get()
         sr = 44100
         try:
-            y, _ = librosa.load(tmp_path, sr=sr)
+            y, _ = librosa.load(audio_src, sr=sr)
         except Exception as decode_err:  # noqa: BLE001
             # 常見原因：上傳的是 .webm/.ogg/.mp3 等壓縮格式，但這台機器沒裝 ffmpeg，
             # librosa 讀不了就會丟出例外，而某些例外（例如 NoBackendError）訊息是空字串，
@@ -139,7 +210,7 @@ def keystroke_health():
 def keystroke_record_start():
     try:
         from models.keystroke.mic_recorder import KeystrokeRecordingJob
-        job = KeystrokeRecordingJob.start()
+        job = KeystrokeRecordingJob.start(source=_recording_source())
     except ImportError as e:
         return jsonify({
             "success": False,
@@ -162,7 +233,7 @@ def keystroke_record_status(job_id):
 
     job = KeystrokeRecordingJob.get(job_id)
     if not job:
-        return jsonify({"success": False, "error": "找不到這個錄製工作"}), 404
+        return _recording_gone()
     return jsonify({
         "success": True,
         "job_id": job.id,
@@ -178,7 +249,7 @@ def keystroke_record_stop(job_id):
 
     job = KeystrokeRecordingJob.get(job_id)
     if not job:
-        return jsonify({"success": False, "error": "找不到這個錄製工作"}), 404
+        return _recording_gone()
     job.stop()
     return jsonify({"success": True})
 
@@ -190,21 +261,19 @@ def keystroke_record_predict(job_id):
 
     job = KeystrokeRecordingJob.get(job_id)
     if not job:
-        return jsonify({"success": False, "error": "找不到這個錄製工作"}), 404
+        return _recording_gone()
     if job.status != "stopped":
         return jsonify({"success": False, "error": f"錄製尚未停止（目前狀態：{job.status}）"}), 400
 
-    tmp_path = None
+    job.REGISTRY.hold(job)  # 辨識進行中暫停 10 分鐘計時，辨識完（或失敗）再重新計時
     try:
         wav_bytes = job.to_wav_bytes()
-        with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
-            tmp_path = tmp.name
-            tmp.write(wav_bytes)
 
         import librosa
 
         pipeline = KeystrokePipeline.get()
-        y, _ = librosa.load(tmp_path, sr=44100)
+        y, _ = librosa.load(io.BytesIO(wav_bytes), sr=44100)  # 直接在記憶體解碼，不寫硬碟
+        del wav_bytes
         raw_events = job.get_events()
         events = raw_events or None
         result = pipeline.predict(y, 44100, events=events)
@@ -225,8 +294,7 @@ def keystroke_record_predict(job_id):
     except Exception as e:  # noqa: BLE001
         return jsonify({"success": False, "error": str(e)}), 500
     finally:
-        if tmp_path and os.path.exists(tmp_path):
-            os.unlink(tmp_path)
+        job.REGISTRY.arm(job)
 
 
 @app.route("/api/keystroke/record/download/<job_id>", methods=["GET"])
@@ -235,7 +303,7 @@ def keystroke_record_download(job_id):
 
     job = KeystrokeRecordingJob.get(job_id)
     if not job:
-        return jsonify({"success": False, "error": "找不到這個錄製工作"}), 404
+        return _recording_gone()
 
     wav_bytes = job.to_wav_bytes()
     return Response(
@@ -292,7 +360,7 @@ def website_record_start():
         from models.website.recorder import MIN_SAMPLES, RecordingJob
 
         duration_sec = max(MIN_SAMPLES, int(round(minutes * 60)))
-        job = RecordingJob.start(duration_sec=duration_sec, interval_sec=1.0)
+        job = RecordingJob.start(duration_sec=duration_sec, interval_sec=1.0, source=_recording_source())
     except ImportError as e:
         return jsonify({
             "success": False,
@@ -320,7 +388,7 @@ def website_record_status(job_id):
 
     job = RecordingJob.get(job_id)
     if not job:
-        return jsonify({"success": False, "error": "找不到這個錄製工作"}), 404
+        return _recording_gone()
     return jsonify({"success": True, **job.progress()})
 
 
@@ -330,7 +398,7 @@ def website_record_stop(job_id):
 
     job = RecordingJob.get(job_id)
     if not job:
-        return jsonify({"success": False, "error": "找不到這個錄製工作"}), 404
+        return _recording_gone()
     job.stop()
     return jsonify({"success": True})
 
@@ -343,7 +411,7 @@ def website_record_predict(job_id):
 
     job = RecordingJob.get(job_id)
     if not job:
-        return jsonify({"success": False, "error": "找不到這個錄製工作"}), 404
+        return _recording_gone()
     if job.status not in ("done", "stopped"):
         return jsonify({"success": False, "error": f"錄製尚未完成（目前狀態：{job.status}）"}), 400
 
@@ -351,6 +419,7 @@ def website_record_predict(job_id):
     if len(df) < MIN_SAMPLES:
         return jsonify({"success": False, "error": f"錄到的資料只有 {len(df)} 秒，至少需要 {MIN_SAMPLES} 秒"}), 400
 
+    job.REGISTRY.hold(job)  # 辨識進行中暫停 10 分鐘計時，辨識完（或失敗）再重新計時
     try:
         pipeline = WebsitePipeline.get()
         result = pipeline.predict_from_dataframe(df, name=f"recording-{job_id}")
@@ -358,6 +427,8 @@ def website_record_predict(job_id):
         return jsonify(result)
     except Exception as e:  # noqa: BLE001
         return jsonify({"success": False, "error": str(e)}), 500
+    finally:
+        job.REGISTRY.arm(job)
 
 
 @app.route("/api/website/record/download/<job_id>", methods=["GET"])
@@ -368,7 +439,7 @@ def website_record_download(job_id):
 
     job = RecordingJob.get(job_id)
     if not job:
-        return jsonify({"success": False, "error": "找不到這個錄製工作"}), 404
+        return _recording_gone()
 
     df = job.to_dataframe()
     csv_text = df.to_csv(index=False)
@@ -978,6 +1049,21 @@ def defense_status():
 
 
 import atexit as _atexit
+
+
+@_atexit.register
+def _cleanup_recordings():
+    """伺服器關閉時刪除所有一鍵錄製工作：停掉麥克風與全域鍵盤監聽、清空記憶體（#54）。"""
+    import sys
+
+    for mod_name, cls_name in (("models.keystroke.mic_recorder", "KeystrokeRecordingJob"),
+                               ("models.website.recorder", "RecordingJob")):
+        mod = sys.modules.get(mod_name)  # 沒載入過就不用清，也避免在關閉時才去 import
+        if mod is not None:
+            try:
+                getattr(mod, cls_name).REGISTRY.clear_all()
+            except Exception:  # noqa: BLE001
+                pass
 
 
 @_atexit.register

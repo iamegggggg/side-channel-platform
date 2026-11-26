@@ -335,7 +335,7 @@ class KeystrokePipeline:
             if len(word) < 3:
                 result.append(word)
                 continue
-            candidates = self.fuzzy_match(word, self.word_list, top_n=1, min_confidence=0.6)
+            candidates = self.fuzzy_match(word, self.word_list, top_n=1, min_confidence=0.6, verbose=False)  # 不把使用者打的字印到 log
             if candidates and candidates[0]["word"] != word:
                 result.append(candidates[0]["word"])
             else:

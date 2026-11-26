@@ -86,14 +86,14 @@
   // ── 一鍵錄製 ──
   // 錄的是「執行這個 Flask 伺服器的機器」上的麥克風、全域按鍵與系統資源（不是瀏覽器的 getUserMedia）。
   // session = { ksJobId, wbJobId, minutes }
-  async function startRecording(minutes) {
+  // source：哪一頁開始的（"detect"｜"defense"）。伺服器開始新錄製時，會立即刪掉同一頁的舊錄音。
+  async function startRecording(minutes, source) {
     const session = { ksJobId: null, wbJobId: null, minutes };
     const errors = {};
+    const json = { "Content-Type": "application/json" };
     const [mic, res] = await Promise.all([
-      callJson("/api/keystroke/record/start", { method: "POST" }),
-      callJson("/api/website/record/start", {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ minutes }),
-      }),
+      callJson("/api/keystroke/record/start", { method: "POST", headers: json, body: JSON.stringify({ source }) }),
+      callJson("/api/website/record/start", { method: "POST", headers: json, body: JSON.stringify({ minutes, source }) }),
     ]);
     if (mic.ok) session.ksJobId = mic.data.job_id; else errors.ks = mic.error;
     if (res.ok) session.wbJobId = res.data.job_id; else errors.wb = res.error;
@@ -140,6 +140,41 @@
     return { ks, wb };
   }
 
+  // ── 錄音只暫存在伺服器記憶體（#54）──
+  // 伺服器把錄音（WAV）、按鍵事件與資源紀錄只放在記憶體：辨識完 10 分鐘內自動刪除（下面是畫面用的同一個數字），
+  // 使用者也可以立即刪除；重新整理或關掉網頁時，這一頁也會順手請伺服器刪掉（結果不保存，留著沒有用）。
+  const RECORDING_RETAIN_MS = 10 * 60 * 1000;
+  const jobsPayload = (jobs) => ({ ks_job_id: (jobs && jobs.ks) || null, wb_job_id: (jobs && jobs.wb) || null });
+  // jobs = { ks, wb }（一鍵錄製的工作編號）。回傳 { ok } 或 { ok:false, error }
+  function deleteRecording(jobs) {
+    return callJson("/api/record/delete", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(jobsPayload(jobs)) });
+  }
+  // 離開網頁時用：不等回應（sendBeacon 在頁面關閉時也會送出）
+  function deleteRecordingOnLeave(getJobs) {
+    window.addEventListener("pagehide", () => {
+      const jobs = getJobs();
+      if (!jobs || (!jobs.ks && !jobs.wb)) return;
+      const body = JSON.stringify(jobsPayload(jobs));
+      try {
+        if (navigator.sendBeacon && navigator.sendBeacon("/api/record/delete", new Blob([body], { type: "application/json" }))) return;
+      } catch (_) { /* 退回 fetch */ }
+      try { fetch("/api/record/delete", { method: "POST", headers: { "Content-Type": "application/json" }, body, keepalive: true }).catch(() => {}); } catch (_) { /* 算了 */ }
+    });
+  }
+  // 下載伺服器上的錄音（WAV）或資源 CSV。用 fetch 取檔：錄音已經被刪除或過期時（HTTP 410）回 { gone: true }，
+  // 讓畫面把連結收起來，不是把使用者帶到一個錯誤頁。
+  async function downloadRecording(url, filename) {
+    let r;
+    try { r = await fetch(url, { headers: { Accept: "*/*" } }); } catch (err) { return { ok: false, error: "下載失敗：" + err.message }; }
+    if (r.status === 410 || r.status === 404) return { ok: false, gone: true };
+    if (!r.ok) return { ok: false, error: `伺服器回應 ${r.status}` };
+    const href = URL.createObjectURL(await r.blob());
+    const a = document.createElement("a"); a.href = href; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(href), 1000);
+    return { ok: true };
+  }
+
   // ── 結果不保存（#52）──
   // 偵測頁與防禦頁的結果只留在各自頁面的記憶體裡，重新整理就清空；這個檔案不寫任何瀏覽器儲存。
   // 舊版曾把結果備份到 sessionStorage 的 sca.state.v1：載入時把還留在使用者瀏覽器裡的舊資料刪掉。
@@ -169,6 +204,7 @@
     classifyFile, csvEventsFileToJSON,
     predictKeystrokeFile, predictWebsiteFile,
     startRecording, stopRecording, waitResourceDone, analyzeRecording,
+    RECORDING_RETAIN_MS, deleteRecording, deleteRecordingOnLeave, downloadRecording,
     reportSite, downloadReportPdf,
   };
 })(typeof window !== "undefined" ? window : globalThis);

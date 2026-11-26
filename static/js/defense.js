@@ -223,7 +223,9 @@
 
   // ───────── 結果畫面 ─────────
   // 這一頁只顯示「這次檢測」的結果：只放在這一頁的記憶體（重新整理就清空），不讀偵測頁的結果，也不和任何東西比較。
-  let cur = null;          // { ks, wb, minutes, at, defense: { A, B } }（defense＝檢測當時開了哪些防禦）
+  // { ks, wb, minutes, at, defense: { A, B }（檢測當時開了哪些防禦）, jobs:{ks,wb}（伺服器上的錄音工作編號）,
+  //   gone:null｜"deleted"｜"expired"（伺服器上的錄音是否已刪除）, goneTimer }
+  let cur = null;
   let actualSite = null;   // 實際網站類別（選填）："Chat"｜"Search"｜"Video"｜"Game"｜"skip"｜null
   let pdfBusy = false;
   const pdfMsg = $("df-msg");
@@ -283,6 +285,8 @@
     const A = R.assessKeystroke(cur.ks), W = R.assessWebsite(cur.wb, actualSite), shown = { A, W };
     const dirty = cur.defense.A !== def.A || cur.defense.B !== def.B;
     let h = `<div class="df-now" id="df-now"><h2>檢測結果</h2><span class="pill ${cur.defense.A || cur.defense.B ? "lo" : ""}">這次檢測時：${esc(defLabel(cur.defense))}</span>`;
+    if (cur.gone) h += `<span class="pill">${cur.gone === "deleted" ? "已從伺服器刪除" : "錄音已自動刪除"}</span>`;
+    else if (serverJobs()) h += '<button class="btn" id="df-del" type="button">刪除這次錄音</button><span class="rp-msg" id="df-del-msg" role="status"></span>';
     if (dirty) h += `<span class="notice">設定已和這次檢測不同：目前是「${esc(defLabel(def))}」，下面的結果是在「${esc(defLabel(cur.defense))}」下檢測的</span>`;
     h += "</div>";
     h += `<div class="grid2"><div class="v2-card stack mod m1"><h2 style="font-size:20px">模組一・鍵盤聲學辨識</h2><p class="muted" style="font-size:14px">CNN 逐鍵辨識 → 模糊字典修正 → 語言模型（LLM）語意還原</p>${m1Html(cur, A)}</div>` +
@@ -292,12 +296,37 @@
   }
 
   // 在結果區選實際類別（事件委派，因為結果區每次都重畫）
-  $("df-res").addEventListener("click", (e) => {
+  $("df-res").addEventListener("click", async (e) => {
+    const del = e.target.closest("#df-del");
+    if (del) {
+      const jobs = serverJobs(), mine = cur;
+      if (!jobs) return;
+      del.disabled = true; $("df-del-msg").textContent = "刪除中…";
+      const r = await E.deleteRecording(jobs);
+      if (!r.ok) { del.disabled = false; if (cur === mine) $("df-del-msg").textContent = "刪除失敗：" + r.error; return; }
+      markGone("deleted", mine);
+      return;
+    }
     const chip = e.target.closest(".site-chip");
     if (!chip) return;
     actualSite = actualSite === chip.dataset.site ? null : chip.dataset.site;
     renderResults();
   });
+  // ───────── 伺服器上的錄音（#54）─────────
+  // 錄音與資源紀錄只暫存在伺服器記憶體：辨識完 10 分鐘內自動刪除，也可以按「刪除這次錄音」立即刪除。
+  const serverJobs = () => (cur && cur.jobs && !cur.gone && (cur.jobs.ks || cur.jobs.wb) ? cur.jobs : null);
+  function markGone(why, mine) {
+    if (!cur || cur !== mine || cur.gone) return;
+    cur.gone = why; clearTimeout(cur.goneTimer);
+    renderResults();
+  }
+  function armGoneTimer() {
+    if (!cur || !cur.jobs) return;
+    const mine = cur; clearTimeout(cur.goneTimer);
+    cur.goneTimer = setTimeout(() => markGone("expired", mine), E.RECORDING_RETAIN_MS + 2000);   // 伺服器從辨識完成起算，這裡多等一下
+  }
+  // 重新整理或關掉網頁：結果不會保留，伺服器上的錄音（含還在錄的）也一併請它刪掉
+  E.deleteRecordingOnLeave(() => (rec.session ? { ks: rec.session.ksJobId, wb: rec.session.wbJobId } : serverJobs()));
   // ───────── 在目前的防禦設定下檢測（獨立錄製，不需要先偵測）─────────
   const rec = { active: false, starting: false, busy: false, session: null, start: 0, durationSec: 60, timer: null, auto: null, defense: null };
   const setStatus = (text, cls) => { $("df-status").textContent = text || ""; $("df-status").className = "dt-status" + (cls ? " " + cls : ""); };
@@ -320,13 +349,15 @@
     rec.defense = { A: def.A, B: def.B };   // 記下「檢測當時」開了哪些防禦，結果和報告都標這個
     const minutes = Math.min(Math.max(parseFloat($("df-minutes").value) || 1, 1), 15);   // 網站模型至少要 60 筆資料，所以最少 1 分鐘
     rec.durationSec = minutes * 60;
-    const s = await E.startRecording(minutes);
+    const s = await E.startRecording(minutes, "defense");
     if (!s.micOk && !s.resOk) {
       setStatus("麥克風與系統資源都啟動失敗：" + [s.errors.ks, s.errors.wb].filter(Boolean).join("；"), "warn");
       rec.starting = false; resetRunUi(); $("df-run").disabled = false; renderResults();
       return;
     }
     rec.session = s.session; rec.starting = false; rec.active = true; rec.start = Date.now();
+    // 開始新的檢測時，伺服器已經把這一頁上一次的錄音刪掉了
+    if (cur && !cur.gone) { cur.gone = "deleted"; clearTimeout(cur.goneTimer); renderResults(); }
     $("df-run").disabled = false;
     $("df-run").classList.add("busy");
     $("df-run-lbl").textContent = "停止並辨識";
@@ -352,6 +383,7 @@
     try {
       await E.stopRecording(rec.session);
       if (!reached) {
+        E.deleteRecording({ ks: rec.session.ksJobId, wb: rec.session.wbJobId });   // 資料不會用，馬上從伺服器刪掉
         setStatus(`錄製資料未達要求時間（需 ${fmtTimer(rec.durationSec)}，實際只錄到 ${fmtTimer(elapsed)}），已略過辨識，請重新檢測。`, "warn");
         return;
       }
@@ -361,11 +393,15 @@
       const res = await E.analyzeRecording(rec.session, {});
       const got = { ks: res.ks && res.ks.ok ? res.ks.data : null, wb: res.wb && res.wb.ok ? res.wb.data : null, minutes: rec.session.minutes, at: Date.now(), defense: rec.defense };
       if (!got.ks && !got.wb) {
+        E.deleteRecording({ ks: rec.session.ksJobId, wb: rec.session.wbJobId });   // 沒有結果可看，錄音也不用留
         const errs = [res.ks && !res.ks.ok ? "鍵盤聲學：" + res.ks.error : "", res.wb && !res.wb.ok ? "資源旁通道：" + res.wb.error : "", wait.error || ""].filter(Boolean);
         setStatus("檢測沒有成功：" + (errs.join("；") || "兩個模組都沒有結果"), "warn");
         return;
       }
+      if (cur) clearTimeout(cur.goneTimer);
+      got.jobs = { ks: rec.session.ksJobId, wb: rec.session.wbJobId }; got.gone = null;
       cur = got; actualSite = null;   // 新的結果取代舊的；實際類別要重新選
+      armGoneTimer();
       pdfMsg.textContent = "";
       const a = R.assessKeystroke(got.ks);
       setStatus(a.warning ? "⚠ " + a.warning : "檢測完成，結果在下面。", a.warning ? "warn" : "");

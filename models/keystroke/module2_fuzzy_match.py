@@ -462,7 +462,8 @@ def _wildcard_match(pattern: str, word: str) -> bool:
     return True
 
 
-def match_wildcard(pattern: str, word_list: list, top_n: int = 5, verbose: bool = True) -> list:
+def match_wildcard(pattern: str, word_list: list, top_n: int = 5, verbose: bool = False) -> list:
+    # verbose 只給手動除錯用。預設關閉：這裡的訊息一旦印出就會進到伺服器 log，而查詢字串是使用者打的字（#54）
     pattern = pattern.lower()
     known_count = sum(1 for c in pattern if c != "_")
     total = len(pattern)
@@ -526,7 +527,7 @@ def match_wildcard(pattern: str, word_list: list, top_n: int = 5, verbose: bool 
         known_letters = "".join(c for c in pattern if c != "_")
         if known_letters:
             if verbose:
-                print(f"  [提示] 長度無法匹配，改用已知字母 '{known_letters}' 做模糊搜尋")
+                print("  [提示] 長度無法匹配，改用已知字母做模糊搜尋")  # 不印出字母內容
             fallback = match_noisy(known_letters, word_list, top_n=5, score_cutoff=50.0, max_edit_distance=4)
             for r in fallback:
                 r["mode"] = "wildcard_fallback"
@@ -683,7 +684,7 @@ def fuzzy_match(
     word_list: list,
     top_n: int = 5,
     min_confidence: float = MIN_CONFIDENCE,
-    verbose: bool = True,
+    verbose: bool = False,
     **kwargs
 ) -> list:
     if isinstance(query, str) and "_" in query:

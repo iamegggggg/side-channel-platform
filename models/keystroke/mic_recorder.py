@@ -21,22 +21,24 @@ import wave
 import numpy as np
 import sounddevice as sd
 
+from models.job_registry import JobRegistry
+
 SR = 44100
 CHANNELS = 1
 MAX_DURATION_SEC = 15 * 60  # 安全上限，避免忘記停止就一直錄下去
 
 
 class KeystrokeRecordingJob:
-    """一次麥克風錄製工作。用 class 變數當簡易的記憶體內工作清單（單機使用足夠）。"""
+    """一次麥克風錄製工作。只放在記憶體（REGISTRY），錄製結束後最多保留 10 分鐘就自動刪除（#54）。"""
 
-    _jobs = {}
-    _jobs_lock = threading.Lock()
+    REGISTRY = JobRegistry()
 
-    def __init__(self):
+    def __init__(self, source="other"):
         self.id = uuid.uuid4().hex[:12]
-        self.buffer = []
+        self.source = source  # 哪一頁開始的（detect／defense），開始新錄製時用來刪同一來源的舊工作
+        self.buffer = []  # float32 的 numpy 區塊（一個回呼一塊），比逐點存 Python 浮點數省約 10 倍記憶體
         self.key_events = []
-        self.status = "recording"  # recording | stopped | error
+        self.status = "recording"  # recording | stopped | error | deleted
         self.error = None
         self.start_time = None
         self._stream = None
@@ -49,7 +51,8 @@ class KeystrokeRecordingJob:
     def _audio_callback(self, indata, frames, time_info, status):
         if self.status == "recording":
             with self._buf_lock:
-                self.buffer.extend(indata[:, 0].tolist())
+                # 一定要複製：sounddevice 回呼結束後會重用 indata 的記憶體
+                self.buffer.append(np.array(indata[:, 0], dtype=np.float32))
 
     # ── 跟 recorder_simple.py 的 on_press 完全一樣的邏輯 ──
     def _on_press(self, key):
@@ -75,8 +78,10 @@ class KeystrokeRecordingJob:
             pass  # shift / ctrl / enter 等特殊鍵忽略
 
     @classmethod
-    def start(cls):
-        job = cls()
+    def start(cls, source="other"):
+        # 同一來源的舊錄音立即刪除（同時釋放它的麥克風與監聽）
+        cls.REGISTRY.drop_source(source)
+        job = cls(source)
         try:
             job._stream = sd.InputStream(
                 channels=CHANNELS, samplerate=SR, blocksize=2048,
@@ -103,16 +108,17 @@ class KeystrokeRecordingJob:
                     job._stream.close()
                 except Exception:  # noqa: BLE001
                     pass
-        with cls._jobs_lock:
-            cls._jobs[job.id] = job
+        cls.REGISTRY.add(job)
+        if job.status == "error":
+            cls.REGISTRY.arm(job)
         return job
 
     @classmethod
     def get(cls, job_id):
-        with cls._jobs_lock:
-            return cls._jobs.get(job_id)
+        return cls.REGISTRY.get(job_id)
 
-    def stop(self):
+    def _halt(self):
+        """停掉計時器、麥克風與全域鍵盤監聽（stop 與 discard 共用）。"""
         if self._stop_timer is not None:
             self._stop_timer.cancel()
         if self._stream is not None:
@@ -126,8 +132,21 @@ class KeystrokeRecordingJob:
                 self._listener.stop()
             except Exception:  # noqa: BLE001
                 pass
+
+    def stop(self):
+        self._halt()
         if self.status == "recording":
             self.status = "stopped"
+            self.REGISTRY.arm(self)  # 錄製結束，從現在起保留 10 分鐘
+
+    def discard(self):
+        """真的刪除：先停麥克風與監聽，再清空錄音與按鍵事件。可重複呼叫。"""
+        self.status = "deleted"  # 先改狀態，回呼與按鍵監聽看到就不會再寫入
+        self._halt()
+        with self._buf_lock:
+            self.buffer = []
+        with self._events_lock:
+            self.key_events = []
 
     def elapsed(self):
         if self.start_time is None:
@@ -137,8 +156,9 @@ class KeystrokeRecordingJob:
     # ── 跟 recorder_simple.py 的 save_wav 完全一樣的邏輯，只是輸出到記憶體而不是檔案 ──
     def to_wav_bytes(self):
         with self._buf_lock:
-            data = list(self.buffer)
-        arr = np.clip(np.array(data, dtype=np.float32), -1.0, 1.0)
+            chunks = list(self.buffer)
+        data = np.concatenate(chunks) if chunks else np.zeros(0, dtype=np.float32)
+        arr = np.clip(data, -1.0, 1.0)
         buf = io.BytesIO()
         with wave.open(buf, "w") as f:
             f.setnchannels(1)

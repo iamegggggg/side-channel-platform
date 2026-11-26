@@ -39,6 +39,7 @@ platform/
     │   ├── module2_fuzzy_match.py
     │   ├── top10k_words.txt
     │   └── my_asca_model_v24/   ← LoRA adapter（只保留最終版本，訓練 checkpoint 已移除）
+    ├── job_registry.py          ← 一鍵錄製工作的共用登記簿：只放記憶體、10 分鐘到期自動刪除、可立即刪除（#54）
     └── website/                 ← 模組 2：Keras 模型
         ├── pipeline.py
         ├── lhm_recorder.py      ← 優先資料來源：直接連 LibreHardwareMonitor 網頁伺服器（跟訓練資料一致）
@@ -179,6 +180,13 @@ venv/bin/python app.py              # Windows: venv\Scripts\python.exe app.py
     `getUserMedia`；因為有真正按了什麼鍵當 ground truth，辨識結果會直接算出這次的正確率。
     辨識完可以下載這次的錄音音檔、按鍵事件 CSV（含每個按鍵的預測結果、信心分數、跟實際
     按的鍵是否一致），以及這次錄到的資源監控 CSV。
+  - **錄音不留在伺服器**（#54）：錄音、按鍵事件與資源紀錄**只暫存在執行網站那台電腦的記憶體**，
+    不寫硬碟；**辨識完 10 分鐘內自動刪除**，也可以按結果區的「刪除這次錄音」立即刪除
+    （下載連結會收起來並顯示「已從伺服器刪除」）。同一頁開始新的一鍵錄製時舊的立即刪除、
+    重新整理或關掉網頁時也會請伺服器刪除、關閉伺服器時全部清除。過期後再下載會看到
+    「錄音已自動刪除」的說明（HTTP 410），不是 404 頁面。保留時間預設 600 秒，可用環境變數
+    `SCA_RECORDING_TTL_SEC` 調整（測試用）。上傳的檔案也只在記憶體解碼；只有需要 ffmpeg 解碼的
+    壓縮格式（.webm、.mp3 等）才會用暫存檔，處理完一定刪除。
   - **手機寬度**：版面是單欄；一鍵錄製要在電腦上使用（手機上會顯示提示），上傳照常。
   - **風險等級**（規則在 `static/js/risk.js`）：只有「有正確答案」（一鍵錄製、或上傳音訊並附
     按鍵事件 CSV，且按鍵 ≥ 10 下）才算字元正確率，並依示範門檻分級：≥ 80% 高、50–80% 中、
@@ -336,18 +344,19 @@ dotnet run -- 9000
 |---|---|---|
 | POST | `/api/keystroke/predict` | `file`（wav）+ 選填 `events`（JSON 字串） |
 | GET | `/api/keystroke/health` | 模組 1 載入狀態 |
-| POST | `/api/keystroke/record/start` | 開始一鍵錄製麥克風＋全域按鍵擷取（跟 recorder_simple.py 同一套） |
+| POST | `/api/keystroke/record/start` | 開始一鍵錄製麥克風＋全域按鍵擷取（跟 recorder_simple.py 同一套）；選填 `source`（`detect`／`defense`），同一來源的舊錄音會立即刪除 |
 | GET | `/api/keystroke/record/status/<job_id>` | 查詢錄製狀態、已錄秒數 |
 | POST | `/api/keystroke/record/stop/<job_id>` | 停止錄製 |
 | POST | `/api/keystroke/record/predict/<job_id>` | 用錄到的音訊辨識 |
-| GET | `/api/keystroke/record/download/<job_id>` | 下載這次錄到的音檔（.wav） |
+| GET | `/api/keystroke/record/download/<job_id>` | 下載這次錄到的音檔（.wav）；已刪除或過期回 410 |
 | POST | `/api/website/predict` | `file`（csv） |
 | GET | `/api/website/health` | 模組 2 載入狀態 |
-| POST | `/api/website/record/start` | 開始一鍵錄製系統資源，`minutes` |
+| POST | `/api/website/record/start` | 開始一鍵錄製系統資源，`minutes`；選填 `source` 同上 |
 | GET | `/api/website/record/status/<job_id>` | 查詢錄製進度 |
 | POST | `/api/website/record/stop/<job_id>` | 提早停止錄製 |
 | POST | `/api/website/record/predict/<job_id>` | 用錄到的資料辨識 |
-| GET | `/api/website/record/download/<job_id>` | 下載這次錄到的資源監控 CSV |
+| GET | `/api/website/record/download/<job_id>` | 下載這次錄到的資源監控 CSV；已刪除或過期回 410 |
+| POST | `/api/record/delete` | `ks_job_id`、`wb_job_id`（都選填）：立即刪除這次錄音與資源紀錄（錄製中會先停麥克風與監聽）；可重複呼叫 |
 
 ---
 
