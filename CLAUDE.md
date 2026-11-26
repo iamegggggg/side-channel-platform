@@ -31,10 +31,10 @@ venv\Scripts\python.exe app.py   REM http://localhost:5000（不用 activate：v
 | `app.py` | Flask 路由與全部 API（`/api/keystroke/*`、`/api/website/*`、`/api/defense/*`、`/api/report/pdf`、`/api/chat/*`、`/api/quiz/*`） |
 | `templates/index.html` | 主平台單頁（hash 路由切換分頁） |
 | `static/js/script.js` | 路由（網址 hash 切換分頁、`#report` 導到防禦頁）、皮可聊天 |
-| `static/js/risk.js` | **風險等級與前後比較的規則**（純函式；字元正確率、示範門檻、有效下降的定義）。改規則只改這裡 |
-| `static/js/engine.js` | 偵測引擎（檔案分類、上傳辨識、一鍵錄製，不碰畫面）與結果暫存 `SCA.store` |
-| `static/js/results.js` | 結果畫面共用的片段（風險總覽的三塊、皮可表情、前後比較用的文字）；偵測頁與防禦頁都用，不要各寫一份 |
-| `static/js/detect.js`、`defense.js` | 偵測頁（上傳、一鍵錄製、偵測結果、模組一、模組二、風險總覽——**分析結果都在偵測頁**）、防禦頁（防禦 A、B 開關、再次檢測、前後比較、PDF；重測前不重複顯示分析，只留說明連回偵測頁）。網頁版沒有音量與雜訊強度的控制項（調整功能只在 SCA-Defense 桌面版提供），後端 API 的 `volume`、`intensity` 參數保留給桌面版 |
+| `static/js/risk.js` | **風險等級的規則**（純函式；字元正確率、示範門檻）。改規則只改這裡。平台不比較使用者的輸入，所以沒有前後比較 |
+| `static/js/engine.js` | 偵測引擎（檔案分類、上傳辨識、一鍵錄製，不碰畫面）與兩頁共用的「下載報告 PDF」。**不保存任何結果**（不寫 sessionStorage／localStorage），載入時刪除舊版的 `sca.state.v1` |
+| `static/js/results.js` | 結果畫面共用的片段（風險總覽的三塊、皮可表情）；偵測頁與防禦頁都用，不要各寫一份 |
+| `static/js/detect.js`、`defense.js` | 偵測頁（上傳、一鍵錄製、這次偵測的結果：模組一、模組二、風險總覽、「下載偵測報告 PDF」）、防禦頁（防禦 A、B 開關、「在目前的防禦設定下檢測」、這次檢測的結果、「下載防禦檢測報告 PDF」）。**兩頁各自把結果放在自己的記憶體，互不讀取、不保存、不比較**（重新整理就清空；平台不想存取使用者自己的輸入）。網頁版沒有音量與雜訊強度的控制項（調整功能只在 SCA-Defense 桌面版提供），後端 API 的 `volume`、`intensity` 參數保留給桌面版 |
 | `static/js/home.js`、`enterprise.js` | 首頁新聞與論文篩選（「全部」先顯示 8 張、看更多）、企業方案表單 |
 | `games/piko-cafe/` | **偵探遊戲《午夜訊號咖啡》的原始碼、測試與說明**（純前端，不呼叫 API）。`npm run build` 輸出到 `static/games/piko-cafe/`（建置產物，要提交）；網站的「偵探遊戲」頁用 iframe 載入它（`script.js` 進頁才載入、離開就卸載），樣式與主站隔離。遊戲文案規則與建置、測試方法看 `games/piko-cafe/README.md` |
 | `static/js/motion.js`、`keyfx.js` | 動態層（進場、數字跳動、長條成長、捲動進度、選單底線；減少動態效果時關閉）、背景大鍵盤（滑鼠經過的鍵亮起；手機寬度與減少動態效果時不觸發） |
@@ -93,7 +93,7 @@ venv\Scripts\python.exe app.py   REM http://localhost:5000（不用 activate：v
 
 前端要改成 `docs/design/redesign-demo.html`（草案 v22，已定案）的樣子，細節看 `docs/design/README.md`：
 - 淺色主題（淺紅漸層背景、白卡片、深青綠強調色）、背景大鍵盤特效
-- 選單：首頁、偵探遊戲（原小測驗，網址仍是 `#game`）、偵測、防禦、企業方案；**檢測報告併進防禦頁**，流程是 偵測 → 防禦（含報告）
+- 選單：首頁、偵探遊戲（原小測驗，網址仍是 `#game`）、偵測、防禦、企業方案；沒有獨立的「檢測報告」頁：偵測頁與防禦頁各自有自己的報告 PDF，兩頁的結果互不相通（#52）
 - 九種皮可表情圖在 `static/img/pico/`，用法見 `docs/design/README.md`
 - 右下角皮可聊天（保留現有 Gemini 串接）、網站導覽、中英切換
 
