@@ -34,7 +34,7 @@ class KeystrokeRecordingJob:
 
     def __init__(self):
         self.id = uuid.uuid4().hex[:12]
-        self.buffer = []
+        self.buffer = []  # float32 的 numpy 區塊（一個回呼一塊），比逐點存 Python 浮點數省約 10 倍記憶體
         self.key_events = []
         self.status = "recording"  # recording | stopped | error
         self.error = None
@@ -49,7 +49,8 @@ class KeystrokeRecordingJob:
     def _audio_callback(self, indata, frames, time_info, status):
         if self.status == "recording":
             with self._buf_lock:
-                self.buffer.extend(indata[:, 0].tolist())
+                # 一定要複製：sounddevice 回呼結束後會重用 indata 的記憶體
+                self.buffer.append(np.array(indata[:, 0], dtype=np.float32))
 
     # ── 跟 recorder_simple.py 的 on_press 完全一樣的邏輯 ──
     def _on_press(self, key):
@@ -137,8 +138,9 @@ class KeystrokeRecordingJob:
     # ── 跟 recorder_simple.py 的 save_wav 完全一樣的邏輯，只是輸出到記憶體而不是檔案 ──
     def to_wav_bytes(self):
         with self._buf_lock:
-            data = list(self.buffer)
-        arr = np.clip(np.array(data, dtype=np.float32), -1.0, 1.0)
+            chunks = list(self.buffer)
+        data = np.concatenate(chunks) if chunks else np.zeros(0, dtype=np.float32)
+        arr = np.clip(data, -1.0, 1.0)
         buf = io.BytesIO()
         with wave.open(buf, "w") as f:
             f.setnchannels(1)
