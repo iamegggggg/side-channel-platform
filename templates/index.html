@@ -63,104 +63,121 @@
             </div>
           </div>
 
-          <!-- SCA 真實新聞 -->
-          <div class="stack">
-            <div class="row" style="justify-content:space-between;align-items:flex-end">
+          <!-- SCA 真實新聞：發牌展示（#56）。16 則內容放在下面的 <template>，home.js 依需要複製成牌；
+               放在 template 是因為中英切換引擎會翻譯畫面上的文字，JS 若讀到翻成英文的節點，切回中文就還不回去 -->
+          <div class="stack" id="nd" data-logo="{{ url_for('static', filename='img/logo-mark.png') }}" data-art="{{ url_for('static', filename='img/news/') }}">
+            <div class="row nd-head">
               <div class="stack" style="gap:4px">
                 <h2>旁通道攻擊真實新聞</h2>
                 <p class="muted">旁通道攻擊不是電影情節：從論文到新聞，一直在真實發生。</p>
               </div>
-              <div class="nf" role="group" aria-label="篩選">
-                <button type="button" class="on" data-f="all">全部</button><button type="button" data-f="news">新聞</button><button type="button" data-f="paper">論文</button>
+              <div class="nd-tools">
+                <div class="nd-seg" id="nd-filters" role="group" aria-label="篩選" hidden>
+                  <button type="button" data-f="all" aria-pressed="true">全部</button><button type="button" data-f="news" aria-pressed="false">新聞</button><button type="button" data-f="paper" aria-pressed="false">論文</button>
+                </div>
+                <button type="button" class="nd-snd" id="nd-snd" aria-pressed="true">發牌音效：開</button>
               </div>
             </div>
-            <div class="grid4" id="nf-list">
-              <a data-id="2026-sealsq-mlkem" class="paper nw" data-k="news" href="https://thequantuminsider.com/2026/10/14/sealsq-research-side-channel-attacks-ml-kem/" target="_blank" rel="noopener">
-                <span class="yr"><span class="kd n">新聞</span>2026.10 · The Quantum Insider</span>
-                <h3>針對 ML-KEM 的旁通道攻擊研究</h3>
-                <p class="venue">SEALSQ 發表針對後量子加密 ML-KEM 的旁通道攻擊研究。</p>
-              </a>
-              <a data-id="2025-teefail-ddr5" class="paper nw" data-k="news" href="https://thehackernews.com/2025/10/new-teefail-side-channel-attack.html" target="_blank" rel="noopener">
-                <span class="yr"><span class="kd n">新聞</span>2025.10 · The Hacker News</span>
-                <h3>TEE.Fail：竊聽 DDR5 記憶體匯流排</h3>
-                <p class="venue">研究人員竊聽 DDR5 記憶體匯流排，攻破 Intel、AMD 的機密運算保護。</p>
-              </a>
-              <a data-id="2024-gofetch" class="paper nw" data-k="news" href="https://www.securityweek.com/new-gofetch-apple-cpu-attack-exposes-crypto-keys/" target="_blank" rel="noopener">
-                <span class="yr"><span class="kd n">新聞</span>2024.03 · SecurityWeek</span>
-                <h3>GoFetch：Apple M 系列晶片洩漏加密金鑰</h3>
-                <p class="venue">研究人員利用晶片的資料預取機制當作旁通道，從同一台電腦上取出加密金鑰。</p>
-              </a>
-              <a data-id="2024-eucleak" class="paper" data-k="paper" href="https://eprint.iacr.org/2024/1380" target="_blank" rel="noopener">
-                <span class="yr"><span class="kd p">論文</span>2024 · IACR ePrint</span>
-                <h3>EUCLEAK：複製 YubiKey 5 的金鑰</h3>
-                <p class="venue">NinjaLab（Roche）透過電磁旁通道，複製 YubiKey 5 的金鑰。</p>
-              </a>
-              <a data-id="2023-ai-typing-news" class="paper nw" data-k="news" href="https://fortune.com/2023/08/08/artificial-intelligence-listen-keyboard-typing-steal-sensitive-information-cybersecurity-research/" target="_blank" rel="noopener">
-                <span class="yr"><span class="kd n">新聞</span>2023.08 · Fortune</span>
-                <h3>AI 聽打字聲，就能偷走你輸入的內容</h3>
-                <p class="venue">英國研究團隊用深度學習辨識按鍵聲，連視訊會議的錄音都能用，消息引起各大媒體報導。</p>
-              </a>
-              <a data-id="2023-phone-zoom-typing" class="paper" data-k="paper" href="https://arxiv.org/abs/2308.01074" target="_blank" rel="noopener">
-                <span class="yr"><span class="kd p">論文</span>2023 · IEEE EuroS&amp;PW</span>
-                <h3>深度學習＋手機／視訊收音</h3>
-                <p class="venue">Harrison 等人用 CoAtNet 模型，手機錄音 95%、Zoom 錄音 93%，並建議用假按鍵聲防禦。</p>
-                <span class="stat">95%<small>手機錄音辨識率</small></span>
-              </a>
-              <a data-id="2022-hertzbleed" class="paper nw" data-k="news" href="https://www.bleepingcomputer.com/news/security/new-hertzbleed-side-channel-attack-affects-intel-amd-systems/" target="_blank" rel="noopener">
-                <span class="yr"><span class="kd n">新聞</span>2022.06 · BleepingComputer</span>
-                <h3>Hertzbleed：CPU 頻率變化也會洩密</h3>
-                <p class="venue">Intel、AMD 處理器的動態調頻會隨運算內容改變，攻擊者能藉由回應時間推回加密金鑰。</p>
-              </a>
-              <a data-id="2019-tpm-fail" class="paper" data-k="paper" href="https://arxiv.org/abs/1911.05673" target="_blank" rel="noopener">
-                <span class="yr"><span class="kd p">論文</span>2019 · arXiv（USENIX Security 2020）</span>
-                <h3>TPM-Fail：從 TPM 晶片的時間差取出金鑰</h3>
-                <p class="venue">Moghimi 等人量測 TPM 晶片的運算時間差，取出 ECDSA 金鑰。</p>
-              </a>
-              <a data-id="2019-cache-website" data-more class="paper" data-k="paper" href="https://arxiv.org/abs/1811.07153" target="_blank" rel="noopener">
-                <span class="yr"><span class="kd p">論文</span>2019 · USENIX Security</span>
-                <h3>靠資源使用就能認出你在看哪個網站</h3>
-                <p class="venue">Shusterman 等人用瀏覽器快取占用訊號辨識網站，緩解方式是加入雜訊。</p>
-                <span class="stat">&gt;90%<small>網站辨識率</small></span>
-              </a>
-              <a data-id="2018-meltdown-spectre" data-more class="paper nw" data-k="news" href="https://fortune.com/2018/01/04/meltdown-spectre-intel-amd-arm-security-bug-apple-microsoft-google-apple-amazon/" target="_blank" rel="noopener">
-                <span class="yr"><span class="kd n">新聞</span>2018.01 · Fortune</span>
-                <h3>Meltdown 與 Spectre 震撼全球</h3>
-                <p class="venue">Intel、AMD、ARM 處理器都受影響的旁通道漏洞，各大廠緊急釋出修補。</p>
-              </a>
-              <a data-id="2013-acoustic-rsa" data-more class="paper" data-k="paper" href="https://eprint.iacr.org/2013/857" target="_blank" rel="noopener">
-                <span class="yr"><span class="kd p">論文</span>2013 · IACR ePrint</span>
-                <h3>用麥克風聽電腦運算的聲音</h3>
-                <p class="venue">Genkin、Shamir、Tromer 用麥克風錄下電腦運算的聲音，取出 RSA 金鑰（CRYPTO 2014 發表）。</p>
-              </a>
-              <a data-id="2005-keyboard-lm" data-more class="paper" data-k="paper" href="https://people.eecs.berkeley.edu/~tygar/papers/Keyboard_Acoustic_Emanations_Revisited/TISSEC.pdf" target="_blank" rel="noopener">
-                <span class="yr"><span class="kd p">論文</span>2005 · UC Berkeley</span>
-                <h3>加入語言模型後大幅提升</h3>
-                <p class="venue">Zhuang、Zhou、Tygar 不需要標註資料，靠語言模型把還原率推到近 96%。</p>
-                <span class="stat">~96%<small>字元還原率</small></span>
-              </a>
-              <a data-id="2005-cache-timing-aes" data-more class="paper" data-k="paper" href="http://cr.yp.to/antiforgery/cachetiming-20050414.pdf" target="_blank" rel="noopener">
-                <span class="yr"><span class="kd p">論文</span>2005 · 預印本</span>
-                <h3>快取時序攻擊還原 AES 金鑰</h3>
-                <p class="venue">Bernstein 只靠遠端量測回應時間，就還原出 AES 金鑰。</p>
-              </a>
-              <a data-id="2004-keyboard-first" data-more class="paper" data-k="paper" href="https://ieeexplore.ieee.org/document/1301311" target="_blank" rel="noopener">
-                <span class="yr"><span class="kd p">論文</span>2004 · IEEE S&amp;P</span>
-                <h3>鍵盤聲學洩漏的首個實作</h3>
-                <p class="venue">Asonov &amp; Agrawal（IBM）用類神經網路分辨每個鍵的聲音，開創這個領域。</p>
-                <span class="stat">~80%<small>單鍵辨識率</small></span>
-              </a>
-              <a data-id="1999-dpa" data-more class="paper" data-k="paper" href="https://www.paulkocher.com/doc/DifferentialPowerAnalysis.pdf" target="_blank" rel="noopener">
-                <span class="yr"><span class="kd p">論文</span>1999 · CRYPTO '99</span>
-                <h3>差分功耗分析（DPA）：從耗電推出金鑰</h3>
-                <p class="venue">Kocher、Jaffe、Jun 觀察運算時耗電的變化，推出金鑰。</p>
-              </a>
-              <a data-id="1996-timing" data-more class="paper" data-k="paper" href="https://paulkocher.com/doc/TimingAttacks.pdf" target="_blank" rel="noopener">
-                <span class="yr"><span class="kd p">論文</span>1996 · CRYPTO '96</span>
-                <h3>從運算時間差推出金鑰</h3>
-                <p class="venue">Kocher 的時序攻擊：量測運算時間的差異，推出 RSA、Diffie-Hellman 的金鑰。</p>
-              </a>
+            <div class="nd-table" id="nd-table">
+              <div class="nd-deckzone">
+                <div class="nd-deck" id="nd-deck" aria-hidden="true"></div>
+                <div class="nd-actions">
+                  <p class="nd-lead" id="nd-lead"></p>
+                  <button type="button" class="nd-btn nd-first" id="nd-first">想知道旁通道攻擊的現實威脅？發牌 <span aria-hidden="true">→</span></button>
+                  <button type="button" class="nd-btn nd-ghost nd-more" id="nd-more"></button>
+                  <button type="button" class="nd-btn nd-ghost nd-collect" id="nd-collect">收牌</button>
+                  <span class="nd-count" id="nd-count" role="status"></span>
+                </div>
+              </div>
+              <div class="nd-grid" id="nd-grid"></div>
             </div>
-            <div class="nf-more-row"><button type="button" class="btn" id="nf-more" aria-expanded="false" aria-controls="nf-list">看更多</button></div>
+            <p class="nd-note muted">卡上的百分比是各篇論文自己報告的數字，不是本專題的實測。插畫為主題概念圖，不是實際攻擊設備或研究結果的精確圖解。</p>
+            <template id="nd-src">
+                <a data-id="2026-sealsq-mlkem" data-k="news" href="https://thequantuminsider.com/2026/10/14/sealsq-research-side-channel-attacks-ml-kem/" target="_blank" rel="noopener">
+                  <span class="yr"><span class="kd">新聞</span>2026.10 · The Quantum Insider</span>
+                  <h3>針對 ML-KEM 的旁通道攻擊研究</h3>
+                  <p class="venue">SEALSQ 發表針對後量子加密 ML-KEM 的旁通道攻擊研究。</p>
+                </a>
+                <a data-id="2025-teefail-ddr5" data-k="news" href="https://thehackernews.com/2025/10/new-teefail-side-channel-attack.html" target="_blank" rel="noopener">
+                  <span class="yr"><span class="kd">新聞</span>2025.10 · The Hacker News</span>
+                  <h3>TEE.Fail：竊聽 DDR5 記憶體匯流排</h3>
+                  <p class="venue">研究人員竊聽 DDR5 記憶體匯流排，攻破 Intel、AMD 的機密運算保護。</p>
+                </a>
+                <a data-id="2024-gofetch" data-k="news" href="https://www.securityweek.com/new-gofetch-apple-cpu-attack-exposes-crypto-keys/" target="_blank" rel="noopener">
+                  <span class="yr"><span class="kd">新聞</span>2024.03 · SecurityWeek</span>
+                  <h3>GoFetch：Apple M 系列晶片洩漏加密金鑰</h3>
+                  <p class="venue">研究人員利用晶片的資料預取機制當作旁通道，從同一台電腦上取出加密金鑰。</p>
+                </a>
+                <a data-id="2024-eucleak" data-k="paper" href="https://eprint.iacr.org/2024/1380" target="_blank" rel="noopener">
+                  <span class="yr"><span class="kd">論文</span>2024 · IACR ePrint</span>
+                  <h3>EUCLEAK：複製 YubiKey 5 的金鑰</h3>
+                  <p class="venue">NinjaLab（Roche）透過電磁旁通道，複製 YubiKey 5 的金鑰。</p>
+                </a>
+                <a data-id="2023-ai-typing-news" data-k="news" href="https://fortune.com/2023/08/08/artificial-intelligence-listen-keyboard-typing-steal-sensitive-information-cybersecurity-research/" target="_blank" rel="noopener">
+                  <span class="yr"><span class="kd">新聞</span>2023.08 · Fortune</span>
+                  <h3>AI 聽打字聲，就能偷走你輸入的內容</h3>
+                  <p class="venue">英國研究團隊用深度學習辨識按鍵聲，連視訊會議的錄音都能用，消息引起各大媒體報導。</p>
+                </a>
+                <a data-id="2023-phone-zoom-typing" data-k="paper" href="https://arxiv.org/abs/2308.01074" target="_blank" rel="noopener">
+                  <span class="yr"><span class="kd">論文</span>2023 · IEEE EuroS&amp;PW</span>
+                  <h3>深度學習＋手機／視訊收音</h3>
+                  <p class="venue">Harrison 等人用 CoAtNet 模型，手機錄音 95%、Zoom 錄音 93%，並建議用假按鍵聲防禦。</p>
+                  <span class="stat">95%<small>手機錄音辨識率</small></span>
+                </a>
+                <a data-id="2022-hertzbleed" data-k="news" href="https://www.bleepingcomputer.com/news/security/new-hertzbleed-side-channel-attack-affects-intel-amd-systems/" target="_blank" rel="noopener">
+                  <span class="yr"><span class="kd">新聞</span>2022.06 · BleepingComputer</span>
+                  <h3>Hertzbleed：CPU 頻率變化也會洩密</h3>
+                  <p class="venue">Intel、AMD 處理器的動態調頻會隨運算內容改變，攻擊者能藉由回應時間推回加密金鑰。</p>
+                </a>
+                <a data-id="2019-tpm-fail" data-k="paper" href="https://arxiv.org/abs/1911.05673" target="_blank" rel="noopener">
+                  <span class="yr"><span class="kd">論文</span>2019 · arXiv（USENIX Security 2020）</span>
+                  <h3>TPM-Fail：從 TPM 晶片的時間差取出金鑰</h3>
+                  <p class="venue">Moghimi 等人量測 TPM 晶片的運算時間差，取出 ECDSA 金鑰。</p>
+                </a>
+                <a data-id="2019-cache-website" data-k="paper" href="https://arxiv.org/abs/1811.07153" target="_blank" rel="noopener">
+                  <span class="yr"><span class="kd">論文</span>2019 · USENIX Security</span>
+                  <h3>靠資源使用就能認出你在看哪個網站</h3>
+                  <p class="venue">Shusterman 等人用瀏覽器快取占用訊號辨識網站，緩解方式是加入雜訊。</p>
+                  <span class="stat">&gt;90%<small>網站辨識率</small></span>
+                </a>
+                <a data-id="2018-meltdown-spectre" data-k="news" href="https://fortune.com/2018/01/04/meltdown-spectre-intel-amd-arm-security-bug-apple-microsoft-google-apple-amazon/" target="_blank" rel="noopener">
+                  <span class="yr"><span class="kd">新聞</span>2018.01 · Fortune</span>
+                  <h3>Meltdown 與 Spectre 震撼全球</h3>
+                  <p class="venue">Intel、AMD、ARM 處理器都受影響的旁通道漏洞，各大廠緊急釋出修補。</p>
+                </a>
+                <a data-id="2013-acoustic-rsa" data-k="paper" href="https://eprint.iacr.org/2013/857" target="_blank" rel="noopener">
+                  <span class="yr"><span class="kd">論文</span>2013 · IACR ePrint</span>
+                  <h3>用麥克風聽電腦運算的聲音</h3>
+                  <p class="venue">Genkin、Shamir、Tromer 用麥克風錄下電腦運算的聲音，取出 RSA 金鑰（CRYPTO 2014 發表）。</p>
+                </a>
+                <a data-id="2005-keyboard-lm" data-k="paper" href="https://people.eecs.berkeley.edu/~tygar/papers/Keyboard_Acoustic_Emanations_Revisited/TISSEC.pdf" target="_blank" rel="noopener">
+                  <span class="yr"><span class="kd">論文</span>2005 · UC Berkeley</span>
+                  <h3>加入語言模型後大幅提升</h3>
+                  <p class="venue">Zhuang、Zhou、Tygar 不需要標註資料，靠語言模型把還原率推到近 96%。</p>
+                  <span class="stat">~96%<small>字元還原率</small></span>
+                </a>
+                <a data-id="2005-cache-timing-aes" data-k="paper" href="http://cr.yp.to/antiforgery/cachetiming-20050414.pdf" target="_blank" rel="noopener">
+                  <span class="yr"><span class="kd">論文</span>2005 · 預印本</span>
+                  <h3>快取時序攻擊還原 AES 金鑰</h3>
+                  <p class="venue">Bernstein 只靠遠端量測回應時間，就還原出 AES 金鑰。</p>
+                </a>
+                <a data-id="2004-keyboard-first" data-k="paper" href="https://ieeexplore.ieee.org/document/1301311" target="_blank" rel="noopener">
+                  <span class="yr"><span class="kd">論文</span>2004 · IEEE S&amp;P</span>
+                  <h3>鍵盤聲學洩漏的首個實作</h3>
+                  <p class="venue">Asonov &amp; Agrawal（IBM）用類神經網路分辨每個鍵的聲音，開創這個領域。</p>
+                  <span class="stat">~80%<small>單鍵辨識率</small></span>
+                </a>
+                <a data-id="1999-dpa" data-k="paper" href="https://www.paulkocher.com/doc/DifferentialPowerAnalysis.pdf" target="_blank" rel="noopener">
+                  <span class="yr"><span class="kd">論文</span>1999 · CRYPTO '99</span>
+                  <h3>差分功耗分析（DPA）：從耗電推出金鑰</h3>
+                  <p class="venue">Kocher、Jaffe、Jun 觀察運算時耗電的變化，推出金鑰。</p>
+                </a>
+                <a data-id="1996-timing" data-k="paper" href="https://paulkocher.com/doc/TimingAttacks.pdf" target="_blank" rel="noopener">
+                  <span class="yr"><span class="kd">論文</span>1996 · CRYPTO '96</span>
+                  <h3>從運算時間差推出金鑰</h3>
+                  <p class="venue">Kocher 的時序攻擊：量測運算時間的差異，推出 RSA、Diffie-Hellman 的金鑰。</p>
+                </a>
+            </template>
           </div>
 
           <!-- 企業方案 CTA -->
