@@ -334,6 +334,7 @@
                 <input id="rec-type" class="typein v2-mono" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="the weather is nice today">
                 <div class="bar t" aria-hidden="true"><i id="rec-pg" style="width:0%"></i></div>
               </div>
+              <p class="muted rec-retain rec-desktop">錄音只暫存在執行這個網站的電腦記憶體中，辨識完 10 分鐘內自動刪除，你也可以立即刪除。</p>
             </div>
 
             <button class="run-btn" id="dt-run" type="button" disabled><span>開始辨識已選擇的檔案</span><span aria-hidden="true">→</span></button>
@@ -347,7 +348,7 @@
             <div class="row" style="justify-content:space-between"><h2>偵測結果</h2><span class="pill" id="dt-level"></span></div>
             <p class="dt-line" id="dt-line"></p>
             <p class="muted" id="dt-lv-note" style="font-size:13.5px" hidden></p>
-            <div class="row"><a class="btn primary" href="#defense">去開啟防禦 →</a><button class="btn" id="dt-again" type="button">重新偵測</button></div>
+            <div class="row"><a class="btn primary" href="#defense">去開啟防禦 →</a><button class="btn" id="dt-again" type="button">重新偵測</button><button class="btn" id="dt-del" type="button" hidden>刪除這次錄音</button><span class="rp-msg" id="dt-del-msg" role="status"></span></div>
             <div class="dt-mods">
               <div class="dt-mod stack m1">
                 <span class="dt-mod-h">模組一・鍵盤聲學辨識</span>
@@ -361,7 +362,7 @@
                   <div class="tr final"><span class="tg">Module 3・最終還原</span><span class="out v2-mono" id="ks-final"></span></div>
                   <div class="meta" id="ks-meta"></div>
                   <p class="muted ks-note" id="ks-note" hidden></p>
-                  <div class="dt-dl"><a id="ks-dl-csv" download>⬇ 下載按鍵事件 CSV</a><a id="ks-dl-audio" download hidden>⬇ 下載錄音音檔</a></div>
+                  <div class="dt-dl"><a id="ks-dl-csv" download>⬇ 下載按鍵事件 CSV</a><a id="ks-dl-audio" download hidden>⬇ 下載錄音音檔</a><span class="dl-gone" id="ks-gone" hidden></span></div>
                   <details class="adv"><summary>逐鍵細節／原始 JSON</summary><pre id="ks-json" class="v2-mono"></pre></details>
                 </div>
               </div>
@@ -383,7 +384,7 @@
                   <p class="wb-judge" id="wb-judge" hidden></p>
                   <div id="wb-bars"></div>
                   <p class="muted" style="font-size:13px">上面各類別的百分比是模型輸出的分數（模型信心），不是正確率。</p>
-                  <div class="dt-dl"><a id="wb-dl-csv" download hidden>⬇ 下載這次錄到的資源監控 CSV</a></div>
+                  <div class="dt-dl"><a id="wb-dl-csv" download hidden>⬇ 下載這次錄到的資源監控 CSV</a><span class="dl-gone" id="wb-gone" hidden></span></div>
                 </div>
               </div>
             </div>
@@ -465,6 +466,7 @@
               <div class="row"><span class="v2-mono muted" id="df-timer" aria-live="polite"></span></div>
               <div class="bar t" aria-hidden="true"><i id="df-pg" style="width:0%"></i></div>
             </div>
+            <p class="muted rec-retain df-desktop">錄音只暫存在執行這個網站的電腦記憶體中，辨識完 10 分鐘內自動刪除，你也可以立即刪除。</p>
             <div class="dt-st-row"><img class="dt-think" id="df-think" src="{{ url_for('static', filename='img/pico/think.png') }}" alt="" hidden width="308" height="362"><p class="dt-status" id="df-status" role="status"></p></div>
           </div>
 

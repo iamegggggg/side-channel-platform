@@ -13,13 +13,16 @@
   const recBtn = $("rec-btn"), recLbl = $("rec-lbl"), recTimer = $("rec-timer"), recMinutes = $("rec-minutes");
   const recLive = $("rec-live"), recPg = $("rec-pg");
   const pdfBtn = $("dt-pdf"), pdfMsg = $("dt-pdf-msg");
+  const delBtn = $("dt-del"), delMsg = $("dt-del-msg");
   let pdfBusy = false;
   const resultCard = $("dt-result"), riskCard = $("dt-risk");
   const isMobile = () => window.matchMedia("(max-width: 760px)").matches;   // 手機寬度不能一鍵錄製
 
   // ── 狀態 ──
   let ksFile = null, ksEventsFile = null, wbFile = null;
-  let cur = null;                       // 這次偵測：{ ks, wb, source, minutes, at, errors:{ks,wb}, busy:{ks,wb} }
+  // 這次偵測：{ ks, wb, source, minutes, at, errors:{ks,wb}, busy:{ks,wb},
+  //            jobs:{ks,wb}（一鍵錄製在伺服器上的工作編號）, gone:null｜"deleted"｜"expired"（伺服器上的錄音是否已刪除）, goneTimer }
+  let cur = null;
   const rec = { active: false, starting: false, session: null, start: 0, durationSec: 60, timer: null, auto: null };
 
   function setStatus(text, cls) {
@@ -83,6 +86,8 @@
 
   // ── 新的一次偵測 ──
   function beginRun(source, minutes) {
+    if (cur) clearTimeout(cur.goneTimer);
+    delMsg.textContent = "";
     cur = { ks: null, wb: null, source, minutes: minutes || null, at: Date.now(), errors: {}, busy: { ks: false, wb: false } };
     resultCard.hidden = false;
     render();
@@ -90,6 +95,7 @@
   function finishRun() {
     if (!cur) return;
     cur.busy = { ks: false, wb: false };
+    armGoneTimer();
     updateBusy();
     if (cur.ks || cur.wb) {
       const a = R.assessKeystroke(cur.ks);
@@ -174,7 +180,7 @@
     const minutes = Math.min(Math.max(parseFloat(recMinutes.value) || 1, 1), 15);   // 網站模型至少要 60 筆資料，所以最少 1 分鐘
     rec.durationSec = minutes * 60;
 
-    const s = await E.startRecording(minutes);
+    const s = await E.startRecording(minutes, "detect");
     if (!s.micOk && !s.resOk) {
       setStatus("麥克風與系統資源都啟動失敗：" + [s.errors.ks, s.errors.wb].filter(Boolean).join("；"), "warn");
       resetRecUi(); rec.starting = false;
@@ -221,12 +227,15 @@
     try {
       await E.stopRecording(rec.session);
       if (!reached) {
-        // 未達要求時間：不把資料丟進模型（網站模型至少需要 60 筆資料）
+        // 未達要求時間：不把資料丟進模型（網站模型至少需要 60 筆資料），錄到的資料也馬上從伺服器刪掉
+        E.deleteRecording({ ks: rec.session.ksJobId, wb: rec.session.wbJobId });
+        if (cur) clearTimeout(cur.goneTimer);
         cur = null; resultCard.hidden = true; riskCard.hidden = true;
         setStatus(`錄製資料未達要求時間（需 ${fmtTimer(rec.durationSec)}，實際只錄到 ${fmtTimer(elapsedSec)}），已略過辨識，請重新錄製。`, "warn");
         return;
       }
       cur.busy = { ks: !!rec.session.ksJobId, wb: !!rec.session.wbJobId };
+      cur.jobs = { ks: rec.session.ksJobId, wb: rec.session.wbJobId };
       updateBusy(); render();
       const wait = await E.waitResourceDone(rec.session);
       if (wait.error) setStatus("資源錄製發生錯誤：" + wait.error, "warn");
@@ -344,7 +353,9 @@
     eventsCsvUrl = URL.createObjectURL(new Blob([buildEventsCSV(ks.details || [])], { type: "text/csv" }));
     const dl = $("ks-dl-csv"); dl.href = eventsCsvUrl; dl.download = "keystroke_events.csv";
     const au = $("ks-dl-audio");
-    if (ks.jobId) { au.href = `/api/keystroke/record/download/${ks.jobId}`; au.download = `keystroke_record_${ks.jobId}.wav`; au.hidden = false; } else au.hidden = true;
+    const gone = !!(cur && cur.gone);
+    if (ks.jobId) { au.href = `/api/keystroke/record/download/${ks.jobId}`; au.download = `keystroke_record_${ks.jobId}.wav`; au.hidden = gone; } else au.hidden = true;
+    goneNote($("ks-gone"), !!ks.jobId && gone);
     $("ks-json").textContent = JSON.stringify(ks.details || [], null, 2);
   }
 
@@ -378,11 +389,13 @@
       `</span><span class="v2-mono">${esc(R.fmtPct(s.score))}</span></div>` +
       `<div class="bar ${w.actual === s.key ? "t" : "s"}"><i style="width:${(s.score * 100).toFixed(1)}%"></i></div></div>`).join("");
     const dl = $("wb-dl-csv");
-    if (wb.jobId) { dl.href = `/api/website/record/download/${wb.jobId}`; dl.download = `website_record_${wb.jobId}.csv`; dl.hidden = false; } else dl.hidden = true;
+    const gone = !!(cur && cur.gone);
+    if (wb.jobId) { dl.href = `/api/website/record/download/${wb.jobId}`; dl.download = `website_record_${wb.jobId}.csv`; dl.hidden = gone; } else dl.hidden = true;
+    goneNote($("wb-gone"), !!wb.jobId && gone);
   }
 
   function render() {
-    if (!cur) { resultCard.hidden = true; riskCard.hidden = true; syncPdfBtn(); return; }
+    if (!cur) { resultCard.hidden = true; riskCard.hidden = true; syncPdfBtn(); syncDelBtn(); return; }
     resultCard.hidden = false;
     const actual = actualSite;
     const a = R.assessKeystroke(cur.ks);
@@ -423,13 +436,60 @@
     riskCard.hidden = !(cur.ks || cur.wb);
     $("dt-risk-body").innerHTML = (cur.ks || cur.wb) ? RES.tilesHtml({ A: a, W: w }, { note: false }) : "";
     syncPdfBtn();
+    syncDelBtn();
   }
 
   // 網站類別名稱：中文版「聊天 Chat」，英文版只寫英文（避免 Chat Chat）
   const siteName = (s) => (window.SCA_LANG === "en" ? esc(s.key) : esc(s.zh) + ' <span class="muted">' + esc(s.key) + "</span>");
 
+  // ── 伺服器上的錄音（#54）──
+  // 一鍵錄製的錄音與資源紀錄只暫存在伺服器記憶體：辨識完 10 分鐘內自動刪除，也可以按「刪除這次錄音」立即刪除。
+  const serverJobs = () => (cur && cur.jobs && !cur.gone && (cur.jobs.ks || cur.jobs.wb) ? cur.jobs : null);
+  function goneNote(el, show) {
+    el.hidden = !show;
+    if (show) el.textContent = cur.gone === "deleted" ? "已從伺服器刪除" : "錄音已自動刪除";
+  }
+  function syncDelBtn() {
+    const busy = cur && cur.busy && (cur.busy.ks || cur.busy.wb);
+    delBtn.hidden = !(serverJobs() && !busy && !rec.active);
+  }
+  function markGone(why, mine) {
+    if (!cur || cur !== mine || cur.gone) return;
+    cur.gone = why; clearTimeout(cur.goneTimer);
+    delMsg.textContent = why === "deleted" ? "這次的錄音與資源紀錄已從伺服器刪除。" : "錄音已自動刪除（辨識完 10 分鐘內會自動刪除）。";
+    render();
+  }
+  function armGoneTimer() {
+    if (!cur || !cur.jobs || !(cur.jobs.ks || cur.jobs.wb)) return;
+    const mine = cur; clearTimeout(cur.goneTimer);
+    cur.goneTimer = setTimeout(() => markGone("expired", mine), E.RECORDING_RETAIN_MS + 2000);   // 伺服器從辨識完成起算，這裡多等一下
+  }
+  delBtn.addEventListener("click", async () => {
+    const jobs = serverJobs(), mine = cur;
+    if (!jobs) return;
+    delBtn.disabled = true; delMsg.textContent = "刪除中…";
+    const r = await E.deleteRecording(jobs);
+    delBtn.disabled = false;
+    if (!r.ok) { if (cur === mine) delMsg.textContent = "刪除失敗：" + r.error; return; }
+    markGone("deleted", mine);
+  });
+  // 下載錄音／資源 CSV：用 fetch 取檔，已刪除或過期（410）就把連結收起來並說明
+  [$("ks-dl-audio"), $("wb-dl-csv")].forEach((a) => a.addEventListener("click", async (e) => {
+    e.preventDefault();
+    const mine = cur;
+    const r = await E.downloadRecording(a.getAttribute("href"), a.getAttribute("download"));
+    if (r.gone) markGone("expired", mine);
+    else if (!r.ok && cur === mine) delMsg.textContent = r.error;
+  }));
+  // 重新整理或關掉網頁：結果不會保留，伺服器上的錄音（含還在錄的）也一併請它刪掉
+  E.deleteRecordingOnLeave(() => (rec.session ? { ks: rec.session.ksJobId, wb: rec.session.wbJobId } : serverJobs()));
+
   // ── 重新偵測 ──
   $("dt-again").addEventListener("click", () => {
+    const jobs = serverJobs();
+    if (jobs) E.deleteRecording(jobs);   // 這一頁的結果要清掉了，伺服器上的錄音也不用留
+    if (cur) clearTimeout(cur.goneTimer);
+    delMsg.textContent = "";
     cur = null; actualSite = null;
     ksFile = ksEventsFile = wbFile = null;
     dzInput.value = ""; dzNames.textContent = ""; runBtn.disabled = true;
