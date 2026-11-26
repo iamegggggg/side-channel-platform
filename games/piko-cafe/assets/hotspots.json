@@ -1,0 +1,112 @@
+{
+  "coordinateSpace": {
+    "width": 1672,
+    "height": 941
+  },
+  "canvasResolution": {
+    "width": 256,
+    "height": 144
+  },
+  "format": "[x,y,width,height]",
+  "spots": [
+    {
+      "id": "keyboard",
+      "name": "鍵盤",
+      "box": [
+        565,
+        535,
+        235,
+        115
+      ],
+      "chapter": "kb"
+    },
+    {
+      "id": "laptop",
+      "name": "筆電",
+      "box": [
+        300,
+        420,
+        250,
+        205
+      ],
+      "chapter": "web"
+    },
+    {
+      "id": "phone",
+      "name": "手機",
+      "box": [
+        500,
+        600,
+        110,
+        75
+      ],
+      "chapter": null
+    },
+    {
+      "id": "monitor",
+      "name": "螢幕",
+      "box": [
+        870,
+        277,
+        275,
+        270
+      ],
+      "chapter": null
+    },
+    {
+      "id": "window",
+      "name": "窗戶",
+      "box": [
+        8,
+        8,
+        430,
+        390
+      ],
+      "chapter": null
+    },
+    {
+      "id": "keypad",
+      "name": "門禁鍵盤",
+      "box": [
+        1290,
+        177,
+        65,
+        108
+      ],
+      "chapter": null
+    },
+    {
+      "id": "charger",
+      "name": "充電器",
+      "box": [
+        234,
+        791,
+        220,
+        70
+      ],
+      "chapter": null
+    }
+  ],
+  "extraInteractions": [
+    {
+      "id": "commission",
+      "description": "咖啡杯旁委託",
+      "box": [
+        523,
+        475,
+        112,
+        72
+      ]
+    },
+    {
+      "id": "piko",
+      "description": "向皮可取得提示",
+      "box": [
+        1295,
+        480,
+        236,
+        272
+      ]
+    }
+  ]
+}

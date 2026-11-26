@@ -1,4 +1,4 @@
-/* 首頁、企業方案頁、小測驗頁、偵測頁、防禦與檢測報告頁的樣式：由設計稿 docs/design/redesign-demo.html 的 CSS 加上 .v2 範圍而來，
+/* 首頁、企業方案頁、偵測頁、防禦與檢測報告頁的樣式：由設計稿 docs/design/redesign-demo.html 的 CSS 加上 .v2 範圍而來，
    後面幾段是正式版補充的部分（偵測頁、防禦頁、橫幅等）。
    與常見名稱相衝的類別（card、hint、mono、panel、bars、verdict、stage）在新頁面一律叫 v2-xxx；
    關鍵影格 scan、pulse 等也加 v2- 前綴，避免互相覆蓋。 */
@@ -143,201 +143,13 @@
 .v2 .st.no{background:var(--clay-soft);color:var(--clay)}
 .v2 .st.part{background:var(--warn-soft);color:var(--warn)}
 .v2 .notice{background:var(--warn-soft);color:var(--warn);border-radius:12px;padding:10px 15px;font-size:14px;font-weight:500}
-.v2 #g-root{max-width:720px;margin:0 auto}
-.v2 #g-root h1{font-size:clamp(28px,6vw,42px);margin:6px 0 10px}
-.v2 #g-root h2{margin:4px 0 6px}
-.v2 #g-root p{margin:0 0 12px}
-.v2 #g-root .lead{color:var(--muted);font-size:17px}
-.v2 .small{font-size:14px}
-.v2 .g-keys{display:flex;gap:6px;align-items:center;justify-content:flex-end;color:var(--muted);font-size:14px;margin-bottom:10px}
-.v2 .g-keys svg{width:20px;height:20px}
-.v2 .g-keys .on{color:var(--teal)}
-.v2 .g-keys .off{color:var(--line)}
-.v2 .pico{display:flex;gap:12px;align-items:flex-end;margin:18px 0}
-.v2 .pico-img{flex:0 0 56px;width:56px;height:56px;object-fit:contain}
-.v2 .bubble{background:var(--teal-soft);border-radius:16px 16px 16px 4px;padding:12px 15px;flex:1}
-.v2 .bubble b{display:block;font-size:13px;color:var(--teal);margin-bottom:2px;font-weight:700}
-.v2 #g-root .btn,.v2 .sheet-wrap .btn{background:var(--teal);border-color:var(--teal);color:#fff;min-height:48px}
-.v2 #g-root .btn.ghost,.v2 .sheet-wrap .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
-.v2 #g-root .btn:disabled{opacity:.4}
-.v2 #g-root .v2-panel{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:18px;margin:16px 0}
-.v2 .route{list-style:none;padding:0;margin:20px 0;position:relative}
-.v2 .route::before{content:"";position:absolute;left:23px;top:24px;bottom:24px;width:3px;background:var(--line);border-radius:2px}
-.v2 .route li{position:relative;margin-bottom:14px}
-.v2 .node{display:flex;gap:14px;align-items:center;width:100%;text-align:left;background:var(--surface);border:2px solid var(--line);border-radius:16px;padding:12px 14px 12px 8px;cursor:pointer;color:var(--ink)}
-.v2 .node .num{flex:0 0 34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:900;background:var(--surface-2);color:var(--muted);position:relative;z-index:1}
-.v2 .node.open{border-color:var(--teal)}
-.v2 .node.open .num{background:var(--teal);color:#fff}
-.v2 .node.done .num{background:var(--teal-soft);color:var(--teal)}
-.v2 .node:disabled{opacity:.5;cursor:not-allowed}
-.v2 .node .t{font-weight:700}
-.v2 .node .d{font-size:14px;color:var(--muted)}
-.v2 .node .st{margin-left:auto;font-size:13px;color:var(--muted);white-space:nowrap}
-.v2 .keyboard{display:flex;gap:10px;flex-wrap:wrap}
-.v2 .cap{background:var(--surface-2);border:1px solid var(--line);border-bottom:5px solid var(--line);border-radius:10px;padding:10px 16px;font-weight:700;min-width:60px;transition:transform .06s;color:var(--ink)}
-.v2 .cap:active{transform:translateY(3px);border-bottom-width:2px}
-.v2 .cap.wide{min-width:120px}
-.v2 .cap.right{background:var(--teal);color:#fff;border-color:var(--teal)}
-.v2 .cap.wrong{opacity:.4}
-.v2 .mystery{display:flex;align-items:center;gap:14px;margin:12px 0 16px}
-.v2 .play{width:62px;height:62px;border-radius:50%;border:0;background:var(--clay);color:#fff;display:grid;place-items:center;cursor:pointer}
-.v2 .play svg{width:26px;height:26px}
-.v2 #g-root .typebox{font-size:22px;letter-spacing:.06em;border-width:2px}
-.v2 #g-root .wave{display:flex;align-items:center;gap:3px;height:60px;margin:12px 0;overflow:hidden;background:none;border:0}
-.v2 #g-root .wave i{display:block;width:6px;border-radius:3px;background:var(--teal);flex:0 0 6px;height:10px}
-.v2 .decode{display:flex;gap:6px;flex-wrap:wrap;margin:16px 0 8px}
-.v2 .slot{width:clamp(36px,9vw,52px);height:clamp(48px,12vw,66px);border-radius:10px;display:grid;place-items:center;font-size:clamp(22px,6vw,32px);font-weight:900;background:var(--surface-2);border:2px solid var(--line);font-variant-numeric:tabular-nums}
-.v2 .slot.spin{color:var(--muted)}
-.v2 .slot.hit{border-color:var(--clay);color:var(--clay)}
-.v2 .slot.miss{border-style:dashed;color:var(--muted);text-decoration:line-through}
-.v2 .target{display:flex;gap:6px;flex-wrap:wrap}
-.v2 .target span{width:clamp(36px,9vw,52px);text-align:center;font-size:14px;color:var(--muted)}
 .v2 .tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:6px;border:1.5px dashed var(--warn);color:var(--warn);vertical-align:middle}
 .v2 .tag.real{border-style:solid;border-color:var(--teal);color:var(--teal)}
 .v2 .tag.ours{border-style:solid;border-color:var(--clay);color:var(--clay)}
 .v2 .tag.extra{border-style:solid;border-color:var(--line);color:var(--muted)}
-.v2 .score{font-size:20px;font-weight:900}
-.v2 .score em{font-style:normal;color:var(--clay)}
-.v2 .meter{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);margin-top:6px}
-.v2 .meter .pips{display:flex;gap:3px}
-.v2 .meter .pips i{width:18px;height:8px;border-radius:4px;background:var(--surface-2)}
-.v2 .meter .pips i.f{background:var(--teal)}
-.v2 .meter.noise .pips i.f{background:var(--clay)}
-@keyframes v2-shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
-/* ── 小測驗關卡內頁（#36）：標題列、任務卡、編號步驟、裝備大卡片、結果卡 ── */
-.v2 .lv-head{display:flex;gap:14px;align-items:flex-start;margin:0 0 14px}
-.v2 .lv-no{flex:0 0 auto;display:inline-flex;align-items:baseline;gap:2px;background:var(--teal);color:#fff;font-weight:900;font-size:15px;padding:6px 14px;border-radius:999px;white-space:nowrap;margin-top:4px}
-.v2 .lv-no small{font-size:12px;opacity:.8;font-weight:700}
-.v2 #g-root .lv-head h2{margin:0 0 2px}
-.v2 #g-root .lv-head p{margin:0}
-.v2 .mi-card{display:flex;gap:16px;align-items:center;background:var(--teal-soft);border:1px solid #bfe3d6;border-radius:20px;padding:16px 18px;margin:0 0 16px}
-.v2 .mi-pico{flex:0 0 auto;width:96px;height:96px;object-fit:contain}
-.v2 .mi-body{min-width:0;flex:1}
-.v2 .mi-label{display:inline-block;font-size:12.5px;font-weight:800;letter-spacing:.04em;color:var(--teal);background:var(--surface);border-radius:999px;padding:2px 10px;margin-bottom:6px}
-.v2 #g-root .mi-body p{margin:0;font-size:17px;font-weight:700}
-.v2 .lim{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px;padding:10px 12px;border-radius:14px;background:var(--warn-soft);border:2px solid var(--warn)}
-.v2 .lim-ic{flex:0 0 auto;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--warn);color:#fff}
-.v2 .lim-ic svg{width:18px;height:18px}
-.v2 .lim-t{flex:1 1 200px;min-width:0;display:flex;flex-direction:column;gap:1px;font-size:14.5px;font-weight:500}
-.v2 .lim-t b{font-size:15px;color:var(--ink)}
-.v2 .lim-side{display:flex;flex-direction:column;align-items:flex-end;gap:3px}
-.v2 .lim-meter{display:flex;gap:3px}
-.v2 .lim-meter i{width:22px;height:9px;border-radius:5px;background:#fff;border:1px solid var(--warn)}
-.v2 .lim-meter i.f{background:var(--warn)}
-.v2 .lim-side small{font-size:12.5px;font-weight:800;color:var(--warn)}
-.v2 #g-root .st-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px}
-.v2 #g-root .st-h.st-plain{margin:18px 0 10px}
-.v2 .st-no{flex:0 0 auto;width:26px;height:26px;border-radius:50%;display:inline-grid;place-items:center;background:var(--ink);color:#fff;font-size:13px;font-weight:900}
-.v2 .dots{margin-left:auto;display:inline-flex;gap:6px}
-.v2 .dots i{width:12px;height:12px;border-radius:50%;background:var(--surface-2);border:2px solid var(--line)}
-.v2 .dots i.on{background:var(--teal);border-color:var(--teal)}
-.v2 .gear{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 16px}
-.v2 .gear-card{position:relative;display:flex;flex-direction:column;gap:12px;text-align:left;background:var(--surface);border:2px solid var(--line);border-radius:20px;padding:16px;cursor:pointer;color:var(--ink);font:inherit;transition:border-color .15s,box-shadow .15s,background .15s}
-.v2 .gear-card:hover{border-color:var(--teal)}
-.v2 .gear-card:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
-.v2 .gear-card.picked{border-color:var(--teal);box-shadow:0 0 0 4px var(--teal-soft)}
-.v2 .gear-card.bad{border-color:var(--clay);background:var(--clay-soft);animation:v2-shake .35s}
-.v2 .g-ic{flex:0 0 auto;width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:var(--teal-soft);color:var(--teal)}
-.v2 .gear-card.bad .g-ic{background:#fff;color:var(--clay)}
-.v2 .g-ic svg{width:28px;height:28px}
-.v2 .g-main{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
-.v2 .gear-card .gt{font-weight:900;font-size:18px}
-.v2 .gear-card .g-d{font-size:14px;color:var(--muted);margin-bottom:4px}
-.v2 .gear-card .meter{justify-content:space-between;margin-top:2px}
-.v2 .gear-card .pips{align-items:center;gap:4px}
-.v2 .gear-card .pips i{width:26px;height:10px;border-radius:5px;background:var(--surface-3)}
-.v2 .gear-card .pips i.f{background:var(--teal)}
-.v2 .gear-card .meter.noise .pips i.f{background:var(--clay)}
-.v2 .pips .lim-mark{display:block;width:3px;height:18px;border-radius:2px;background:var(--warn);margin:0 2px}
-.v2 .g-flag{position:absolute;top:12px;right:12px;font-size:12.5px;font-weight:800;border-radius:999px;padding:3px 10px;color:#fff}
-.v2 .g-flag[hidden]{display:none}
-.v2 .g-flag.ok{background:var(--teal)}
-.v2 .g-flag.ok::before{content:"✓ "}
-.v2 .g-flag.no{background:var(--clay)}
-.v2 .rs-card{display:flex;gap:18px;align-items:flex-start;border-radius:22px;padding:20px;margin:16px 0;border:2px solid var(--teal);background:var(--teal-soft)}
-.v2 .rs-card.warn{border-color:var(--warn);background:var(--warn-soft)}
-.v2 .rs-pico{flex:0 0 auto;width:96px;height:96px;object-fit:contain}
-.v2 .rs-body{flex:1;min-width:0}
-.v2 #g-root .rs-body h3{margin:0 0 8px;font-size:22px;font-weight:900}
-.v2 #g-root .rs-body p{margin:0 0 12px}
-.v2 .rs-body .tag{margin-bottom:8px}
-.v2 .big-n{display:flex;align-items:baseline;gap:4px;flex-wrap:wrap;margin-bottom:6px}
-.v2 .big-n b{font-size:clamp(44px,9vw,64px);line-height:1;font-weight:900;font-family:var(--mono);color:var(--clay)}
-.v2 .big-n small{font-size:22px;font-weight:800;color:var(--muted)}
-.v2 .big-n span{margin-left:8px;font-size:14px;color:var(--muted);font-weight:700}
-.v2 .vs{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:12px;align-items:center;margin:8px 0 14px}
-.v2 .vs-col{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 14px;min-width:0}
-.v2 .vs-l{display:block;font-size:13.5px;font-weight:700;color:var(--muted);margin-bottom:2px}
-.v2 .vs-n{display:flex;align-items:baseline;gap:4px;flex-wrap:wrap}
-.v2 .vs-k{font-size:13px;color:var(--muted);margin-right:2px}
-.v2 .vs-n b{font-size:clamp(38px,8vw,56px);line-height:1.05;font-weight:900;font-family:var(--mono)}
-.v2 .vs-col.before .vs-n b{color:var(--clay)}
-.v2 .vs-col.after .vs-n b{color:var(--teal)}
-.v2 .vs-n small{font-size:18px;color:var(--muted);font-weight:800}
-.v2 #g-root .vs-col.after .fill{background:var(--teal)}
-.v2 .vs-ar{font-size:26px;color:var(--muted);font-weight:900}
-.v2 .delta{display:inline-block;font-weight:900;color:var(--teal);background:var(--surface);border:2px solid var(--teal);border-radius:999px;padding:4px 14px}
-@media(max-width:640px){
-.v2 .gear{grid-template-columns:minmax(0,1fr)}
-.v2 .gear-card{flex-direction:row;align-items:flex-start}
-.v2 .gear-card.picked .gt,.v2 .gear-card.bad .gt{padding-right:88px}
-.v2 .mi-pico,.v2 .rs-pico{width:72px;height:72px}
-.v2 .mi-card,.v2 .rs-card{gap:12px;padding:14px}
-.v2 .lv-head{flex-direction:column;gap:8px}
-}
-@media(max-width:480px){
-.v2 .vs{grid-template-columns:minmax(0,1fr)}
-.v2 .vs-ar{justify-self:center;transform:rotate(90deg)}
-.v2 .rs-card{flex-direction:column}
-}
-@media(prefers-reduced-motion:reduce){
-.v2 .gear-card.bad{animation:none}
-.v2 .gear-card{transition:none}
-}
-.v2 .v2-bars{margin:10px 0}
-.v2 #g-root .bar{margin:10px 0;height:auto;background:none;border-radius:0;overflow:visible}
-.v2 #g-root .bar .lbl{display:flex;justify-content:space-between;font-size:14px}
-.v2 #g-root .bar .track{height:14px;background:var(--surface-2);border-radius:7px;overflow:hidden}
-.v2 #g-root .bar .fill{height:100%;background:var(--clay);border-radius:7px;width:0;transition:width .8s ease}
-.v2 #g-root .bar.after .fill{background:var(--teal)}
-.v2 .badge{display:grid;place-items:center;margin:10px 0 4px}
-.v2 ul.learn{padding-left:20px;margin:8px 0}
-.v2 ul.learn li{margin:6px 0}
-.v2 .scene-box{border-radius:18px;overflow:hidden;border:1px solid var(--line);margin:12px 0}
-.v2 .scene{display:block;width:100%;height:auto}
-.v2 .hs{cursor:pointer;outline:none}
-.v2 .hs .hit{fill:transparent;stroke:transparent;stroke-width:2}
-.v2 .hs:hover .hit{stroke:var(--teal);stroke-dasharray:4 3}
-.v2 .hs:focus-visible .hit{stroke:var(--teal)}
-.v2 .hs .ring{fill:none;stroke:var(--warn);stroke-width:2.5;opacity:0;transform-box:fill-box;transform-origin:center}
-.v2 .hs.v2-hint .ring{animation:v2-pulse 1.2s ease-out infinite}
-@keyframes v2-pulse{0%{opacity:.9;transform:scale(.6)}100%{opacity:0;transform:scale(1.4)}}
-.v2 .counter{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-.v2 .counter b{font-size:20px}
-.v2 .chips{display:grid;gap:10px;margin:14px 0}
-.v2 .chip{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;background:var(--surface);border:2px solid var(--line);border-radius:14px;padding:12px 14px;cursor:pointer;color:var(--ink)}
-.v2 .chip.open{border-color:var(--teal)}
-.v2 .chip:disabled{opacity:.55;cursor:not-allowed}
-.v2 .chip .t{font-weight:700}
-.v2 .chip .d{font-size:13px;color:var(--muted)}
-/* 延伸知識說明框：畫面上方置中（在頁首下面），不貼底；手機也一樣，左右留 16px */
-.v2 .sheet-wrap{position:fixed;inset:0;background:rgba(8,12,36,.5);display:flex;align-items:flex-start;justify-content:center;padding:max(10vh,80px) 16px 16px;box-sizing:border-box;overflow-y:auto;z-index:30}
-.v2 .sheet-wrap[hidden]{display:none}
-.v2 .sheet{background:var(--surface);width:100%;max-width:680px;border-radius:20px;padding:20px;max-height:80vh;overflow:auto}
-/* 手機的頁首是兩列（品牌＋選單，約 106px），說明框要排在它下面 */
-@media(max-width:760px){
-.v2 .sheet-wrap{padding-top:max(10vh,116px)}
-}
-.v2 .sheet h3{font-size:22px;font-weight:900;margin:6px 0 10px}
-.v2 .sheet dl{margin:0 0 14px}
-.v2 .sheet dt{font-size:13px;font-weight:700;color:var(--teal);margin-top:10px}
-.v2 .sheet dd{margin:2px 0 0}
-.v2 .sig{display:block;width:100%;height:56px;color:var(--teal)}
-.v2 .sig.mystery{color:var(--clay);height:70px}
 @media(max-width:560px){
 .v2 .hero .row .btn{flex:1 1 100%}
 .v2 .btn.lg{width:100%}
-.v2 #g-root .row .btn{flex:1 1 auto}
 }
 .v2 .dz{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;min-height:150px;padding:26px 18px;border:2px dashed color-mix(in srgb,var(--teal) 45%,var(--line));border-radius:var(--r);background:color-mix(in srgb,var(--teal-soft) 55%,var(--surface));color:var(--teal);text-align:center;cursor:pointer;transition:background .2s,border-color .2s}
 .v2 .dz:hover,.v2 .dz.over{background:var(--teal-soft);border-color:var(--teal)}
@@ -540,8 +352,6 @@
 @media(prefers-reduced-motion:reduce){
 .v2 .rv{opacity:1;transform:none;transition:none}
 }
-.v2 #g-root .btn{color:#fff}
-.v2 #g-root .btn.ghost{color:var(--ink)}
 .v2 .plan,.v2 .kpi,.v2 .steps li{border-color:transparent}
 .v2 .plan.feat{background:var(--surface-2)}
 .v2 #v-enterprise .v2-card,.v2 #v-learn .v2-card{border-color:transparent!important;box-shadow:none!important}
@@ -790,3 +600,10 @@ html.tour-lock{overflow:hidden}
 
 /* 內容寬度全站統一 1280px（頁首、頁尾、各頁左緣對齊）。長段落自己限制一行的寬度（約 40em），不要一路拉到卡片邊 */
 .v2 #v-home .about > p,.v2 #v-enterprise details.faq p,.v2 #v-detect .v2-card > p.muted,.v2 #v-detect details.adv p{max-width:40em}
+
+/* ===== 偵探遊戲頁（#48）：遊戲放在 iframe 裡，樣式與主站完全隔離。全寬、深色，不套 1280px 內容寬度。
+   高度＝視窗高度減頁首（頁首高度由 script.js 量好放進 --hdr；英文提示列的高度放進 --note），遊戲在 iframe 內自己捲動。 ===== */
+.v2 #v-game.view{padding:0}
+.v2 #v-game .game-note{display:none;margin:0;padding:8px 20px;background:var(--warn-soft);color:var(--warn);font-size:14px;font-weight:700;text-align:center}
+html[lang="en"] .v2 #v-game .game-note{display:block}
+.v2 #v-game .game-frame{display:block;width:100%;border:0;background:#142126;height:calc(100vh - var(--hdr,72px) - var(--note,0px));height:calc(100dvh - var(--hdr,72px) - var(--note,0px));min-height:300px}

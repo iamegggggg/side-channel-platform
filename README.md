@@ -7,7 +7,7 @@
 | 模組 1：鍵盤聲學辨識 | 打字聲音 `.wav` | 還原出的文字（CNN → 模糊比對 → LLM 語意校正） | `2026717.zip` |
 | 模組 2：資源側通道網站辨識 | 系統資源監控 `.csv`（CPU/記憶體/GPU/網速） | 目前最可能使用的網站/應用（Google/Netflix/Teams/Game） | `網頁辨識V3.zip` |
 
-兩個模組各自獨立運作，共用同一個 Flask 後端與同一個網頁前端（首頁／小測驗／偵測／防禦／企業方案五個分頁，用網址 hash 切換）。
+兩個模組各自獨立運作，共用同一個 Flask 後端與同一個網頁前端（首頁／偵探遊戲／偵測／防禦／企業方案五個分頁，用網址 hash 切換）。
 
 ```
 platform/
@@ -20,7 +20,8 @@ platform/
 ├── static/css/theme.css, shell.css, pages.css   ← 色彩變數、外框、各頁樣式
 ├── static/js/script.js         ← 分頁路由、皮可聊天
 ├── static/js/risk.js, engine.js, detect.js, defense.js   ← 風險等級規則、偵測引擎、偵測頁、防禦頁
-├── static/js/home.js, game.js, enterprise.js             ← 首頁、小測驗、企業方案頁
+├── static/js/home.js, enterprise.js                      ← 首頁、企業方案頁
+├── games/piko-cafe/                                      ← 偵探遊戲的原始碼與測試（建置到 static/games/piko-cafe/）
 ├── static/js/motion.js, keyfx.js                         ← 動態層（進場、數字跳動、捲動進度、選單底線）、背景鍵盤特效
 ├── static/js/i18n.js, i18n-dict.js                       ← 中英切換（引擎）與中英字典
 ├── static/js/tour.js                                     ← 網站導覽
@@ -156,8 +157,10 @@ venv/bin/python app.py              # Windows: venv\Scripts\python.exe app.py
 
 - **首頁**：「防禦前後，實測對照」表、真實新聞與論文卡（16 張，依年份由新到舊；「全部」
   先顯示最新 8 張，按「看更多」展開；每張有年份、來源與原文連結）、企業方案入口與關於團隊。
-- **小測驗**：互動小遊戲「鍵盤小偷大作戰」（約 3 分鐘，建議開聲音）。遊戲內容與判定都在
-  前端，不呼叫後端 API，也不會有辨識結果。
+- **偵探遊戲**：像素風小遊戲《午夜訊號咖啡》（建議開聲音）。先在遊戲內的電腦做一件日常操作，看到
+  明確標示為「劇情模擬」的警告，再進咖啡廳找出七個洩漏點、完成四把鑰匙。遊戲在 iframe 裡執行，
+  不呼叫後端 API，聲音與辨識結果都是示範，不是實測。目前只有中文，英文模式會顯示提示。
+  沒有 Node 也能玩（建置好的檔案在 `static/games/piko-cafe/`）；要改遊戲請看 `games/piko-cafe/README.md`。
 - **偵測**：把音訊或資料交給皮可，兩個模組合在同一頁，皮可會依檔案類型自動選模組，也可以
   一次丟多個檔案；辨識結果（模組一、模組二）和風險總覽都在偵測頁，按「去開啟防禦」到防禦頁；辨識報告 PDF 在防禦頁下載。
   **沒有正確答案時畫面上不會出現任何百分比**（見下面的風險等級說明）。
@@ -202,7 +205,7 @@ venv/bin/python app.py              # Windows: venv\Scripts\python.exe app.py
 - **企業方案**：開頭、導入流程、方案卡、常見問題、預約表單（內容與用字依使用者決定照參考稿）；
   「看管理後台」按鈕才展開管理後台構想，畫面的數字是虛構的，標了「示範資料」；預約表單不會把資料送到任何地方。
 
-右下角的**皮可**小助手在每一頁都有（小測驗頁除外，遊戲裡自己有皮可）：聊天用 Google
+右下角的**皮可**小助手在每一頁都有（偵探遊戲頁除外，遊戲裡自己有皮可）：聊天用 Google
 Gemini，需要在 `.env` 設定 `GEMINI_API_KEY`（範本見 `.env.example`）；「常見問題」按鈕的
 預寫答案放在 `pico_faq.json`，改完不用重啟伺服器，也不會用到 Gemini 額度。
 

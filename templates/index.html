@@ -23,7 +23,7 @@
     </a>
     <nav class="main" aria-label="主選單">
       <a href="#home" data-tab="home">首頁</a>
-      <a href="#game" data-tab="game">小測驗</a>
+      <a href="#game" data-tab="game">偵探遊戲</a>
       <a href="#detect" data-tab="detect">偵測</a>
       <a href="#defense" data-tab="defense">防禦</a>
       <a href="#enterprise" data-tab="enterprise">企業方案</a>
@@ -188,14 +188,13 @@
     </div>
   </section>
 
-  <!-- ───────────── 小測驗（改版：設計稿 v22；遊戲內容在前端，不呼叫 API）───────────── -->
+  <!-- ───────────── 偵探遊戲《午夜訊號咖啡》（#48）：遊戲放在 iframe（樣式與主站隔離），進這一頁才載入、離開就卸載；
+       原始碼在 games/piko-cafe/，建置產物在 static/games/piko-cafe/ ───────────── -->
   <section class="panel" id="panel-game">
     <div class="v2">
       <div class="view" id="v-game">
-        <div class="wrap">
-          <div class="g-keys" id="g-keys" aria-label="已收集鑰匙"></div>
-          <div id="g-root" data-pico="{{ url_for('static', filename='img/pico/') }}"></div>
-        </div>
+        <p class="game-note" id="game-note" lang="en">This game is currently available in Chinese only.</p>
+        <iframe id="game-frame" class="game-frame" title="偵探遊戲：午夜訊號咖啡" data-src="{{ url_for('static', filename='games/piko-cafe/index.html') }}" referrerpolicy="no-referrer"></iframe>
       </div>
     </div>
   </section>
@@ -555,7 +554,6 @@
 <script src="{{ url_for('static', filename='js/home.js') }}"></script>
 <script src="{{ url_for('static', filename='js/motion.js') }}"></script>
 <script src="{{ url_for('static', filename='js/keyfx.js') }}"></script>
-<script src="{{ url_for('static', filename='js/game.js') }}"></script>
 <script src="{{ url_for('static', filename='js/enterprise.js') }}"></script>
 <script src="{{ url_for('static', filename='js/risk.js') }}"></script>
 <script src="{{ url_for('static', filename='js/engine.js') }}"></script>

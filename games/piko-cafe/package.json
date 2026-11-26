@@ -1,0 +1,17 @@
+{
+  "name": "piko-cafe",
+  "version": "1.0.0",
+  "private": true,
+  "description": "午夜訊號咖啡：像素風旁通道資安偵探遊戲（SCA Monitor 的「偵探遊戲」頁）",
+  "engines": {
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
+  },
+  "scripts": {
+    "build": "node build.cjs",
+    "test": "node tools/test.cjs",
+    "serve": "node tools/serve.cjs"
+  },
+  "devDependencies": {
+    "jsdom": "31.0.1"
+  }
+}

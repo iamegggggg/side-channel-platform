@@ -60,3 +60,9 @@ _to_delete/
 
 # ===== Claude Code 個人設定（共用的 .claude/settings.json 要提交）=====
 .claude/settings.local.json
+
+# ===== 偵探遊戲：交接包原件不提交；建置中間檔與本機離線版不提交（static/games/ 的建置產物要提交）=====
+_handoff/
+games/**/node_modules/
+games/piko-cafe/game.js
+games/piko-cafe/piko-cafe-demo.html
