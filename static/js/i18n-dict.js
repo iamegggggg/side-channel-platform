@@ -180,7 +180,7 @@ window.SCA_I18N_DATA = {
     "2019 · arXiv（USENIX Security 2020）": "2019 · arXiv (USENIX Security 2020)",
     "預印本": "Preprint",
     "arXiv（USENIX Security 2020）": "arXiv (USENIX Security 2020)",
-    "想知道旁通道攻擊的現實威脅？發牌 →": "Curious how real the threat of side-channel attacks is? Deal the cards →",
+    "想知道旁通道攻擊的現實威脅？發牌": "Curious how real the threat of side-channel attacks is? Deal the cards",
     "收牌": "Collect the cards",
     "牌已經發完了": "The deck is empty",
     "發牌音效：開": "Deal sound: on",

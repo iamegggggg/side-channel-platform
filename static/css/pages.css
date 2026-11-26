@@ -635,13 +635,15 @@ html[lang="en"] .v2 #v-game .game-note{display:block}
 .v2 #nd .nd-shell{position:absolute;inset:0;transform-style:preserve-3d;transform:rotateY(180deg);transition:transform .55s cubic-bezier(.3,1.35,.5,1)}
 .v2 #nd .nd-slot.revealed .nd-shell{transform:rotateY(0deg)}
 .v2 #nd .nd-slot:not(.revealed) .nd-front .nd-foil{visibility:hidden}
-.v2 #nd .nd-shell>.nd-cover{position:absolute;inset:0;transform:rotateY(180deg) translateZ(1px);backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.v2 #nd .nd-shell>.nd-cover{position:absolute;inset:0;transform:rotateY(180deg) translateZ(1px);backface-visibility:hidden;-webkit-backface-visibility:hidden;pointer-events:none}
 
 /* 卡片正面與說明面 */
 .v2 #nd .nd-card{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .5s cubic-bezier(.2,.8,.2,1);
   transform:rotateX(var(--rx,0deg)) rotateY(calc(var(--ry,0deg) + var(--flip,0deg))) translateZ(var(--lift,0px));cursor:pointer;outline:none}
 .v2 #nd .nd-card.hover{--lift:26px;transition:transform .12s ease-out}
 .v2 #nd .nd-card.flipped{--flip:180deg}
+/* 翻到背面時，卡片轉了 180 度，translateZ 的方向跟著反過來：不反向的話，滑鼠停在背面上時牌會被推到牌桌後面、點不到（示範有這個問題） */
+.v2 #nd .nd-card.flipped.hover{--lift:-26px}
 .v2 #nd .nd-card:focus-visible .nd-face{box-shadow:0 0 0 4px #fff,0 0 0 7px var(--teal)}
 .v2 #nd .nd-face{position:absolute;inset:0;border-radius:16px;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden;
   background:var(--surface);border:1px solid rgba(17,27,38,.08);box-shadow:0 2px 4px rgba(16,24,40,.06),0 18px 40px rgba(16,24,40,.14)}
@@ -679,7 +681,7 @@ html[lang="en"] .v2 #v-game .game-note{display:block}
 .v2 #nd .nd-info .nd-meta{font-size:12px;color:var(--muted)}
 .v2 #nd .nd-info a.nd-read{margin-top:auto;display:inline-flex;justify-content:center;align-items:center;gap:6px;font-weight:800;font-size:14px;text-decoration:none;color:#fff;background:var(--nd-acc);border-radius:12px;padding:11px 14px}
 .v2 #nd .nd-info a.nd-read:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
-.v2 #nd .nd-note{font-size:13px;margin-top:0}
+.v2 #nd .nd-note{font-size:13px;margin-top:0;max-width:40em}
 
 /* 手機：左右滑動的一排卡片，點一下翻牌 */
 @media (max-width:640px){

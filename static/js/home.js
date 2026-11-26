@@ -58,14 +58,16 @@ function cardHTML(n, i) {
 }
 function bindCard(el) {
   var link = el.querySelector(".nd-read");
-  function flip() { var on = !el.classList.contains("flipped"); el.classList.toggle("flipped", on); el.setAttribute("aria-pressed", on ? "true" : "false"); link.tabIndex = on ? 0 : -1; }
+  var slot = el.closest(".nd-slot");
+  function flip() { if (!slot.classList.contains("revealed")) return;   // 還在飛、還沒翻開的牌不能翻
+    var on = !el.classList.contains("flipped"); el.classList.toggle("flipped", on); el.setAttribute("aria-pressed", on ? "true" : "false"); link.tabIndex = on ? 0 : -1; }
   el.addEventListener("click", function (e) { if (!e.target.closest("a")) flip(); });
   el.addEventListener("keydown", function (e) { if ((e.key === "Enter" || e.key === " ") && e.target === el) { e.preventDefault(); flip(); } });
   var img = el.querySelector(".nd-art img");
   img.addEventListener("error", function () { img.remove(); });
   if (REDUCE) return;
   el.addEventListener("pointermove", function (e) {
-    if (e.pointerType === "touch") return;
+    if (e.pointerType === "touch" || !slot.classList.contains("revealed")) return;
     var r = el.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
     el.style.setProperty("--ry", ((x - 0.5) * 26).toFixed(1) + "deg"); el.style.setProperty("--rx", ((0.5 - y) * 22).toFixed(1) + "deg");
     el.style.setProperty("--mx", (x * 100).toFixed(1) + "%"); el.style.setProperty("--my", (y * 100).toFixed(1) + "%"); el.style.setProperty("--gx", (x * 100).toFixed(1) + "%");
