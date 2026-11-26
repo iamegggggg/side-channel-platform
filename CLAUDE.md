@@ -35,7 +35,7 @@ venv\Scripts\python.exe app.py   REM http://localhost:5000（不用 activate：v
 | `static/js/engine.js` | 偵測引擎（檔案分類、上傳辨識、一鍵錄製，不碰畫面）與兩頁共用的「下載報告 PDF」。**不保存任何結果**（不寫 sessionStorage／localStorage），載入時刪除舊版的 `sca.state.v1` |
 | `static/js/results.js` | 結果畫面共用的片段（風險總覽的三塊、皮可表情）；偵測頁與防禦頁都用，不要各寫一份 |
 | `static/js/detect.js`、`defense.js` | 偵測頁（上傳、一鍵錄製、這次偵測的結果：模組一、模組二、風險總覽、「下載偵測報告 PDF」）、防禦頁（防禦 A、B 開關、「在目前的防禦設定下檢測」、這次檢測的結果、「下載防禦檢測報告 PDF」）。**兩頁各自把結果放在自己的記憶體，互不讀取、不保存、不比較**（重新整理就清空；平台不想存取使用者自己的輸入）。網頁版沒有音量與雜訊強度的控制項（調整功能只在 SCA-Defense 桌面版提供），後端 API 的 `volume`、`intensity` 參數保留給桌面版 |
-| `static/js/home.js`、`enterprise.js` | 首頁新聞與論文篩選（「全部」先顯示 8 張、看更多）、企業方案表單 |
+| `static/js/home.js`、`enterprise.js` | 首頁新聞與論文的「發牌」展示（#56：16 則內容放在 `index.html` 的 `<template id="nd-src">`，`data-id` 對應 `static/img/news/<id>.webp`；一次發 8 張、再發／收牌／篩選；Web Audio 合成音效；樣式類別一律 `nd-` 前綴，放在 `pages.css` 末段）、企業方案表單。新增新聞：在 template 加一則、補一張 720×480 的 webp、補字典英文 |
 | `games/piko-cafe/` | **偵探遊戲《午夜訊號咖啡》的原始碼、測試與說明**（純前端，不呼叫 API）。`npm run build` 輸出到 `static/games/piko-cafe/`（建置產物，要提交）；網站的「偵探遊戲」頁用 iframe 載入它（`script.js` 進頁才載入、離開就卸載），樣式與主站隔離。遊戲文案規則與建置、測試方法看 `games/piko-cafe/README.md` |
 | `static/js/motion.js`、`keyfx.js` | 動態層（進場、數字跳動、長條成長、捲動進度、選單底線；減少動態效果時關閉）、背景大鍵盤（滑鼠經過的鍵亮起；手機寬度與減少動態效果時不觸發） |
 | `static/js/i18n.js`、`i18n-dict.js` | 中英切換：引擎用 MutationObserver 即時換掉畫面上的文字節點與屬性；字典 `i18n-dict.js`（逐個文字節點比對，含數字的句子用 patterns）。**新增畫面文字要同步補英文**；常見問題用 id 對照；Gemini 回答、使用者輸入不翻 |
