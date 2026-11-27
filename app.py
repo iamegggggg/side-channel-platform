@@ -9,6 +9,7 @@
 
 import io
 import json
+import mimetypes
 import os
 import tempfile
 
@@ -21,6 +22,9 @@ except ImportError:
     pass
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+# 首頁新聞插畫是 .webp；部分 Windows 的登錄檔沒有登記這個類型，會被當成 application/octet-stream 送出（#56）
+mimetypes.add_type("image/webp", ".webp")
 
 
 

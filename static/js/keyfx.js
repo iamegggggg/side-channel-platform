@@ -71,7 +71,7 @@
 
   /* 只在「空白處」亮：卡片、頁首、頁尾、皮可、遊戲區上面不亮 */
   var BLANK_CLS = ["view", "wrap", "stack", "stack-lg", "hero", "grid2", "grid3", "grid4", "row", "rp-head", "ph-head"];
-  var NOT_BLANK = ".v2-card,.cta,.hv2,.paper,.plan,.pico-dock,.pico-panel,.cs-scrim,.tr-root,#g-root,header,footer";
+  var NOT_BLANK = ".v2-card,.cta,.hv2,.nd-table,.plan,.pico-dock,.pico-panel,.cs-scrim,.tr-root,#g-root,header,footer";
   function blank(t) {
     if (!t || t.nodeType !== 1) return false;
     if (t === document.body || t === document.documentElement || t.tagName === "MAIN") return true;
@@ -82,7 +82,7 @@
   }
   /* ── 內容矩形：亮起前用來避開字與卡片 ── */
   var TEXT_SEL = "h1,h2,h3,h4,p,li,label,summary,dt,dd,small,.pill,.notice,.lead";             // 量「每一行」的範圍
-  var BOX_SEL = "button,.btn,input,textarea,select,table,img,svg,.v2-card,.paper,.cta,.hv2,.plan,.kpi,.rk,details,.sitebar,header,footer,.pico-dock,.pico-panel,#g-root";   // 量整個方塊
+  var BOX_SEL = "button,.btn,input,textarea,select,table,img,svg,.v2-card,.nd-table,.cta,.hv2,.plan,.kpi,.rk,details,.sitebar,header,footer,.pico-dock,.pico-panel,#g-root";   // 量整個方塊
   var PAD = 4;           // 亮起的鍵有 2px 外框、按下時偏移 2px，所以檢查時多留 4px
   var cache = { t: 0, rects: [] };
   function measure() {
