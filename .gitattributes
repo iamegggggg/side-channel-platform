@@ -8,6 +8,7 @@
 *.keras binary
 *.pkl binary
 *.mp4 binary
+*.wav binary
 *.jpg binary
 *.png binary
 

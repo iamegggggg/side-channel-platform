@@ -67,6 +67,15 @@ platform/
 如果要用「即時錄製系統資源」，還需要另外啟動 `hardware_agent`（見下面
 HardwareAgent 那段）。只用 CSV 上傳或鍵盤聲學辨識的話，不需要這一步。
 
+**組員第一次使用，先確認三件事：**
+- **防禦 A 的誘餌音已經在 repo 裡**：`defenses/keystroke_defense/decoy_sounds/` 的 1007 個 wav（約 25 MB）
+  clone 下來就有，不用另外拿。（`.gitignore` 只對這個資料夾放行 wav；其他 wav 是錄音檔，仍然排除，**不要提交**。）
+- **桌面版 SCA-Defense 安裝檔不在 repo 裡**：要放進 `downloads/` 資料夾，頁面上「下載 SCA-Defense」按鈕才會有檔案；
+  安裝檔要另外向負責人拿，沒有放的話按鈕會換成說明。
+- **HF token 要自己申請**：模組一第三階段（語言模型語意還原）需要自己的 Hugging Face token，
+  並到 `meta-llama/Llama-3.2-1B-Instruct` 頁面同意使用條款，填進自己的 `.env`（見下面「手動安裝」的 `HF_TOKEN`）；
+  不要用別人的 token、也不要提交 `.env`。沒有設定時系統會自動跳過這一步，其他功能照常。
+
 ### 讓組員不用裝 .NET SDK 也能跑 HardwareAgent
 
 正常情況下組員要跑 `hardware_agent` 得自己裝 .NET SDK。想省掉這一步的話，
