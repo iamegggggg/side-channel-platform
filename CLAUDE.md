@@ -32,9 +32,9 @@ venv\Scripts\python.exe app.py   REM http://localhost:5000（不用 activate：v
 | `app.py` | Flask 路由與全部 API（`/api/keystroke/*`、`/api/website/*`、`/api/defense/*`、`/api/report/pdf`、`/api/chat/*`、`/api/quiz/*`） |
 | `templates/index.html` | 主平台單頁（hash 路由切換分頁） |
 | `static/js/script.js` | 路由（網址 hash 切換分頁、`#report` 導到防禦頁）、皮可聊天 |
-| `static/js/risk.js` | **風險等級的規則**（純函式；字元正確率、示範門檻）。改規則只改這裡。平台不比較使用者的輸入，所以沒有前後比較 |
+| `static/js/risk.js` | **鍵盤與網站的分級規則**。畫面直接使用此檔的示範門檻，PDF 讀同一份 JSON 設定 |
 | `static/js/engine.js` | 偵測引擎（檔案分類、上傳辨識、一鍵錄製，不碰畫面）與兩頁共用的「下載報告 PDF」。**不保存任何結果**（不寫 sessionStorage／localStorage），載入時刪除舊版的 `sca.state.v1` |
-| `static/js/results.js` | 結果畫面共用的片段（風險總覽的三塊、皮可表情）；偵測頁與防禦頁都用，不要各寫一份 |
+| `static/js/results.js` | 偵測頁與防禦頁共用的鍵盤、網站風險總覽和皮可表情 |
 | `static/js/detect.js`、`defense.js` | 偵測頁（上傳、一鍵錄製、這次偵測的結果：模組一、模組二、風險總覽、「下載偵測報告 PDF」）、防禦頁（防禦 A、B 開關、「在目前的防禦設定下檢測」、這次檢測的結果、「下載防禦檢測報告 PDF」）。**兩頁各自把結果放在自己的記憶體，互不讀取、不保存、不比較**（重新整理就清空；平台不想存取使用者自己的輸入）。網頁版沒有音量與雜訊強度的控制項（調整功能只在 SCA-Defense 桌面版提供），後端 API 的 `volume`、`intensity` 參數保留給桌面版 |
 | `static/js/home.js`、`enterprise.js` | 首頁新聞與論文篩選（「全部」先顯示 8 張、看更多）、企業方案表單 |
 | `games/piko-cafe/` | **偵探遊戲《午夜訊號咖啡》的原始碼、測試與說明**（純前端，不呼叫 API）。`npm run build` 輸出到 `static/games/piko-cafe/`（建置產物，要提交）；網站的「偵探遊戲」頁用 iframe 載入它（`script.js` 進頁才載入、離開就卸載），樣式與主站隔離。遊戲文案規則與建置、測試方法看 `games/piko-cafe/README.md` |
@@ -62,7 +62,7 @@ venv\Scripts\python.exe app.py   REM http://localhost:5000（不用 activate：v
 
 - **機密**：不要讀、印出或提交 `.env`（裡面有 GEMINI_API_KEY、HF_TOKEN）。需要設定值時看 `.env.example`。
 - **不要再產生 `*.bak` 備份檔**（專案裡已經有一堆）。git 就是備份；要保留舊版就開分支。
-- **辨識結果頁不准出現沒有依據的百分比。** 沒有正確答案（只上傳音訊、沒有按鍵事件）時，只能顯示還原出的句子，不顯示任何百分比，風險等級是「無法評估」；網站辨識的信心一律標「模型信心（不是正確率）」。規則在 `static/js/risk.js`，改規則前先問。
+- **鍵盤與網站分開評估。** 鍵盤有正確答案且至少 10 下按鍵時依字元正確率分級，其餘顯示「無法評估」與原因，不顯示正確率。網站用使用者選填的實際類別分級，依據一律標「模型信心（不是正確率）」。未選或不想回答時顯示「無法評估」，並提示「選擇實際類別後才能評估」。示範門檻統一放在 `static/js/risk.js`，改規則前先問。
 - **數據不能捏造。** 畫面或文件上的實測數字只能用下面「已核實數字」。示範用的假資料一定要在畫面上標「示範」。
 - **競賽規則**：
   - 作品不得已商品化：不要寫「購買、訂閱、價格、試用、立即下單」這類字眼，用「規劃中」「企業版構想」。

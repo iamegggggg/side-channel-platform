@@ -452,7 +452,7 @@ def website_record_download(job_id):
 
 # ─────────────────────────────────────────────
 # 辨識報告：把偵測結果輸出成單頁 PDF（結果卡樣式）
-#   綜合判斷 / 模組一鍵盤聲學 / 模組二資源旁通道 / 特徵佐證
+#   個別風險等級 / 模組一鍵盤聲學 / 模組二資源旁通道 / 特徵佐證
 # ─────────────────────────────────────────────
 _REPORT_FONT_REGISTERED = False
 
@@ -516,7 +516,7 @@ def _char_acc(pred, ref):
     if not ref:
         return None
     d = _levenshtein(pred or "", ref)
-    return max(0.0, 1 - d / len(ref))
+    return max(0.0, (len(ref) - d) / len(ref))
 
 
 def _word_acc(pred, ref):
@@ -553,6 +553,48 @@ _REPORT_KINDS = {"detect": "旁通道偵測報告", "defense": "防禦檢測報�
 _REPORT_SITES = {"Chat": "聊天 Chat", "Search": "搜尋 Search", "Video": "影音 Video", "Game": "遊戲 Game"}
 
 
+def _report_risk_policy():
+    """與瀏覽器共用 risk.js 中標記為 JSON 的示範門檻。"""
+    path = os.path.join(BASE_DIR, "static", "js", "risk.js")
+    with open(path, encoding="utf-8") as source:
+        _, marker, definition = source.read().partition("/* report-risk-policy */")
+    if not marker:
+        raise ValueError("Shared report risk policy is missing")
+    policy, _ = json.JSONDecoder().raw_decode(definition.lstrip())
+    return policy
+
+
+def _report_risk_level(score, policy):
+    if type(score) not in (int, float) or not 0 <= score <= 1:
+        return "無法評估"
+    if score >= policy["high"]:
+        return "高"
+    if score >= policy["mid"]:
+        return "中"
+    return "低"
+
+
+def _report_keyboard_risk(ks, policy):
+    if not ks:
+        return None, "這次沒有打字聲資料"
+    ground_truth = ks.get("ground_truth")
+    if not isinstance(ground_truth, str) or not ground_truth:
+        return None, "這次沒有正確答案"
+    details = ks.get("details")
+    count = len(details) if isinstance(details, list) else (ks.get("total") or 0)
+    min_keys = policy["minKeys"]
+    if count < min_keys:
+        return None, f"這次按鍵只有 {count} 下（至少 {min_keys} 下才計算正確率）"
+
+    final = ks.get("raw_prediction") or ""
+    if ks.get("module3_enabled") and isinstance(ks.get("corrected"), str):
+        final = ks["corrected"]
+    elif ks.get("module2_enabled") and isinstance(ks.get("after_module2"), str):
+        final = ks["after_module2"]
+    accuracy = _char_acc(final, ground_truth)
+    return accuracy, f"字元正確率 {_fmt_pct(accuracy)}（對照實際輸入）"
+
+
 def _report_defense_label(defense):
     """{A, B} → 「防禦 A 開・防禦 B 關」。不是 dict 就回 None。"""
     if not isinstance(defense, dict):
@@ -562,7 +604,7 @@ def _report_defense_label(defense):
 
 
 def _build_report_pdf(data):
-    """依結果卡樣式產生單頁 PDF（標題 / 綜合判斷 / 模組一 / 模組二 / 綜合統整）。
+    """產生單頁 PDF，並列鍵盤與網站風險等級及各自的辨識結果。
 
     data["kind"]：detect（旁通道偵測報告）或 defense（防禦檢測報告，另外寫出檢測時開啟的防禦）。
     報告只放這一次的結果，沒有任何比較。PDF 在記憶體產生，不存檔、不寫 log。
@@ -577,7 +619,7 @@ def _build_report_pdf(data):
     from reportlab.lib.units import mm
     from reportlab.pdfbase.pdfmetrics import stringWidth
     from reportlab.platypus import (
-        Flowable, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle,
+        Flowable, KeepInFrame, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle,
     )
 
     font = _ensure_report_font()
@@ -684,6 +726,20 @@ def _build_report_pdf(data):
     is_defense = kind == "defense"
     def_label = _report_defense_label(data.get("defense")) if is_defense else None
     actual_site = data.get("actual_site") if data.get("actual_site") in _REPORT_SITES else None
+    scores = site.get("all_scores") or {}
+    policy = _report_risk_policy()
+    key_score, key_basis = _report_keyboard_risk(ks, policy)
+    key_level = _report_risk_level(key_score, policy)
+    site_score = scores.get(actual_site)
+    site_level = _report_risk_level(site_score, policy)
+    if not site:
+        site_basis = "這次沒有系統資源資料"
+    elif not actual_site:
+        site_basis = "選擇實際類別後才能評估"
+    elif site_level == "無法評估":
+        site_basis = f"沒有「{_REPORT_SITES[actual_site]}」的模型信心"
+    else:
+        site_basis = f"「{_REPORT_SITES[actual_site]}」的模型信心（不是正確率） {_fmt_pct(site_score)}"
 
     story = []
 
@@ -701,25 +757,24 @@ def _build_report_pdf(data):
         story.append(Paragraph(esc(_REPORT_KINDS[kind]), title_st))
     story.append(Spacer(1, 8))
 
-    # 頁首：綜合判斷 + 分析時間
+    # 頁首：兩個模組各自的等級和依據
     lab = site.get("label")
-    if lab and ks.get("corrected"):
-        summary = f"偵測到 {esc(lab)} 使用中，鍵盤輸入已完整還原"
-    elif lab:
-        summary = f"偵測到 {esc(lab)} 使用中"
-    elif ks.get("corrected"):
-        summary = f"鍵盤輸入還原為「{esc(ks.get('corrected'))}」"
-    else:
-        summary = "本次檢測結果" if is_defense else "本次偵測結果"
-    htab = Table([[[Paragraph("綜合判斷", label), Paragraph(summary, head)],
+    htab = Table([[[Paragraph("鍵盤聲學風險", label), Paragraph(key_level, head), Paragraph(esc(key_basis), note)],
+                   [Paragraph("網站辨識風險", label), Paragraph(site_level, head), Paragraph(esc(site_basis), note)],
                    [Paragraph("分析時間", rlabR), Paragraph(esc(generated_at), rvalR)]]],
-                 colWidths=[120 * mm, 50 * mm])
+                 colWidths=[60 * mm, 70 * mm, 40 * mm])
     htab.setStyle(TableStyle([
         ("VALIGN", (0, 0), (-1, -1), "TOP"),
         ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0),
         ("TOPPADDING", (0, 0), (-1, -1), 0),
     ]))
     story.append(htab)
+    mid = policy["mid"]
+    high = policy["high"]
+    story.append(Paragraph(
+        f"示範門檻：高 ≥ {high:.0%}，中 ≥ {mid:.0%} 且 &lt; {high:.0%}，低 &lt; {mid:.0%}。",
+        note,
+    ))
     story.append(Spacer(1, 10))
     story.append(HRule())
     story.append(Spacer(1, 12))
@@ -788,8 +843,8 @@ def _build_report_pdf(data):
             ]))
             story.append(ot)
 
-        # 三階段準確率（僅在有 ground truth 時顯示）
-        if gt:
+        # 與風險等級使用相同的正確答案與最低按鍵數條件。
+        if key_score is not None:
             story.append(Spacer(1, 12))
             story.append(Paragraph("三階段準確率（對照 Ground Truth）", sect))
             story.append(Spacer(1, 6))
@@ -830,7 +885,6 @@ def _build_report_pdf(data):
         story.append(Spacer(1, 12))
 
     # 模組二
-    scores = site.get("all_scores") or {}
     if scores:
         windows = wb.get("windows")
         m2h = Table([[Paragraph("模組二　資源旁通道辨識", sect),
@@ -842,7 +896,8 @@ def _build_report_pdf(data):
             ("TOPPADDING", (0, 0), (-1, -1), 0),
         ]))
         story.append(m2h)
-        story.append(Spacer(1, 10))
+        story.append(Paragraph("各類別的模型信心（不是正確率）", note))
+        story.append(Spacer(1, 6))
         ordered = sorted(scores.items(), key=lambda kv: kv[1], reverse=True)
         top = ordered[0][1] or 1
         for i, (name, sc) in enumerate(ordered):
@@ -862,60 +917,14 @@ def _build_report_pdf(data):
             story.append(Paragraph(f"來源　{esc(src)}",
                                    ParagraphStyle("src", fontName=font, fontSize=9, textColor=C_FAINT)))
 
-    # ── 綜合統整（兩模組結果的白話整合，放在最下面）──
-    ks_ok = bool(ks.get("raw_prediction") or ks.get("corrected") or ks.get("after_module2"))
-    wb_ok = bool(site.get("all_scores"))
-    if ks_ok or wb_ok:
-        sum_body = ParagraphStyle("sumb", fontName=font, fontSize=10.5, leading=17,
-                                  textColor=C_INK, wordWrap="CJK", spaceAfter=5)
-        story.append(Spacer(1, 10))
-        story.append(HRule())
-        story.append(Spacer(1, 12))
-        story.append(Paragraph("綜合統整", sect))
-        story.append(Spacer(1, 8))
-
-        m1_text = (ks.get("corrected") or ks.get("after_module2")
-                   or ks.get("raw_prediction") or "")
-        gt = ks.get("ground_truth")
-        if ks_ok:
-            if gt:
-                c = _char_acc(m1_text, gt)
-                w = _word_acc(m1_text, gt)
-                b = _sentence_bleu(m1_text, gt)
-                story.append(Paragraph(
-                    f"<b>模組一 · 鍵盤聲學：</b>從打字聲最終還原為「{esc(m1_text)}」。對照實際輸入，"
-                    f"字元準確率 {_fmt_pct(c)}、單字準確率 {_fmt_pct(w)}、句子重疊率(BLEU) {_fmt_pct(b)}；"
-                    f"經 CNN → 模糊修正 → 語意修正三階段後品質逐步提升。", sum_body))
-            else:
-                story.append(Paragraph(
-                    f"<b>模組一 · 鍵盤聲學：</b>從打字聲最終還原為「{esc(m1_text)}」"
-                    f"（本次無實際按鍵可對照，故未計算準確率）。", sum_body))
-
-        if wb_ok:
-            lab = site.get("label", "—")
-            ordered = sorted(site["all_scores"].items(), key=lambda kv: kv[1], reverse=True)
-            gap = ""
-            if len(ordered) >= 2:
-                gap = f"，明顯高於第二名「{esc(ordered[1][0])}」（{_fmt_pct(ordered[1][1])}）"
-            story.append(Paragraph(
-                f"<b>模組二 · 資源旁通道：</b>從系統資源使用模式判定目前最可能在使用「{esc(lab)}」，"
-                f"信心 {_fmt_pct(site.get('confidence'))}{gap}。", sum_body))
-
-        if ks_ok and wb_ok:
-            lab = site.get("label", "—")
-            tail = (f"以上是在「{esc(def_label)}」下檢測時，攻擊者仍然讀得出的內容。" if def_label
-                    else "建議搭配防禦機制（打字聲遮蔽、資源掩護雜訊）降低暴露。")
-            story.append(Paragraph(
-                f"<b>綜合判斷：</b>此裝置在使用「{esc(lab)}」的同時，打字內容也被還原為「{esc(m1_text)}」——"
-                f"代表「正在用哪個網站／App」與「打了什麼」都可能經由旁通道被推斷出來，{tail}", sum_body))
-
     buf = _io.BytesIO()
     doc = SimpleDocTemplate(
         buf, pagesize=A4,
         leftMargin=20 * mm, rightMargin=20 * mm, topMargin=15 * mm, bottomMargin=14 * mm,
         title=_REPORT_KINDS[kind],
     )
-    doc.build(story)
+    # 文字較長時縮放版面，兩種報告都維持一頁。
+    doc.build([KeepInFrame(CW, doc.height, story, mode="shrink", hAlign="LEFT", vAlign="TOP")])
     return buf.getvalue()
 
 

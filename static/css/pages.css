@@ -180,7 +180,10 @@
 .v2 .dt-status{font-size:15px;color:var(--teal);font-weight:500;min-height:1em}
 .v2 .dt-status:empty{display:none}
 .v2 .dt-status.warn{color:var(--clay)}
-.v2 .dt-line{font-size:18px;font-weight:500}
+.v2 .result-pico{width:48px;height:auto;flex:none}
+.v2 .result-risk-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 20px}
+.v2 .result-risk-summary p{margin:5px 0 0;font-size:14px}
+.v2 .result-risk-name{font-weight:700}
 .v2 .dt-mods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:6px}
 @media(max-width:880px){
 .v2 .dt-mods{grid-template-columns:minmax(0,1fr)}
@@ -208,15 +211,17 @@
 .v2 .cs-fine{font-size:13px;color:var(--muted)}
 .v2 .cs-btns{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
 .v2 .rp-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
-.v2 .rk-grid{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr) minmax(0,1fr);gap:16px}
+.v2 .rk-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 @media(max-width:880px){
 .v2 .rk-grid{grid-template-columns:minmax(0,1fr)}
 }
+@media(max-width:600px){
+.v2 .result-risk-summary{grid-template-columns:minmax(0,1fr)}
+}
 .v2 .rk{border:1px solid var(--line);border-radius:var(--r);padding:20px;display:flex;flex-direction:column;gap:10px;background:var(--surface-2)}
-.v2 .rk .rk-h{display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:700}
-.v2 .rk .rk-t{color:var(--muted);font-size:15px}
-.v2 .rk .rk-t b{color:var(--ink);font-family:var(--mono)}
-.v2 .rk.lvl{justify-content:center}
+.v2 .rk-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.v2 .rk-top h3{margin:0 0 8px;font-size:16px}
+.v2 .rk .rk-t{margin:0;color:var(--ink);font-size:15px}
 .v2 .rk.lvl .big{font-size:clamp(46px,7vw,64px);font-weight:900;line-height:1}
 .v2 .rk.lvl.hi{background:var(--clay-soft);border-color:transparent}
 .v2 .rk.lvl.hi .big{color:var(--clay)}
@@ -224,7 +229,7 @@
 .v2 .rk.lvl.mid .big{color:var(--warn)}
 .v2 .rk.lvl.lo{background:var(--blue-soft);border-color:transparent}
 .v2 .rk.lvl.lo .big{color:var(--blue)}
-.v2 .rk-note{font-size:13px;color:var(--muted)}
+.v2 .rk-note{margin:auto 0 0;font-size:13px;color:var(--muted)}
 .v2 .rp-rows{display:flex;flex-direction:column}
 .v2 .rp-row{display:grid;grid-template-columns:132px minmax(0,1fr);gap:14px;align-items:baseline;padding:12px 0;border-bottom:1px solid var(--line)}
 .v2 .rp-row:last-child{border-bottom:none}
@@ -255,6 +260,7 @@
 .v2 .lg i.d{background:var(--clay)}
 .v2 .df-now{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .v2 .df-now .pill{font-size:14px;padding:5px 14px}
+.v2 .df-now .result-risk-summary{flex-basis:100%}
 .v2 #v-defense [hidden]{display:none!important}
 .v2 .hv .hv-rows{display:flex;flex-direction:column;gap:16px}
 .v2 .hv-row .lab{display:flex;justify-content:space-between;align-items:baseline;font-size:15px;margin-bottom:6px}
@@ -476,8 +482,7 @@
 .v2 .dt-st-row{display:flex;align-items:center;gap:12px}
 .v2 .dt-st-row .dt-status{flex:1}
 .v2 .dt-think{width:64px;height:auto;flex:none;animation:pkbob 1.6s ease-in-out infinite}
-.v2 .rk.lvl{position:relative;overflow:hidden}
-.v2 .rk-pico{position:absolute;right:6px;bottom:-6px;width:min(42%,120px);height:auto;pointer-events:none}
+.v2 .rk-pico{width:clamp(58px,10vw,88px);height:auto;flex:none}
 .v2 .cta{position:relative}
 .v2 .cta-pico{width:clamp(88px,9vw,120px);height:auto;flex:none;filter:drop-shadow(0 10px 16px rgba(0,0,0,.18))}
 .v2 .about-h{display:flex;align-items:center;gap:14px}
@@ -485,7 +490,6 @@
 .v2 #g-root .badge img{display:block;width:min(220px,60%);height:auto;margin:0 auto}
 @media(max-width:600px){
 .v2 .ph-pico{width:84px}
-.v2 .rk-pico{width:84px}
 }
 @media(prefers-reduced-motion:reduce){
 .v2 .dt-think{animation:none}
@@ -540,7 +544,6 @@
   .v2 #df-mobile-note{display:block}
   .v2 .df-desktop{display:none!important}
 }
-.v2 .rk.lvl .rk-note{padding-right:92px;min-height:3.2em}   /* 避免說明文字被右下角的皮可圖蓋住 */
 /* ===== 動態層（motion.js）：頁首捲動進度條、選單滑動底線 ===== */
 .v2 .sp-bar{position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--teal);transform:scaleX(0);transform-origin:0 50%;pointer-events:none}
 .v2 .nav-ink{position:absolute;left:0;bottom:0;height:2px;background:var(--teal);border-radius:2px;transition:transform .35s cubic-bezier(.3,.9,.3,1),width .35s cubic-bezier(.3,.9,.3,1);pointer-events:none}

@@ -1,6 +1,6 @@
 // 偵測頁（改版第二階段）：上傳、一鍵錄製、辨識、結果、網站實際類別。
 // 辨識與錄製的流程在 engine.js，風險等級與百分比的規則在 risk.js；這支只管畫面。
-// 原則：沒有正確答案時不顯示任何百分比；網站辨識的信心一律標「模型信心（不是正確率）」。
+// 鍵盤沒有正確答案時不顯示正確率。網站百分比一律標「模型信心（不是正確率）」。
 (function () {
   "use strict";
   const E = window.SCA.engine, R = window.SCA.risk, RES = window.SCA.results;
@@ -230,7 +230,8 @@
         // 未達要求時間：不把資料丟進模型（網站模型至少需要 60 筆資料），錄到的資料也馬上從伺服器刪掉
         E.deleteRecording({ ks: rec.session.ksJobId, wb: rec.session.wbJobId });
         if (cur) clearTimeout(cur.goneTimer);
-        cur = null; resultCard.hidden = true; riskCard.hidden = true;
+        cur = null;
+        render();
         setStatus(`錄製資料未達要求時間（需 ${fmtTimer(rec.durationSec)}，實際只錄到 ${fmtTimer(elapsedSec)}），已略過辨識，請重新錄製。`, "warn");
         return;
       }
@@ -304,12 +305,6 @@
     return rows.join("\n");
   }
   let eventsCsvUrl = null;
-  function lvPill(level) {
-    const el = $("dt-level");
-    el.className = "pill " + ({ high: "hi", mid: "mid", low: "lo" }[level] || "");
-    el.textContent = "風險等級：" + R.LEVEL_TEXT[level || "unknown"];
-  }
-
   function renderKeystroke(ks, a, err, busy, pending) {
     const empty = $("ks-empty"), res = $("ks-res");
     if (!ks) {
@@ -377,10 +372,10 @@
       judge.hidden = false;
       judge.className = "wb-judge " + (w.hit ? "hit" : "miss");
       judge.innerHTML = `你選的實際類別是「<b>${esc(w.actualZh)}</b>」：<b>${w.hit ? "猜中" : "猜錯"}</b>。` +
-        `模型對「${esc(w.actualZh)}」的信心是 <b>${esc(R.fmtPct(w.actualConfidence))}</b>（模型信心，不是正確率）。`;
+        (w.actualConfidence === null ? "" : `模型信心（不是正確率） <b>${esc(R.fmtPct(w.actualConfidence))}</b>。`);
     } else {
       // 沒選或不想回答：只顯示模型判斷與模型信心
-      $("wb-conf").textContent = "模型信心 " + R.fmtPct(w.modelConfidence) + "（不是正確率）";
+      $("wb-conf").textContent = "模型信心（不是正確率） " + R.fmtPct(w.modelConfidence);
       judge.hidden = true;
     }
     $("wb-bars").innerHTML = w.scores.map((s) =>
@@ -395,7 +390,11 @@
   }
 
   function render() {
-    if (!cur) { resultCard.hidden = true; riskCard.hidden = true; syncPdfBtn(); syncDelBtn(); return; }
+    if (!cur) {
+      resultCard.hidden = true; riskCard.hidden = true;
+      window.__pico?.setResultMood("detect", null);
+      syncPdfBtn(); syncDelBtn(); return;
+    }
     resultCard.hidden = false;
     const actual = actualSite;
     const a = R.assessKeystroke(cur.ks);
@@ -409,32 +408,20 @@
     ask.hidden = !(cur.wb || cur.busy.wb);
     document.querySelectorAll("#site-ask .site-chip").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.site === actual)));
 
-    // 風險等級：有鍵盤正確率就用鍵盤等級，沒有就「無法評估」（網站不另外編等級）
-    const level = R.overallLevel(a);
-    lvPill(level);
-    $("dt-level").hidden = !(cur.ks || cur.wb);
-    const note = $("dt-lv-note");
-    if (a.kind === "gt") {
-      note.hidden = false;
-      note.textContent = `風險等級依字元正確率分級（示範門檻：≥ ${R.THRESHOLDS.high * 100}% 高、${R.THRESHOLDS.mid * 100}–${R.THRESHOLDS.high * 100}% 中、< ${R.THRESHOLDS.mid * 100}% 低）。`;
-    } else if (cur.ks || cur.wb) {
-      note.hidden = false;
-      note.textContent = a.kind === "none" ? "這次沒有打字聲資料，算不出字元正確率，風險等級無法評估；網站判斷見下方，網站辨識不單獨分級。"
-        : "沒有可用的正確答案，算不出字元正確率，所以風險等級是「無法評估」，不是低風險。";
-    } else note.hidden = true;
+    const shown = { A: a, W: w };
+    const hasResult = Boolean(cur.ks || cur.wb);
+    const mood = hasResult ? RES.picoForResults(shown) : null;
+    const pico = $("dt-result-pico");
+    pico.hidden = !hasResult;
+    if (mood) pico.src = RES.IMG(mood);
+    window.__pico?.setResultMood("detect", mood);
 
-    // 一句話摘要
-    const parts = [];
-    if (cur.ks) {
-      parts.push(a.kind === "gt" ? `從打字聲還原出「${a.finalText || "(空)"}」，字元正確率 ${R.fmtPct(a.accuracy)}`
-        : `從打字聲還原出「${a.finalText || "(空)"}」（沒有正確答案，不顯示正確率）`);
-    }
-    if (cur.wb && w) parts.push(`判斷你正在使用「${w.labelZh}」` + (w.actual ? `（${w.hit ? "猜中" : "猜錯"}你選的「${w.actualZh}」）` : `（模型信心 ${R.fmtPct(w.modelConfidence)}，不是正確率）`));
-    $("dt-line").textContent = parts.length ? "皮可" + parts.join("；") + "。" : (cur.busy.ks || cur.busy.wb ? "辨識中…" : "");
+    const summary = $("dt-risk-summary");
+    if (hasResult) summary.innerHTML = RES.summaryHtml(shown, true);
+    else summary.textContent = cur.busy.ks || cur.busy.wb ? "辨識中…" : "";
 
-    // 風險總覽：放在結果卡下方；等級門檻說明結果卡已經有（dt-lv-note），這裡不重複
-    riskCard.hidden = !(cur.ks || cur.wb);
-    $("dt-risk-body").innerHTML = (cur.ks || cur.wb) ? RES.tilesHtml({ A: a, W: w }, { note: false }) : "";
+    riskCard.hidden = !hasResult;
+    $("dt-risk-body").innerHTML = hasResult ? RES.tilesHtml(shown) : "";
     syncPdfBtn();
     syncDelBtn();
   }
@@ -493,7 +480,7 @@
     cur = null; actualSite = null;
     ksFile = ksEventsFile = wbFile = null;
     dzInput.value = ""; dzNames.textContent = ""; runBtn.disabled = true;
-    resultCard.hidden = true; riskCard.hidden = true; setStatus(""); pdfMsg.textContent = ""; syncPdfBtn();
+    setStatus(""); pdfMsg.textContent = ""; render();
     window.scrollTo(0, 0);
   });
 
