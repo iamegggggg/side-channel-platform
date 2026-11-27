@@ -362,8 +362,8 @@
           <div class="dt-pdfbar"><span class="rp-msg" id="dt-pdf-msg" role="status"></span><button class="btn" id="dt-pdf" type="button" disabled>下載偵測報告 PDF</button></div>
 
           <div class="v2-card stack" id="dt-result" hidden>
-            <div class="row"><img class="result-pico" id="dt-result-pico" src="{{ url_for('static', filename='img/pico/report.png') }}" alt="" hidden><h2>偵測結果</h2></div>
-            <div class="result-risk-summary" id="dt-risk-summary" aria-live="polite"></div>
+            <h2>偵測結果</h2>
+            <div id="dt-risk-body" aria-live="polite" hidden></div>
             <div class="row"><a class="btn primary" href="#defense">去開啟防禦 →</a><button class="btn" id="dt-again" type="button">重新偵測</button><button class="btn" id="dt-del" type="button" hidden>刪除這次錄音</button><span class="rp-msg" id="dt-del-msg" role="status"></span></div>
             <div class="dt-mods">
               <div class="dt-mod stack m1">
@@ -406,10 +406,6 @@
             </div>
           </div>
 
-          <div class="v2-card stack" id="dt-risk" hidden>
-            <h2>風險總覽</h2>
-            <div id="dt-risk-body"></div>
-          </div>
         </div>
       </div>
     </div>
