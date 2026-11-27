@@ -687,6 +687,10 @@ html[lang="en"] .v2 #v-game .game-note{display:block}
 .v2 #nd .nd-info a.nd-read:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .v2 #nd .nd-note{font-size:13px;margin-top:0;max-width:40em}
 
+/* 桌面寬度：固定一排 4 張。每批 8 張剛好兩排，不跟上一批共用一排；平板以下維持自動換行（最後一個規則是手機的一排左右滑動） */
+@media (min-width:1100px){
+  .v2 #nd .nd-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
 /* 手機：左右滑動的一排卡片，點一下翻牌 */
 @media (max-width:640px){
   .v2 #nd{--nd-w:min(74vw,270px);--nd-h:calc(var(--nd-w) * 1.41)}
