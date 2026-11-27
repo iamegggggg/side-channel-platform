@@ -59,7 +59,7 @@
                   <tr><td>瀏覽網站辨識</td><td class="b">97.93%</td><td class="a">44.23%</td></tr>
                 </tbody>
               </table>
-              <p class="muted" style="font-size:13.5px">字元與語句還原以防禦 A（打字聲遮蔽）測試；網站辨識以防禦 B（資源掩護雜訊）測試。BLEU 為 0–100 的相似度分數，不是百分比。</p>
+              <p class="muted" style="font-size:var(--fs-note)">字元與語句還原以防禦 A（打字聲遮蔽）測試；網站辨識以防禦 B（資源掩護雜訊）測試。BLEU 為 0–100 的相似度分數，不是百分比。</p>
             </div>
           </div>
 
@@ -194,11 +194,11 @@
             <div class="about-h"><img class="about-pico" src="{{ url_for('static', filename='img/pico/wave.png') }}" alt="" width="352" height="370"><h2>關於團隊</h2></div>
             <p>我們是資管系的畢業專題團隊，研究「旁通道攻擊」：不碰系統內部，只靠打字聲、資源使用這些副作用，就能讀出你在做什麼。我們做出兩套辨識模組與防禦機制，並整理成這個資安教育平台，以及桌面防護程式 SCA-Defense。</p>
             <div class="grid3">
-              <div class="v2-panel stack" style="gap:4px"><b>模組一・鍵盤聲學辨識</b><span class="muted" style="font-size:14.5px">CNN → 模糊字典 → 語言模型，從打字聲還原句子</span></div>
-              <div class="v2-panel stack" style="gap:4px"><b>模組二・資源旁通道辨識</b><span class="muted" style="font-size:14.5px">從 CPU、記憶體、GPU、網速判斷網站類別</span></div>
-              <div class="v2-panel stack" style="gap:4px"><b>防禦 A、B、C</b><span class="muted" style="font-size:14.5px">誘餌按鍵聲、資源掩護雜訊、系統級常駐防護</span></div>
+              <div class="v2-panel stack" style="gap:4px"><b>模組一・鍵盤聲學辨識</b><span class="muted" style="font-size:var(--fs-sub)">CNN → 模糊字典 → 語言模型，從打字聲還原句子</span></div>
+              <div class="v2-panel stack" style="gap:4px"><b>模組二・資源旁通道辨識</b><span class="muted" style="font-size:var(--fs-sub)">從 CPU、記憶體、GPU、網速判斷網站類別</span></div>
+              <div class="v2-panel stack" style="gap:4px"><b>防禦 A、B、C</b><span class="muted" style="font-size:var(--fs-sub)">誘餌按鍵聲、資源掩護雜訊、系統級常駐防護</span></div>
             </div>
-            <p class="muted" style="font-size:13.5px">依競賽規定，成員姓名、學校與指導老師資訊不在此公開。</p>
+            <p class="muted" style="font-size:var(--fs-note)">依競賽規定，成員姓名、學校與指導老師資訊不在此公開。</p>
           </div>
         </div>
       </div>
@@ -224,7 +224,7 @@
         <div class="wrap stack-lg">
           <div class="v2-card stack ent-hero" style="background:var(--night);border-color:var(--night-line)">
             <h1 style="color:var(--night-ink)">你們會議室裡的打字聲，正在洩漏什麼？</h1>
-            <p style="color:var(--night-muted);font-size:18px;max-width:36em">先替辦公環境做一次旁通道健檢，用實測數據呈現風險；再以 SCA-Defense 企業版集中部署防護，並持續回報成效。</p>
+            <p style="color:var(--night-muted);font-size:var(--fs-h3);max-width:36em">先替辦公環境做一次旁通道健檢，用實測數據呈現風險；再以 SCA-Defense 企業版集中部署防護，並持續回報成效。</p>
             <div class="row"><a class="btn btn-mint lg" href="#enterprise-contact">預約企業健檢</a><a class="btn lg" href="#enterprise-contact">申請 30 天試用</a></div>
           </div>
 
@@ -331,7 +331,7 @@
             <details class="adv">
               <summary>進階：鍵盤聲學手動時間點（選填，若已上傳按鍵事件 CSV 則以 CSV 為準）</summary>
               <textarea id="ks-events" rows="3" placeholder='例如：[[0.5,"a"],[1.2,"b"],[2.1,"space"]]' aria-label="手動按鍵時間點"></textarea>
-              <p class="muted" style="font-size:13.5px">留空則使用能量偵測自動切割按鍵片段。上傳 <code>seconds_elapsed,key</code> 格式的按鍵事件 CSV 會自動偵測並優先使用，不用手動貼這裡。<b>有按鍵事件才有正確答案</b>，才算得出字元正確率。資源旁通道 CSV 需要欄位：Time、CPU Total、CPU Package、Memory Used、Memory、GPU Core、GPU Power、Upload Speed、Download Speed（至少 60 列）。</p>
+              <p class="muted" style="font-size:var(--fs-note)">留空則使用能量偵測自動切割按鍵片段。上傳 <code>seconds_elapsed,key</code> 格式的按鍵事件 CSV 會自動偵測並優先使用，不用手動貼這裡。<b>有按鍵事件才有正確答案</b>，才算得出字元正確率。資源旁通道 CSV 需要欄位：Time、CPU Total、CPU Package、Memory Used、Memory、GPU Core、GPU Power、Upload Speed、Download Speed（至少 60 列）。</p>
             </details>
 
             <div class="dt-or"><span>或</span></div>
@@ -356,7 +356,7 @@
 
             <button class="run-btn" id="dt-run" type="button" disabled><span>開始辨識已選擇的檔案</span><span aria-hidden="true">→</span></button>
             <div class="dt-st-row"><img class="dt-think" id="dt-think" src="{{ url_for('static', filename='img/pico/think.png') }}" alt="" hidden width="308" height="362"><p class="dt-status" id="dt-status" role="status"></p></div>
-            <p class="muted" style="font-size:13px">一鍵錄製會用到<b>執行這個伺服器的那台電腦</b>的麥克風、全域鍵盤監聽與系統資源（開始前會先請你確認），錄製期間請不要輸入密碼等敏感內容。第一次辨識要載入模型，可能要等一下。</p>
+            <p class="muted" style="font-size:var(--fs-note)">一鍵錄製會用到<b>執行這個伺服器的那台電腦</b>的麥克風、全域鍵盤監聽與系統資源（開始前會先請你確認），錄製期間請不要輸入密碼等敏感內容。第一次辨識要載入模型，可能要等一下。</p>
           </div>
 
           <div class="dt-pdfbar"><span class="rp-msg" id="dt-pdf-msg" role="status"></span><button class="btn" id="dt-pdf" type="button" disabled>下載偵測報告 PDF</button></div>
@@ -399,7 +399,7 @@
                   <div class="v2-verdict"><span class="muted">判斷結果</span><b id="wb-lab"></b><span class="v2-mono muted" id="wb-conf"></span></div>
                   <p class="wb-judge" id="wb-judge" hidden></p>
                   <div id="wb-bars"></div>
-                  <p class="muted" style="font-size:13px">各類別的模型信心（不是正確率）</p>
+                  <p class="muted" style="font-size:var(--fs-note)">各類別的模型信心（不是正確率）</p>
                   <div class="dt-dl"><a id="wb-dl-csv" download hidden>⬇ 下載這次錄到的資源監控 CSV</a><span class="dl-gone" id="wb-gone" hidden></span></div>
                 </div>
               </div>
@@ -430,7 +430,7 @@
                 <h3>防禦 A・打字聲遮蔽</h3>
                 <button class="switch" id="sw-a" type="button" role="switch" aria-checked="false" aria-label="防禦 A 打字聲遮蔽"></button>
               </div>
-              <p class="muted" style="font-size:14.5px">每次按鍵，喇叭就隨機播出誘餌按鍵聲（共 1007 個誘餌音），混進攻擊者錄到的音訊裡。<b>作用在執行這個伺服器的那台電腦上</b>，記得開喇叭。</p>
+              <p class="muted" style="font-size:var(--fs-sub)">每次按鍵，喇叭就隨機播出誘餌按鍵聲（共 1007 個誘餌音），混進攻擊者錄到的音訊裡。<b>作用在執行這個伺服器的那台電腦上</b>，記得開喇叭。</p>
               <div class="vz" role="img" aria-label="示意動畫：黑色是你的按鍵聲，紅色是誘餌按鍵聲">
                 <svg id="vz-a" viewBox="0 0 600 130" preserveAspectRatio="none" aria-hidden="true">
                   <line x1="0" y1="65" x2="600" y2="65" class="vz-base"></line>
@@ -450,7 +450,7 @@
                 <h3>防禦 B・資源掩護雜訊</h3>
                 <button class="switch" id="sw-b" type="button" role="switch" aria-checked="false" aria-label="防禦 B 資源掩護雜訊"></button>
               </div>
-              <p class="muted" style="font-size:14.5px">在背景製造隨機、不規律的假負載（CPU／記憶體／網路），蓋掉瀏覽不同網站時的資源使用特徵。<b>作用在執行這個伺服器的那台電腦上</b>。</p>
+              <p class="muted" style="font-size:var(--fs-sub)">在背景製造隨機、不規律的假負載（CPU／記憶體／網路），蓋掉瀏覽不同網站時的資源使用特徵。<b>作用在執行這個伺服器的那台電腦上</b>。</p>
               <div class="vz" role="img" aria-label="示意動畫：黑色是你的資源使用規律，紅色是掩護雜訊">
                 <svg id="vz-b" viewBox="0 0 600 130" preserveAspectRatio="none" aria-hidden="true">
                   <polyline id="vz-b-real" class="vz-real" points=""></polyline>

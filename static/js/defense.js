@@ -252,8 +252,8 @@
     if (a.kind === "gt") h += `<span>字元正確率 <b>${esc(R.fmtPct(a.accuracy))}</b>（對照實際輸入）</span>`;
     if (anyWrong) h += '<span class="err-legend">紅字＝猜錯的字元</span>';
     h += "</div>";
-    if (a.kind === "nogt" || a.kind === "few") h += `<p class="muted" style="font-size:13.5px">${esc(noAnswerReason(a))}，所以只顯示還原出的句子，不顯示正確率。</p>`;
-    if (ks.warning) h += `<p class="muted" style="font-size:13.5px">⚠ ${esc(ks.warning)}</p>`;
+    if (a.kind === "nogt" || a.kind === "few") h += `<p class="muted" style="font-size:var(--fs-note)">${esc(noAnswerReason(a))}，所以只顯示還原出的句子，不顯示正確率。</p>`;
+    if (ks.warning) h += `<p class="muted" style="font-size:var(--fs-note)">⚠ ${esc(ks.warning)}</p>`;
     return h;
   }
   // 網站類別名稱：中文版「聊天 Chat」，英文版只寫英文（避免 Chat Chat）
@@ -269,12 +269,12 @@
     }
     h += "<div>" + w.scores.map((s) =>
       `<div class="sitebar"><div class="lab"><span>${siteName(s)}` +
-      (w.actual === s.key ? ' <span class="pill lo" style="font-size:11.5px;padding:1px 8px">你選的</span>' : "") +
+      (w.actual === s.key ? ' <span class="pill lo" style="font-size:var(--fs-tag);padding:1px 8px">你選的</span>' : "") +
       `</span><span class="v2-mono">${esc(R.fmtPct(s.score))}</span></div><div class="bar ${w.actual === s.key ? "t" : "s"}"><i style="width:${(s.score * 100).toFixed(1)}%"></i></div></div>`).join("") + "</div>";
     h += '<div class="site-ask"><span class="lab">你剛剛主要在用哪類網站？<span class="muted">（選填）</span></span><div class="site-chips" role="group">' +
       R.SITES.concat([{ key: "skip", zh: "不想回答" }]).map((s) =>
         `<button type="button" class="site-chip" data-site="${s.key}" aria-pressed="${s.key === actualSite}">${esc(s.zh)}</button>`).join("") + "</div></div>";
-    h += '<p class="muted" style="font-size:13px">各類別的模型信心（不是正確率）</p>';
+    h += '<p class="muted" style="font-size:var(--fs-note)">各類別的模型信心（不是正確率）</p>';
     return h;
   }
 
@@ -297,8 +297,8 @@
     if (cur.gone) h += `<div class="row"><span class="pill">${cur.gone === "deleted" ? "已從伺服器刪除" : "錄音已自動刪除"}</span></div>`;
     else if (serverJobs()) h += '<div class="row"><button class="btn" id="df-del" type="button">刪除這次錄音</button><span class="rp-msg" id="df-del-msg" role="status"></span></div>';
     h += "</div>";
-    h += `<div class="grid2"><div class="v2-card stack mod m1"><h2 style="font-size:20px">模組一・鍵盤聲學辨識</h2><p class="muted" style="font-size:14px">CNN 逐鍵辨識 → 模糊字典修正 → 語言模型（LLM）語意還原</p>${m1Html(cur, A)}</div>` +
-      `<div class="v2-card stack mod m2"><h2 style="font-size:20px">模組二・資源旁通道辨識</h2><p class="muted" style="font-size:14px">判斷你目前在使用哪一類網站</p>${m2Html(cur, W)}</div></div>`;
+    h += `<div class="grid2"><div class="v2-card stack mod m1"><h2 style="font-size:var(--fs-h3)">模組一・鍵盤聲學辨識</h2><p class="muted" style="font-size:var(--fs-sub)">CNN 逐鍵辨識 → 模糊字典修正 → 語言模型（LLM）語意還原</p>${m1Html(cur, A)}</div>` +
+      `<div class="v2-card stack mod m2"><h2 style="font-size:var(--fs-h3)">模組二・資源旁通道辨識</h2><p class="muted" style="font-size:var(--fs-sub)">判斷你目前在使用哪一類網站</p>${m2Html(cur, W)}</div></div>`;
     root.innerHTML = h;
   }
 
