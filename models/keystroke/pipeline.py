@@ -33,6 +33,7 @@ CUR_DIR = os.path.dirname(os.path.abspath(__file__))
 CNN_MODEL_PATH = os.path.join(CUR_DIR, "keystroke_cnn_v20.pth")
 LLM_ADAPTER_PATH = os.path.join(CUR_DIR, "my_asca_model_v9_expanded_data")
 LLM_BASE_MODEL = "meta-llama/Llama-3.2-3B-Instruct"
+MODULE3_RESTART_HINT = "關閉其他使用顯示卡的程式後重新啟動伺服器即可恢復"
 
 
 # ─────────────────────────────────────────────
@@ -175,6 +176,9 @@ class KeystrokePipeline:
         self.has_module2 = False
         self.has_module3 = False
         self.module3_reason = None  # 語言模型語意還原沒啟用的原因（啟用時為 None）
+        self._module3_warning = None
+        self._module3_lock = threading.RLock()
+        self.tokenizer = self.llm_model = None
 
     @classmethod
     def get(cls):
@@ -231,6 +235,7 @@ class KeystrokePipeline:
         """
         self.has_module3 = False
         self.module3_reason = None
+        self._module3_warning = None
 
         # Module 3 需要 Hugging Face 授權 token 才能下載 Llama-3.2-3B-Instruct。
         # Token 一律從環境變數讀取，絕對不要寫死在程式碼或檔案裡。
@@ -259,22 +264,42 @@ class KeystrokePipeline:
                 device_map="auto",
                 torch_dtype=torch.float16,
             )
+            device_map = getattr(base, "hf_device_map", None) or {}
+            if any(str(device).split(":", 1)[0] in {"cpu", "disk"} for device in device_map.values()):
+                tokenizer = base = None
+                self._disable_module3("顯示卡記憶體不足（可能有其他程式或另一個伺服器正在使用顯示卡）")
+                return
             model = PeftModel.from_pretrained(base, LLM_ADAPTER_PATH)
             model.eval()
         except Exception as e:  # noqa: BLE001
             detail = f"{type(e).__name__}: {e}"
             self.module3_reason = "載入失敗：" + (detail if len(detail) <= 160 else detail[:157] + "...")
             log.warning("語言模型語意還原（Module 3）載入失敗，已停用，模組一、二照常運作：%s", detail, exc_info=True)
-            tokenizer = base = model = None
-            gc.collect()
-            if torch.cuda.is_available():
-                torch.cuda.empty_cache()
+        else:
+            self.tokenizer = tokenizer
+            self.llm_model = model
+            self.has_module3 = True
+            log.info("語言模型語意還原（Module 3）已啟用")
             return
 
-        self.tokenizer = tokenizer
-        self.llm_model = model
-        self.has_module3 = True
-        log.info("語言模型語意還原（Module 3）已啟用")
+        tokenizer = base = model = None
+        self._release_module3()
+
+    def _release_module3(self):
+        self.tokenizer = self.llm_model = None
+        gc.collect()
+        try:
+            if torch.cuda.is_available():
+                torch.cuda.empty_cache()
+        except Exception as error:  # noqa: BLE001
+            log.warning("無法清理語言模型的 CUDA 快取（%s）", type(error).__name__)
+
+    def _disable_module3(self, reason):
+        self.has_module3 = False
+        self.module3_reason = f"{reason}。{MODULE3_RESTART_HINT}"
+        self._module3_warning = f"這次未使用語言模型語意還原。{self.module3_reason}"
+        self._release_module3()
+        log.warning("語言模型語意還原（Module 3）已停用：%s", self.module3_reason)
 
     # ── Module 1：特徵擷取 / 切割 ──────────────────────
     def extract_feature(self, y):
@@ -352,9 +377,19 @@ class KeystrokePipeline:
     ]
 
     def apply_module3(self, noisy_text: str) -> str:
-        if not self.has_module3:
+        with self._module3_lock:
+            if not self.has_module3:
+                return noisy_text
+            try:
+                return self._generate_module3(noisy_text)
+            except Exception as error:  # noqa: BLE001
+                reason = f"語言模型語意還原失敗（{type(error).__name__}）"
+
+            # 離開 except 後再釋放，避免 traceback 持有生成中的模型與張量。
+            self._disable_module3(reason)
             return noisy_text
 
+    def _generate_module3(self, noisy_text: str) -> str:
         lines = [
             "### Instruction:",
             "The following is the output of a keyboard acoustic side-channel system.",
@@ -443,7 +478,12 @@ class KeystrokePipeline:
 
         raw_prediction = "".join(tokens).strip()
         after_module2 = self.apply_module2(raw_prediction)
-        corrected = self.apply_module3(after_module2)
+        with self._module3_lock:
+            corrected = self.apply_module3(after_module2)
+            # 在解鎖前保留這次的狀態，避免被下一個請求停用模型後覆蓋。
+            module3_enabled = self.has_module3
+            module3_reason = self.module3_reason
+            module3_warning = self._module3_warning
 
         response = {
             "success": True,
@@ -452,10 +492,12 @@ class KeystrokePipeline:
             "after_module2": after_module2,
             "corrected": corrected,
             "module2_enabled": self.has_module2,
-            "module3_enabled": self.has_module3,
-            "module3_reason": self.module3_reason,
+            "module3_enabled": module3_enabled,
+            "module3_reason": module3_reason,
             "details": details,
         }
+        if module3_warning:
+            response["warning"] = module3_warning
         if details and all(r.get("ground_truth") is not None for r in details):
             correct_count = sum(1 for r in details if r.get("correct"))
             response["cnn_accuracy"] = round(correct_count / len(details), 4)
