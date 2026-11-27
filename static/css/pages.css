@@ -173,10 +173,6 @@
 .v2 .dt-status{font-size:15px;color:var(--teal);font-weight:500;min-height:1em}
 .v2 .dt-status:empty{display:none}
 .v2 .dt-status.warn{color:var(--clay)}
-.v2 .result-pico{width:48px;height:auto;flex:none}
-.v2 .result-risk-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 20px}
-.v2 .result-risk-summary p{margin:5px 0 0;font-size:14px}
-.v2 .result-risk-name{font-weight:700}
 .v2 .dt-mods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:6px}
 @media(max-width:880px){
 .v2 .dt-mods{grid-template-columns:minmax(0,1fr)}
@@ -207,9 +203,6 @@
 .v2 .rk-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 @media(max-width:880px){
 .v2 .rk-grid{grid-template-columns:minmax(0,1fr)}
-}
-@media(max-width:600px){
-.v2 .result-risk-summary{grid-template-columns:minmax(0,1fr)}
 }
 .v2 .rk{border:1px solid var(--line);border-radius:var(--r);padding:20px;display:flex;flex-direction:column;gap:10px;background:var(--surface-2)}
 .v2 .rk-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
@@ -253,7 +246,6 @@
 .v2 .lg i.d{background:var(--clay)}
 .v2 .df-now{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .v2 .df-now .pill{font-size:14px;padding:5px 14px}
-.v2 .df-now .result-risk-summary{flex-basis:100%}
 .v2 #v-defense [hidden]{display:none!important}
 .v2 .hv .hv-rows{display:flex;flex-direction:column;gap:16px}
 .v2 .hv-row .lab{display:flex;justify-content:space-between;align-items:baseline;font-size:15px;margin-bottom:6px}
@@ -379,7 +371,6 @@
 .v2 .mod::before,.v2 .dt-mod.m1::before,.v2 .dt-mod.m2::before,.v2 .defc::before{content:"";position:absolute;left:0;right:0;top:0;height:5px}
 .v2 .mod.m1::before,.v2 .dt-mod.m1::before,.v2 .defc.da::before{background:var(--teal)}
 .v2 .mod.m2::before,.v2 .dt-mod.m2::before,.v2 .defc.db::before{background:var(--blue)}
-.v2 .mod.m3::before{background:var(--clay)}
 .v2 .mod h2,.v2 .defc h3{padding-top:4px}
 .v2 .vz{background:var(--scope)!important;border-color:var(--scope)!important;
   --ink:var(--scope-ink); --clay:var(--sig-red); --line:var(--scope-line); --muted:#9aa8b8; --surface-2:var(--scope)}
