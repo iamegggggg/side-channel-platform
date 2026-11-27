@@ -1,15 +1,16 @@
 // 風險等級的規則（純函式，不碰畫面；node 也能載入來驗證）。平台不保存、也不比較使用者的輸入，所以這裡沒有前後比較（#52）。
 // 規則的來源與討論：#14 的留言與內文「風險等級規則」。重點：
 //   - 只有「有正確答案」時才算得出字元正確率；沒有正確答案就不顯示任何百分比、等級是「無法評估」。
-//   - 網站辨識沒有正確答案：只顯示模型判斷與「模型信心（不是正確率）」；使用者自己選了實際類別時，
-//     才能顯示「猜中／猜錯」與「實際類別的信心」。網站不單獨分級。
+//   - 網站以使用者選填的實際類別分級，依據是模型對該類別的信心（不是正確率）。
 //   - 字元正確率 = 1 − CER（Levenshtein），和後端 PDF 的 _char_acc 是同一個公式，頁面與 PDF 數字一致。
 (function (root) {
   "use strict";
 
   // ── 示範門檻（畫面上要標「示範門檻」）──
-  const THRESHOLDS = { high: 0.8, mid: 0.5 };   // ≥80% 高；50–80% 中；<50% 低
-  const MIN_KEYS = 10;                          // 按鍵少於 10 下，正確率沒有參考價值
+  // PDF 也會讀取這段設定，請維持標記後的物件為 JSON。
+  const RISK_POLICY = /* report-risk-policy */ { "high": 0.8, "mid": 0.5, "minKeys": 10 };
+  const THRESHOLDS = { high: RISK_POLICY.high, mid: RISK_POLICY.mid };
+  const MIN_KEYS = RISK_POLICY.minKeys;
 
   const LEVEL_TEXT = { high: "高", mid: "中", low: "低", unknown: "無法評估" };
 
@@ -45,16 +46,15 @@
   function charAccuracy(pred, ref) {
     ref = ref || "";
     if (!ref) return null;
-    const d = levenshtein(Array.from(pred || ""), Array.from(ref));
-    return Math.max(0, 1 - d / Array.from(ref).length);
+    const reference = Array.from(ref);
+    const d = levenshtein(Array.from(pred || ""), reference);
+    return Math.max(0, (reference.length - d) / reference.length);
   }
-  const round4 = (x) => Math.round(x * 10000) / 10000;   // 避免 0.7999999 這種浮點誤差讓邊界判斷錯
 
-  function levelOf(accuracy) {
-    if (accuracy === null || accuracy === undefined || Number.isNaN(accuracy)) return "unknown";
-    const a = round4(accuracy);
-    if (a >= THRESHOLDS.high) return "high";
-    if (a >= THRESHOLDS.mid) return "mid";
+  function levelOf(score) {
+    if (!Number.isFinite(score) || score < 0 || score > 1) return "unknown";
+    if (score >= THRESHOLDS.high) return "high";
+    if (score >= THRESHOLDS.mid) return "mid";
     return "low";
   }
 
@@ -89,20 +89,16 @@
       labelZh: siteZh(wb.site.label),
       modelConfidence: typeof wb.site.confidence === "number" ? wb.site.confidence : null,   // 模型信心，不是正確率
       scores: Object.keys(scores).map((k) => ({ key: k, zh: siteZh(k), score: scores[k] })),
-      actual: null, actualZh: null, hit: null, actualConfidence: null,
+      actual: null, actualZh: null, hit: null, actualConfidence: null, level: "unknown",
     };
     if (actual && actual !== "skip" && SITES.some((s) => s.key === actual)) {
       out.actual = actual;
       out.actualZh = siteZh(actual);
       out.hit = wb.site.label === actual;
-      out.actualConfidence = typeof scores[actual] === "number" ? scores[actual] : null;
+      out.level = levelOf(scores[actual]);
+      out.actualConfidence = out.level === "unknown" ? null : scores[actual];
     }
     return out;
-  }
-
-  // 整體風險等級：有鍵盤正確率（情況 1）就用鍵盤等級，沒有就「無法評估」（不拿網站編等級）
-  function overallLevel(ksAssessment) {
-    return ksAssessment && ksAssessment.kind === "gt" ? ksAssessment.level : "unknown";
   }
 
   // 顯示用：0–1 → "92.5%"（與後端 _fmt_pct 一樣一位小數）；null → "—"
@@ -113,7 +109,7 @@
   const api = {
     THRESHOLDS, MIN_KEYS, LEVEL_TEXT, SITES,
     siteZh, levenshtein, charAccuracy, levelOf, finalStage,
-    assessKeystroke, assessWebsite, overallLevel, fmtPct,
+    assessKeystroke, assessWebsite, fmtPct,
   };
   root.SCA = root.SCA || {};
   root.SCA.risk = api;
