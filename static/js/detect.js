@@ -15,7 +15,7 @@
   const pdfBtn = $("dt-pdf"), pdfMsg = $("dt-pdf-msg");
   const delBtn = $("dt-del"), delMsg = $("dt-del-msg");
   let pdfBusy = false;
-  const resultCard = $("dt-result"), riskCard = $("dt-risk");
+  const resultCard = $("dt-result"), riskOverview = $("dt-risk-body");
   const isMobile = () => window.matchMedia("(max-width: 760px)").matches;   // 手機寬度不能一鍵錄製
 
   // ── 狀態 ──
@@ -104,7 +104,7 @@
       setStatus("兩個模組都沒有成功，請看下方的訊息。", "warn");
     }
     render();
-    if ((cur.ks || cur.wb) && window.SCA_replay) { window.SCA_replay(resultCard); window.SCA_replay(riskCard); }   // 結果出來了：結果卡與風險總覽重播一次進場（數字跳動、長條成長）
+    if ((cur.ks || cur.wb) && window.SCA_replay) window.SCA_replay(resultCard);
   }
   function applyResult(kind, r) {
     cur.busy[kind] = false;
@@ -391,7 +391,9 @@
 
   function render() {
     if (!cur) {
-      resultCard.hidden = true; riskCard.hidden = true;
+      resultCard.hidden = true;
+      riskOverview.hidden = true;
+      riskOverview.textContent = "";
       window.__pico?.setResultMood("detect", null);
       syncPdfBtn(); syncDelBtn(); return;
     }
@@ -411,17 +413,10 @@
     const shown = { A: a, W: w };
     const hasResult = Boolean(cur.ks || cur.wb);
     const mood = hasResult ? RES.picoForResults(shown) : null;
-    const pico = $("dt-result-pico");
-    pico.hidden = !hasResult;
-    if (mood) pico.src = RES.IMG(mood);
     window.__pico?.setResultMood("detect", mood);
 
-    const summary = $("dt-risk-summary");
-    if (hasResult) summary.innerHTML = RES.summaryHtml(shown, true);
-    else summary.textContent = cur.busy.ks || cur.busy.wb ? "辨識中…" : "";
-
-    riskCard.hidden = !hasResult;
-    $("dt-risk-body").innerHTML = hasResult ? RES.tilesHtml(shown) : "";
+    riskOverview.hidden = !hasResult;
+    riskOverview.innerHTML = hasResult ? RES.tilesHtml(shown) : "";
     syncPdfBtn();
     syncDelBtn();
   }

@@ -38,13 +38,6 @@
     ];
   }
 
-  function summaryHtml(shown, showBasis = false) {
-    return modules(shown).map(({ name, level, basis }) =>
-      `<div><span class="result-risk-name">${name}</span> <span class="pill ${LV_CLASS[level]}">${R.LEVEL_TEXT[level]}</span>` +
-      (showBasis ? `<p class="muted">${esc(basis)}</p>` : "") + "</div>"
-    ).join("");
-  }
-
   const high = R.THRESHOLDS.high * 100;
   const mid = R.THRESHOLDS.mid * 100;
   const thresholds = `示範門檻：高 ≥ ${high}%，中 ≥ ${mid}% 且 < ${high}%，低 < ${mid}%。`;
@@ -58,5 +51,5 @@
     );
     return `<div class="rk-grid">${tiles.join("")}</div>`;
   }
-  window.SCA.results = { IMG, noAnswerReason, picoForResults, summaryHtml, tilesHtml };
+  window.SCA.results = { IMG, noAnswerReason, picoForResults, tilesHtml };
 })();

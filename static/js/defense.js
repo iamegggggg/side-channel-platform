@@ -14,7 +14,7 @@
   const isMobile = () => window.matchMedia("(max-width: 760px)").matches;
   const REDUCE = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   // 風險總覽等共用的畫面片段在 results.js（偵測頁與這一頁都用）
-  const { IMG, noAnswerReason, picoForResults, summaryHtml, tilesHtml } = window.SCA.results;
+  const { noAnswerReason, picoForResults, tilesHtml } = window.SCA.results;
 
   // ───────── 說明原理（皮可泡泡）─────────
   const DEFENSE_INFO = {
@@ -290,16 +290,15 @@
     const mood = picoForResults(shown);
     window.__pico?.setResultMood("defense", mood);
     const dirty = cur.defense.A !== def.A || cur.defense.B !== def.B;
-    let h = `<div class="df-now" id="df-now"><img class="result-pico" src="${IMG(mood)}" alt=""><h2>檢測結果</h2>` +
-      `<span class="pill ${cur.defense.A || cur.defense.B ? "lo" : ""}">這次檢測時：${esc(defLabel(cur.defense))}</span>` +
-      `<div class="result-risk-summary">${summaryHtml(shown)}</div>`;
-    if (cur.gone) h += `<span class="pill">${cur.gone === "deleted" ? "已從伺服器刪除" : "錄音已自動刪除"}</span>`;
-    else if (serverJobs()) h += '<button class="btn" id="df-del" type="button">刪除這次錄音</button><span class="rp-msg" id="df-del-msg" role="status"></span>';
-    if (dirty) h += `<span class="notice">設定已和這次檢測不同：目前是「${esc(defLabel(def))}」，下面的結果是在「${esc(defLabel(cur.defense))}」下檢測的</span>`;
+    let h = `<div class="v2-card stack" id="df-now"><div class="df-now"><h2>檢測結果</h2>` +
+      `<span class="pill ${cur.defense.A || cur.defense.B ? "lo" : ""}">這次檢測時：${esc(defLabel(cur.defense))}</span></div>`;
+    if (dirty) h += `<p class="notice">設定已和這次檢測不同：目前是「${esc(defLabel(def))}」，下面的結果是在「${esc(defLabel(cur.defense))}」下檢測的</p>`;
+    h += tilesHtml(shown);
+    if (cur.gone) h += `<div class="row"><span class="pill">${cur.gone === "deleted" ? "已從伺服器刪除" : "錄音已自動刪除"}</span></div>`;
+    else if (serverJobs()) h += '<div class="row"><button class="btn" id="df-del" type="button">刪除這次錄音</button><span class="rp-msg" id="df-del-msg" role="status"></span></div>';
     h += "</div>";
     h += `<div class="grid2"><div class="v2-card stack mod m1"><h2 style="font-size:20px">模組一・鍵盤聲學辨識</h2><p class="muted" style="font-size:14px">CNN 逐鍵辨識 → 模糊字典修正 → 語言模型（LLM）語意還原</p>${m1Html(cur, A)}</div>` +
       `<div class="v2-card stack mod m2"><h2 style="font-size:20px">模組二・資源旁通道辨識</h2><p class="muted" style="font-size:14px">判斷你目前在使用哪一類網站</p>${m2Html(cur, W)}</div></div>`;
-    h += `<div class="v2-card stack mod m3"><h2 style="font-size:20px">風險總覽</h2>${tilesHtml(shown)}</div>`;
     root.innerHTML = h;
   }
 
