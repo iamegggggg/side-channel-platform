@@ -12,8 +12,8 @@ __pycache__/
 *.pyc
 *.pyo
 
-# ===== 大型二進位改用 Git LFS(見 .gitattributes) =====
-# 若你「不想用 LFS」,把下面幾行的註解拿掉,改成直接忽略模型,
+# ===== 大型二進位(模型權重)直接放在 repo 裡，沒有使用 Git LFS =====
+# 若之後改成不放模型,把下面幾行的註解拿掉,改成直接忽略模型,
 # 再於 README 說明組員去哪下載模型:
 # *.pth
 # *.safetensors
@@ -21,6 +21,8 @@ __pycache__/
 
 # ===== 錄音 / 暫存 / 產出 =====
 *.wav
+# 例外：防禦 A 的誘餌音（1007 個，約 25 MB）要進 git，組員 clone 後防禦 A 才能用；其他 wav（錄音檔）仍然排除
+!defenses/keystroke_defense/decoy_sounds/*.wav
 uploads_tmp/*
 !uploads_tmp/.gitkeep
 defense_website_results.csv
