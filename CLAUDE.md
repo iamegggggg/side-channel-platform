@@ -42,9 +42,9 @@ venv\Scripts\python.exe app.py   REM http://localhost:5000（不用 activate：v
 | `static/js/i18n.js`、`i18n-dict.js` | 中英切換：引擎用 MutationObserver 即時換掉畫面上的文字節點與屬性；字典 `i18n-dict.js`（逐個文字節點比對，含數字的句子用 patterns）。**新增畫面文字要同步補英文**；常見問題用 id 對照；Gemini 回答、使用者輸入不翻 |
 | `static/js/tour.js` | 網站導覽（7 步，聚光燈＋皮可說明卡）：只在首頁自動播、每次打開網站（新分頁）播一次（`sessionStorage`）；`?tour`、頁首「網站導覽」鈕、皮可常見問題第一顆可重看；導覽文字的英文在 `i18n-dict.js` |
 | `static/css/theme.css`、`shell.css`、`pages.css` | 改版的色彩變數、外框（頁首／頁尾／皮可）、首頁／偵探遊戲頁外框／企業方案的樣式。色彩變數與樣式都放在 `.v2` 範圍（不放 `:root`；新元素要包在 `<div class="v2">` 裡）。內容寬度全站統一 1280px（`.v2 .wrap`，頁首、頁尾、各頁左緣對齊；長段落自己限制約 40em）。設計稿裡與常見名稱相衝的類別（`card`、`hint`、`mono`、`panel`、`bars`、`verdict`、`stage`）在新版改名為 `v2-xxx` |
-| `models/keystroke/`、`models/website/` | 兩個模組的 pipeline 與權重（大檔走 Git LFS） |
+| `models/keystroke/`、`models/website/` | 兩個模組的 pipeline 與權重（直接放在 repo 裡，**沒有使用 Git LFS**；最大的 `keystroke_cnn_v20.pth` 約 48 MB） |
 | `models/job_registry.py` | **一鍵錄製工作的登記簿**（#54）：錄音、按鍵事件、資源紀錄**只放記憶體、不寫硬碟**，辨識完 10 分鐘自動刪除、可立即刪除（`POST /api/record/delete`）、同一頁開始新錄製時刪舊的、關閉伺服器全清。新增任何會留下使用者輸入的功能，都要走這套規則；log 不准記錄音、按鍵、資源數值 |
-| `defenses/` | 防禦 A、B 的實作 |
+| `defenses/` | 防禦 A、B 的實作。`defenses/keystroke_defense/decoy_sounds/` 的 1007 個誘餌音 wav **要進 git**（`.gitignore` 對這個資料夾有例外，其他 wav 仍排除；不要把錄音檔放進去） |
 | `quiz_module/` | 舊小測驗題庫（網頁已改成偵探遊戲，不再呼叫 `/api/quiz/*`，暫時保留） |
 | `docs/design/redesign-demo.html` | **改版的設計規格**：新平台長相與互動都以這份 demo 為準 |
 | `docs/WORKFLOW.md` | 人類看的協作流程 |

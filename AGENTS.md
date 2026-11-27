@@ -54,8 +54,8 @@ venv\Scripts\python.exe app.py   REM http://localhost:5000
 | `static/js/i18n.js`、`i18n-dict.js` | 中英切換。**新增畫面文字要同步補英文**；含數字的句子用 patterns |
 | `static/js/tour.js` | 網站導覽（7 步）；導覽文字的英文在 `i18n-dict.js` |
 | `static/css/theme.css`、`shell.css`、`pages.css` | 樣式都放在 `.v2` 範圍（新元素要包在 `<div class="v2">` 裡）。內容寬度全站 1280px。避免 `card`、`hint`、`mono`、`panel` 這類常見類別名稱，加前綴 |
-| `models/keystroke/`、`models/website/` | 兩個模組的 pipeline 與權重（大檔走 Git LFS） |
-| `defenses/` | 防禦 A、B 的實作 |
+| `models/keystroke/`、`models/website/` | 兩個模組的 pipeline 與權重（直接放在 repo 裡，**沒有使用 Git LFS**；最大的 `keystroke_cnn_v20.pth` 約 48 MB） |
+| `defenses/` | 防禦 A、B 的實作。`defenses/keystroke_defense/decoy_sounds/` 的 1007 個誘餌音 wav **要進 git**（`.gitignore` 對這個資料夾有例外，其他 wav 仍排除；不要把錄音檔放進去） |
 | `downloads/` | 桌面版安裝檔（`*.exe` 不進 git） |
 | `docs/design/redesign-demo.html` | 改版的設計規格 |
 
