@@ -345,9 +345,8 @@
           <div class="dt-pdfbar"><span class="rp-msg" id="dt-pdf-msg" role="status"></span><button class="btn" id="dt-pdf" type="button" disabled>下載偵測報告 PDF</button></div>
 
           <div class="v2-card stack" id="dt-result" hidden>
-            <div class="row" style="justify-content:space-between"><h2>偵測結果</h2><span class="pill" id="dt-level"></span></div>
-            <p class="dt-line" id="dt-line"></p>
-            <p class="muted" id="dt-lv-note" style="font-size:13.5px" hidden></p>
+            <div class="row"><img class="result-pico" id="dt-result-pico" src="{{ url_for('static', filename='img/pico/report.png') }}" alt="" hidden><h2>偵測結果</h2></div>
+            <div class="result-risk-summary" id="dt-risk-summary" aria-live="polite"></div>
             <div class="row"><a class="btn primary" href="#defense">去開啟防禦 →</a><button class="btn" id="dt-again" type="button">重新偵測</button><button class="btn" id="dt-del" type="button" hidden>刪除這次錄音</button><span class="rp-msg" id="dt-del-msg" role="status"></span></div>
             <div class="dt-mods">
               <div class="dt-mod stack m1">
@@ -383,7 +382,7 @@
                   <div class="v2-verdict"><span class="muted">判斷結果</span><b id="wb-lab"></b><span class="v2-mono muted" id="wb-conf"></span></div>
                   <p class="wb-judge" id="wb-judge" hidden></p>
                   <div id="wb-bars"></div>
-                  <p class="muted" style="font-size:13px">上面各類別的百分比是模型輸出的分數（模型信心），不是正確率。</p>
+                  <p class="muted" style="font-size:13px">各類別的模型信心（不是正確率）</p>
                   <div class="dt-dl"><a id="wb-dl-csv" download hidden>⬇ 下載這次錄到的資源監控 CSV</a><span class="dl-gone" id="wb-gone" hidden></span></div>
                 </div>
               </div>

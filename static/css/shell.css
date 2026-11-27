@@ -125,6 +125,11 @@ body[data-view="game"] #key-fx{display:none}
   .v2 .pico-launch{width:84px;height:98px}
   .v2 .pico-launch-img{width:78px}
   .v2 .pico-bubble{max-width:190px;font-size:13px}
+  .v2 .pico-dock.pico-has-result{right:8px}
+  .v2 .pico-has-result .pico-launch{width:48px;height:56px}
+  .v2 .pico-has-result .pico-launch-img{width:46px}
+  .v2 .pico-has-result .pico-ring{width:42px;margin-left:-21px}
+  .v2 .pico-has-result .pico-bubble:not(.explain){display:none}
   .v2 .pico-panel,.v2 .pico-panel.big{right:8px;left:8px;bottom:8px;width:auto;max-width:none;height:calc(100vh - 16px);max-height:none;transform:none}
 }
 @media(prefers-reduced-motion:reduce){

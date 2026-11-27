@@ -1,4 +1,4 @@
-// 結果畫面共用的片段：風險總覽（整體風險等級＋鍵盤聲洩漏＋使用行為洩漏）等。
+// 偵測頁與防禦頁共用的鍵盤、網站風險呈現。
 // 偵測頁（這次偵測的結果）與防禦頁（這次檢測的結果）都用這裡，不要各寫一份。兩頁各顯示自己的結果，沒有比較。
 // 風險等級、百分比的規則在 risk.js；這支只管組出畫面用的 HTML 字串。
 (function () {
@@ -6,43 +6,57 @@
   const R = window.SCA.risk;
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const IMG = (name) => `/static/img/pico/${name}.png`;
-  const LV_CLASS = { high: "hi", mid: "mid", low: "lo" };
+  const LV_CLASS = { high: "hi", mid: "mid", low: "lo", unknown: "na" };
+  const PICO = { high: "warn", mid: "warn", low: "shield", unknown: "report" };
   const noAnswerReason = (a) => a.kind === "nogt" ? "這次沒有正確答案（沒有按鍵事件），算不出字元正確率"
     : a.kind === "few" ? `這次按鍵只有 ${a.total} 下（至少 ${R.MIN_KEYS} 下才計算正確率）`
     : "這次沒有打字聲資料";
 
-  function overallPico(level) {
-    return level === "unknown" ? "report" : level === "low" ? "shield" : "warn";
+  // 共用單張表情的地方只取圖檔，兩個模組的等級仍各自顯示。
+  function picoForResults({ A, W }) {
+    const faces = [PICO[A.level], PICO[W?.level ?? "unknown"]];
+    if (faces.includes("warn")) return "warn";
+    if (faces.includes("shield")) return "shield";
+    return "report";
   }
-  function tilesHtml(shown, opts) {
-    // opts.note === false：不寫「等級門檻」說明（偵測頁的結果卡已經有，不重複）
-    const showNote = !opts || opts.note !== false;
-    const A = shown.A, W = shown.W, level = R.overallLevel(A);
-    // 鍵盤
-    let t1;
-    if (A.kind === "gt") {
-      t1 = `<div class="rk"><div class="rk-h"><span>鍵盤聲洩漏</span><span class="pill ${LV_CLASS[level]}">${R.LEVEL_TEXT[level]}</span></div>` +
-        `<p class="rk-t">打字內容被還原 <b>${esc(R.fmtPct(A.accuracy))}</b>（字元正確率，對照你實際打的）。</p></div>`;
-    } else {
-      t1 = `<div class="rk"><div class="rk-h"><span>鍵盤聲洩漏</span><span class="pill">${A.kind === "none" ? "無資料" : "無法評估"}</span></div>` +
-        `<p class="rk-t">${A.kind === "none" ? "這次沒有打字聲資料。" : esc(noAnswerReason(A)) + "，只顯示還原出的句子。"}</p></div>`;
-    }
-    // 網站（不單獨分級）
-    let t2;
-    if (!W) t2 = '<div class="rk"><div class="rk-h"><span>使用行為洩漏</span><span class="pill">無資料</span></div><p class="rk-t">這次沒有系統資源資料。</p></div>';
-    else {
-      const body = W.actual
-        ? `判斷你正在用<b>「${esc(W.labelZh)}」</b>；你選的是「${esc(W.actualZh)}」：<b>${W.hit ? "猜中" : "猜錯"}</b>，實際類別信心 <b>${esc(R.fmtPct(W.actualConfidence))}</b>。`
-        : `判斷你正在用<b>「${esc(W.labelZh)}」</b>（模型信心 <b>${esc(R.fmtPct(W.modelConfidence))}</b>，不是正確率）。`;
-      t2 = `<div class="rk"><div class="rk-h"><span>使用行為洩漏</span><span class="pill">不單獨分級</span></div><p class="rk-t">${body}</p></div>`;
-    }
-    const pico = overallPico(level);
-    const lv = level === "unknown" ? "na" : LV_CLASS[level];
-    const big = level === "unknown" ? "無法評估" : R.LEVEL_TEXT[level];
-    const t3 = `<div class="rk lvl ${lv}"><img class="rk-pico" src="${IMG(pico)}" alt=""><span style="font-weight:700">整體風險等級</span><span class="big">${big}</span>` +
-      (!showNote ? "" : level === "unknown" ? '<p class="rk-note">沒有正確答案時算不出風險等級；網站辨識不單獨分級。</p>'
-        : `<p class="rk-note">等級門檻（示範門檻）：字元正確率 ≥ ${R.THRESHOLDS.high * 100}% 為高、${R.THRESHOLDS.mid * 100}–${R.THRESHOLDS.high * 100}% 為中、< ${R.THRESHOLDS.mid * 100}% 為低。</p>`) + "</div>";
-    return `<div class="rk-grid">${t3}${t1}${t2}</div>`;
+
+  function websiteBasis(w) {
+    if (!w) return "這次沒有系統資源資料。";
+    if (!w.actual) return "選擇實際類別後才能評估。";
+    if (w.actualConfidence === null) return `沒有「${w.actualZh}」的模型信心。`;
+    return `「${w.actualZh}」的模型信心（不是正確率） ${R.fmtPct(w.actualConfidence)}（${w.hit ? "猜中" : "猜錯"}）。`;
   }
-  window.SCA.results = { IMG, noAnswerReason, overallPico, tilesHtml };
+
+  function modules({ A, W }) {
+    return [
+      {
+        name: "鍵盤聲學風險",
+        level: A.level,
+        basis: A.kind === "gt" ? `字元正確率 ${R.fmtPct(A.accuracy)}（對照實際輸入）。` : `${noAnswerReason(A)}。`,
+      },
+      { name: "網站辨識風險", level: W?.level ?? "unknown", basis: websiteBasis(W) },
+    ];
+  }
+
+  function summaryHtml(shown, showBasis = false) {
+    return modules(shown).map(({ name, level, basis }) =>
+      `<div><span class="result-risk-name">${name}</span> <span class="pill ${LV_CLASS[level]}">${R.LEVEL_TEXT[level]}</span>` +
+      (showBasis ? `<p class="muted">${esc(basis)}</p>` : "") + "</div>"
+    ).join("");
+  }
+
+  const high = R.THRESHOLDS.high * 100;
+  const mid = R.THRESHOLDS.mid * 100;
+  const thresholds = `示範門檻：高 ≥ ${high}%，中 ≥ ${mid}% 且 < ${high}%，低 < ${mid}%。`;
+
+  function tilesHtml(shown) {
+    const tiles = modules(shown).map(({ name, level, basis }) =>
+      `<article class="rk lvl ${LV_CLASS[level]}">` +
+      `<div class="rk-top"><div><h3>${name}</h3><div class="big">${R.LEVEL_TEXT[level]}</div></div>` +
+      `<img class="rk-pico" src="${IMG(PICO[level])}" alt=""></div>` +
+      `<p class="rk-t">${esc(basis)}</p><p class="rk-note">${esc(thresholds)}</p></article>`
+    );
+    return `<div class="rk-grid">${tiles.join("")}</div>`;
+  }
+  window.SCA.results = { IMG, noAnswerReason, picoForResults, summaryHtml, tilesHtml };
 })();

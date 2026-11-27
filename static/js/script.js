@@ -101,6 +101,9 @@ const PICO_WAIT_LINES = [
   const ndot = document.getElementById("pico-ndot");
   const scrim = document.getElementById("pico-scrim");
   const avatarEl = panel.querySelector(".pico-panel-avatar");
+  const launchImage = launch.querySelector(".pico-launch-img");
+  const defaultLaunchImage = launchImage.getAttribute("src");
+  const resultMoods = {};
 
   let ctx = "detect";
   let history = [];
@@ -129,6 +132,12 @@ const PICO_WAIT_LINES = [
 
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const isOpen = () => !panel.classList.contains("hidden");
+
+  function renderLaunchImage() {
+    const mood = resultMoods[ctx];
+    launchImage.src = mood ? window.SCA.results.IMG(mood) : defaultLaunchImage;
+    dock.classList.toggle("pico-has-result", Boolean(mood));
+  }
 
   function resetBubble() {
     bubble.className = "pico-bubble";
@@ -324,8 +333,13 @@ const PICO_WAIT_LINES = [
       ctx = (tab === "detect" || tab === "defense") ? tab : "ask";
       dock.classList.remove("hidden");
       plusBtn.style.display = (ctx === "detect") ? "" : "none";
+      renderLaunchImage();
       resetBubble();
       if (!started && !isOpen()) renderEmpty();
+    },
+    setResultMood(tab, mood) {
+      resultMoods[tab] = mood;
+      if (ctx === tab) renderLaunchImage();
     },
     explain(title, body) {
       if (isOpen()) appendPico("【" + title + "】" + body);

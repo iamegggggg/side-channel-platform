@@ -311,6 +311,11 @@ window.SCA_I18N_DATA = {
     "項目": "Item",
     "風險等級": "Risk level",
     "風險總覽": "Risk overview",
+    "鍵盤聲學風險": "Keyboard acoustics risk",
+    "網站辨識風險": "Website recognition risk",
+    "選擇實際類別後才能評估。": "Select the actual category to assess risk.",
+    "各類別的模型信心（不是正確率）": "Model confidence by category (not accuracy)",
+    "。模型信心（不是正確率）": ". Model confidence (not accuracy)",
     "首頁": "Home",
     "高": "High",
     /* ── 這次補的（偵測、防禦、皮可、使用須知等第二階段新增的字） ── */
@@ -327,10 +332,8 @@ window.SCA_I18N_DATA = {
     "一鍵錄製會": "One-click recording will ",
     "一鍵錄製會用到": "One-click recording uses ",
     "一鍵錄製請在電腦上使用。手機上仍然可以上傳音訊或 CSV。": "Use one-click recording on a computer. On a phone you can still upload audio or CSV.",
-    "上面各類別的百分比是模型輸出的分數（模型信心），不是正確率。": "The percentages above are scores output by the model (model confidence), not accuracy.",
     "下按鍵": " keystrokes",
     "下載 SCA-Defense": "Download SCA-Defense",
-    "不單獨分級": "Not graded on its own",
     "不想回答": "Prefer not to say",
     "也可以直接在下面問問題 ✦": "or just ask a question below ✦",
     "什麼是旁通道攻擊？": "What is a side-channel attack?",
@@ -372,7 +375,6 @@ window.SCA_I18N_DATA = {
     "放大或縮小": "Enlarge or shrink",
     "放大／縮小": "Enlarge / shrink",
     "整理答案中，再等皮可一下…": "Putting the answer together — hold on a moment...",
-    "整體風險等級": "Overall risk level",
     "有任何問題": "Any questions?",
     "有問題": "Any questions?",
     "有任何資安問題都可以問皮可，": "Ask Pico any security question — ",
@@ -389,8 +391,6 @@ window.SCA_I18N_DATA = {
     "原因不明": "reason unknown",
     "正在啟動錄製…": "Starting the recording...",
     "每次按鍵，喇叭就隨機播出誘餌按鍵聲（共 1007 個誘餌音），混進攻擊者錄到的音訊裡。": "On every keystroke, the speaker plays random decoy keystroke sounds (1007 decoy sounds in total), mixed into the audio the attacker records. ",
-    "沒有可用的正確答案，算不出字元正確率，所以風險等級是「無法評估」，不是低風險。": "There is no usable correct answer, so character accuracy cannot be computed — the risk level is \"Not assessable\", not low risk.",
-    "沒有正確答案時算不出風險等級；網站辨識不單獨分級。": "Without a correct answer the risk level cannot be computed; website recognition is not graded on its own.",
     "沒有正確答案（沒有按鍵事件），所以只能顯示還原出的句子，算不出字元正確率。要算出正確率，請用一鍵錄製，或上傳音訊時一併附上按鍵事件 CSV。": "There is no correct answer (no keystroke events), so only the recovered sentence is shown and character accuracy cannot be computed. To get an accuracy, use one-click recording, or upload the keystroke-events CSV together with the audio.",
     "無法評估": "Not assessable",
     "猜中": "Hit",
@@ -500,7 +500,7 @@ window.SCA_I18N_DATA = {
     "how-to-start": {"label": "How do I start?", "question": "How do I get started? What files do I need to upload?", "answer": "Either way works ✦\n\n[Upload files]\n・A .wav of typing sounds → keyboard acoustic recognition\n・A .csv of system resource logs → resource side-channel recognition\nThe resource CSV needs these columns and at least 60 rows: Time / CPU Total / CPU Package / Memory Used / Memory / GPU Core / GPU Power / Upload Speed / Download Speed. Don't have one? Try a sample file such as test_google.csv in models/website/.\n\n[One-click recording]\nPress \"Start one-click recording\" and Pico records audio and system resources at the same time on the computer running this site, then submits them automatically when time is up. Because it knows which keys you really pressed, it can calculate the accuracy for this run directly!\n\nHeads-up: recording captures keystrokes for the whole computer, so don't type passwords in other windows 🙈"},
     "what-is-sca": {"label": "What is a side-channel attack?", "question": "What is a side-channel attack? Can you explain it simply?", "answer": "Imagine someone standing outside your door. They can't pick the lock, but they can listen to you unlocking it, watch the electricity meter, feel the warmth of the handle — and work out what you're doing inside. That's a side-channel attack 🔍\n\nIt doesn't crack passwords or exploit bugs. It goes after physical information that leaks while a system runs: sound, power use, timing, electromagnetic waves, cache behaviour.\n\nThe two this platform demonstrates:\n・Keyboard acoustic side-channel attacks: every key sounds slightly different. Record them, classify with a CNN, then correct with a dictionary and a language model, and you can recover whole sentences\n・Resource usage patterns: different websites load the CPU, GPU and network differently, leaving a recognisable fingerprint\n\nThat's what makes it tricky — even the strongest encryption can't stop it, because what leaks isn't the data itself."},
     "how-to-defend": {"label": "How do I defend myself?", "question": "How do I protect myself? What's the difference between defenses A, B and C?", "answer": "Head to the Defense page — there are three layers 🛡️\n\n[Defense A · Keystroke masking] One click to enable. While it's on, typing in any window makes the speakers play random decoy keystroke sounds (1,007 in total), which mix into the attacker's recording and confuse the model. Remember to turn your speakers on 🔊\n\n[Defense B · Resource cover noise] One click to enable (adjusting volume and noise level is only available in the SCA-Defense desktop version). It creates random, non-periodic fake load in the background, covering your real usage pattern and flattening the differences between websites.\n\n[Defense C · Full system-level defense] Desktop app only, requires a download. Decoy keystrokes across all programs plus FFT band-pass masking, memory and network cover, and CPU spike protection.\n\nTry it this way: switch on A and B on the Defense page, then press \"Test under the current defense settings\" to see how much an attacker can still read — much more convincing than reading about it.\n\nIn daily life: when you type a password in public, check whether anything nearby might be recording. That's the most practical step."},
-    "how-to-read-report": {"label": "How do I read the report?", "question": "How do I read the recognition report? What do the accuracy and BLEU numbers mean?", "answer": "The report is a one-page PDF, and there are two kinds: the Detect page gives you the detection report and the Defense page gives you the defense test report (which states which defenses were on during the test). Both contain only your latest result. Here's how to read the numbers 📖\n\n・Character accuracy: what share of the recovered characters match what you actually typed, based on edit distance\n・Word accuracy: how many whole words are right — closer to whether you were really \"understood\" than character accuracy\n・BLEU: a score widely used in machine translation that measures how close the recovered sentence is to the original at the phrase level, from 0 to 1 — higher means more similar\n・Confidence: how sure the model is about this judgement; it is not the same as accuracy\n・Overlap: how consistent the fuzzy-correction and final-recovery stages are\n\nThe point isn't any single number, but how much it climbs across the three stages (CNN → fuzzy correction → final recovery). That shows how much stronger the attack gets once a dictionary and a language model are added."},
+    "how-to-read-report": {"label": "How do I read the report?", "question": "How do I read the recognition report? What do the accuracy and BLEU numbers mean?", "answer": "Each one-page PDF lists the keyboard acoustics risk and website recognition risk for that run. The defense test report also lists the defenses enabled during the test.\n\n・Keyboard risk uses character accuracy and requires a correct answer and at least 10 keystrokes. Word accuracy and BLEU show how the results differ across recovery stages.\n・Website risk uses the model's confidence in the actual category you select. The report labels it “model confidence (not accuracy)”. If you leave the question blank or prefer not to say, website risk is not assessable.\n・Demo thresholds are high at 80% or above, medium from 50% up to 80%, and low below 50%.\n・Overlap measures how closely fuzzy correction and final recovery agree."},
     "is-it-legal": {"label": "Is this legal?", "question": "Is it legal to use this platform? Does it violate privacy?", "answer": "The platform itself is a security research and teaching tool — what matters is who you use it on ⚖️\n\nOK: research, classroom demos, your own devices, and test environments where the other person has clearly agreed.\n\nNot OK: recording other people's typing, or monitoring their resource usage or network activity, without their consent. In most places that runs into privacy and communications-surveillance laws, and at school it breaks academic ethics rules too.\n\nOne thing people often miss: one-click recording captures keystrokes for the whole computer, so even on your own machine, don't log in or type passwords in another window while it's recording.\n\nPico only helps from the defense and concepts side, and won't give step-by-step instructions for attacking other people's devices."},
   },
   patterns: function (tr, T, LV) {
@@ -523,19 +523,6 @@ window.SCA_I18N_DATA = {
       [/^信心 ([\d.]+)%$/, function (_, a) { return "Confidence " + a + "%"; }],
       [/^猜錯了，實際類別「(.+)」只剩 ([\d.]+)%$/, function (_, a, b) { return "Wrong — the actual category (" + tr(a) + ") is down to " + b + "%"; }],
       /* ── 偵測頁 ── */
-      [/^皮可(.+)。$/, function (_, a) {
-        var out = [];
-        var parts = a.split("；");
-        for (var i = 0; i < parts.length; i++) {
-          var s = parts[i], m;
-          if ((m = s.match(/^從打字聲還原出「(.*)」，字元正確率 ([\d.]+%)$/))) out.push("recovered \"" + m[1] + "\" from the typing sound, character accuracy " + m[2]);
-          else if ((m = s.match(/^從打字聲還原出「(.*)」（沒有正確答案，不顯示正確率）$/))) out.push("recovered \"" + m[1] + "\" from the typing sound (no correct answer, so no accuracy is shown)");
-          else if ((m = s.match(/^判斷你正在使用「(.+?)」（模型信心 ([\d.]+%)，不是正確率）$/))) out.push("judged that you are using \"" + tr(m[1]) + "\" (model confidence " + m[2] + ", not accuracy)");
-          else if ((m = s.match(/^判斷你正在使用「(.+?)」（(猜中|猜錯)你選的「(.+?)」）$/))) out.push("judged that you are using \"" + tr(m[1]) + "\" (a " + HIT[m[2]] + " on your pick \"" + tr(m[3]) + "\")");
-          else return null;
-        }
-        return "Pico " + out.join("; ") + ".";
-      }],
       [/^皮可辨識中…(.+)$/, function (_, a) { return "Pico is recognizing... " + a.split("　／　").map(tr).join(" / "); }],
       [/^皮可分析中：(.+)…$/, function (_, a) { return "Pico is analyzing: " + tr(a) + "..."; }],
       [/^錄製資料未達要求時間（(\d+) \/ (\d+) 秒），這次不送進模型分析。請重新錄製並錄滿設定的時間。$/, function (_, a, b) { return "The recording was too short (" + a + " / " + b + " sec), so it wasn't sent for analysis. Please record again for the full time."; }],
@@ -544,12 +531,12 @@ window.SCA_I18N_DATA = {
       [/^資源旁通道辨識沒有成功：(.+)$/, function (_, a) { return "Resource side-channel recognition failed: " + tr(a); }],
       [/^麥克風與系統資源都啟動失敗：(.+)$/, function (_, a) { return "Both the microphone and system resources failed to start: " + a.split("；").map(tr).join("; "); }],
       [/^按鍵只有 (\d+) 下（至少 (\d+) 下才計算正確率）：按鍵太少，算出的正確率沒有參考價值，所以不顯示。$/, function (_, a, b) { return "Only " + a + " keystrokes (at least " + b + " are needed to compute accuracy): too few keys, so an accuracy would be meaningless and is not shown."; }],
-      [/^這次按鍵只有 (\d+) 下（至少 (\d+) 下才計算正確率），(所以)?只顯示還原出的句子(，不顯示正確率)?。$/, function (_, a, b, so, no) { return "There were only " + a + " keystrokes this time (at least " + b + " are needed to compute accuracy), " + (so ? "so " : "") + "only the recovered sentence is shown" + (no ? ", not an accuracy" : "") + "."; }],
-      [/^這次沒有正確答案（沒有按鍵事件），算不出字元正確率，(所以)?只顯示還原出的句子(，不顯示正確率)?。$/, function (_, so, no) { return "There is no correct answer (no keystroke events), so character accuracy cannot be computed; " + (so ? "so " : "") + "only the recovered sentence is shown" + (no ? ", not an accuracy" : "") + "."; }],
-      [/^模型信心 ([\d.]+%)（不是正確率）$/, function (_, a) { return "Model confidence " + a + " (not accuracy)"; }],
-      [/^整體風險：(.)$/, function (_, a) { return "Overall risk: " + LV[a]; }],
-      [/^風險等級：(.)$/, function (_, a) { return "Risk level: " + LV[a]; }],
-      [/^風險等級依字元正確率分級（示範門檻：≥ (\d+)% 高、(\d+)–(\d+)% 中、< (\d+)% 低）。$/, function (_, a, b, c, d) { return "The risk level is graded by character accuracy (demo thresholds: ≥ " + a + "% High, " + b + "–" + c + "% Medium, < " + d + "% Low)."; }],
+      [/^模型信心（不是正確率） ([\d.]+%|—)$/, function (_, a) { return "Model confidence (not accuracy) " + a; }],
+      [/^字元正確率 ([\d.]+%)（對照實際輸入）。$/, function (_, a) { return "Character accuracy against actual input: " + a + "."; }],
+      [/^「(.+)」的模型信心（不是正確率） ([\d.]+%)（(猜中|猜錯)）。$/, function (_, a, b, c) { return "Model confidence (not accuracy) for " + tr(a) + ": " + b + " (" + HIT[c] + ")."; }],
+      [/^沒有「(.+)」的模型信心。$/, function (_, a) { return "There is no model confidence score for " + tr(a) + "."; }],
+      [/^示範門檻：高 ≥ ([\d.]+%)，中 ≥ ([\d.]+%) 且 < ([\d.]+%)，低 < ([\d.]+%)。$/, function (_, a, b, c, d) { return "Demo thresholds: High ≥ " + a + ", Medium ≥ " + b + " and < " + c + ", Low < " + d + "."; }],
+      [/^(這次(?:沒有正確答案.*|按鍵只有.*))。$/, function (_, a) { var r = noAns(a); return r ? r + "." : null; }],
       [/^本次檢測：上傳 (\d+) 個檔案（示範）$/, function (_, a) { return "This test: " + a + " uploaded file(s) (demo)"; }],
       [/^本次檢測：一鍵錄製 (\d+) 秒$/, function (_, a) { return "This test: one-click recording, " + a + " sec"; }],
       [/^按鍵 (\d+) 次・錄製 (\d+) 秒$/, function (_, a, b) { return a + " keystrokes · " + b + " sec recorded"; }],
@@ -557,11 +544,6 @@ window.SCA_I18N_DATA = {
       [/^防禦 A (開|關)・防禦 B (開|關)$/, function (_, a, b) { return "Defense A " + ONOFF[a] + " · Defense B " + ONOFF[b]; }],
       [/^(.+)，只顯示還原出的句子。$/, function (_, a) { var r = noAns(a); return r ? r + ", so only the recovered sentence is shown." : null; }],
       [/^(.+)，所以只顯示還原出的句子，不顯示正確率。$/, function (_, a) { var r = noAns(a); return r ? r + ", so only the recovered sentence is shown, not an accuracy." : null; }],
-      [/^這次沒有打字聲資料，算不出字元正確率，風險等級無法評估；網站判斷見下方，網站辨識不單獨分級。$/, function () { return "There is no typing-sound data this time, so character accuracy cannot be computed and the risk level is not assessable; see the website judgment below — website recognition is not graded on its own."; }],
-      [/^等級門檻（示範門檻）：字元正確率 ≥ (\d+)% 為高、(\d+)–(\d+)% 為中、< (\d+)% 為低。$/, function (_, a, b, c, d) { return "Level thresholds (demo thresholds): character accuracy ≥ " + a + "% is High, " + b + "–" + c + "% is Medium, < " + d + "% is Low."; }],
-      [/^模型對「(.+)」的信心是 $/, function (_, a) { return null; }],
-      [/^。模型對「(.+)」的信心是$/, function (_, a) { return ". The model's confidence in \"" + tr(a) + "\" is "; }],
-      [/^；你選的是「(.+)」：$/, function (_, a) { return "; you chose \"" + tr(a) + "\": "; }],
       [/^「(.+)」$/, function (_, a) { var t = tr(a); return t === a && /[一-鿿]/.test(a) ? null : "\"" + t + "\""; }],
       [/^這次檢測時：(.+)$/, function (_, a) { return "At test time: " + defLabel(a); }],
       [/^設定已和這次檢測不同：目前是「(.+)」，下面的結果是在「(.+)」下檢測的$/, function (_, a, b) { return "Settings now differ from this test: currently \"" + defLabel(a) + "\"; the results below were tested with \"" + defLabel(b) + "\""; }],

@@ -1,7 +1,7 @@
 // 防禦與檢測頁：防禦 A、B 開關、在目前的防禦設定下檢測、風險總覽、防禦檢測報告 PDF、下載 SCA-Defense。
 // 規則在 risk.js（風險等級），錄製與辨識在 engine.js。
 // 原則（#52）：這一頁只顯示自己這次檢測的結果，只放在記憶體、不保存，也不讀偵測頁的結果、不做任何比較；
-// 沒有正確答案不顯示任何百分比。
+// 鍵盤沒有正確答案時不顯示正確率。
 (function () {
   "use strict";
   const E = window.SCA.engine, R = window.SCA.risk;
@@ -14,7 +14,7 @@
   const isMobile = () => window.matchMedia("(max-width: 760px)").matches;
   const REDUCE = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   // 風險總覽等共用的畫面片段在 results.js（偵測頁與這一頁都用）
-  const { noAnswerReason, tilesHtml } = window.SCA.results;
+  const { IMG, noAnswerReason, picoForResults, summaryHtml, tilesHtml } = window.SCA.results;
 
   // ───────── 說明原理（皮可泡泡）─────────
   const DEFENSE_INFO = {
@@ -262,10 +262,10 @@
     if (!res.wb || !w) return '<div class="dt-empty">這次沒有系統資源資料。</div>';
     let h = "";
     h += `<div class="v2-verdict"><span class="muted">判斷結果</span><b>${esc(w.labelZh)}</b>` +
-      (w.actual ? "" : `<span class="v2-mono muted">模型信心 ${esc(R.fmtPct(w.modelConfidence))}（不是正確率）</span>`) + "</div>";
+      (w.actual ? "" : `<span class="v2-mono muted">模型信心（不是正確率） ${esc(R.fmtPct(w.modelConfidence))}</span>`) + "</div>";
     if (w.actual) {
       h += `<p class="wb-judge ${w.hit ? "hit" : "miss"}">你選的實際類別是「<b>${esc(w.actualZh)}</b>」：<b>${w.hit ? "猜中" : "猜錯"}</b>。` +
-        `模型對「${esc(w.actualZh)}」的信心是 <b>${esc(R.fmtPct(w.actualConfidence))}</b>（模型信心，不是正確率）。</p>`;
+        (w.actualConfidence === null ? "" : `模型信心（不是正確率） <b>${esc(R.fmtPct(w.actualConfidence))}</b>。`) + "</p>";
     }
     h += "<div>" + w.scores.map((s) =>
       `<div class="sitebar"><div class="lab"><span>${siteName(s)}` +
@@ -274,17 +274,25 @@
     h += '<div class="site-ask"><span class="lab">你剛剛主要在用哪類網站？<span class="muted">（選填）</span></span><div class="site-chips" role="group">' +
       R.SITES.concat([{ key: "skip", zh: "不想回答" }]).map((s) =>
         `<button type="button" class="site-chip" data-site="${s.key}" aria-pressed="${s.key === actualSite}">${esc(s.zh)}</button>`).join("") + "</div></div>";
-    h += '<p class="muted" style="font-size:13px">各類別的百分比是模型輸出的分數（模型信心），不是正確率。</p>';
+    h += '<p class="muted" style="font-size:13px">各類別的模型信心（不是正確率）</p>';
     return h;
   }
 
   function renderResults() {
     const root = $("df-res");
     renderPdfBtn();
-    if (!hasResult()) { root.innerHTML = ""; return; }
+    if (!hasResult()) {
+      root.innerHTML = "";
+      window.__pico?.setResultMood("defense", null);
+      return;
+    }
     const A = R.assessKeystroke(cur.ks), W = R.assessWebsite(cur.wb, actualSite), shown = { A, W };
+    const mood = picoForResults(shown);
+    window.__pico?.setResultMood("defense", mood);
     const dirty = cur.defense.A !== def.A || cur.defense.B !== def.B;
-    let h = `<div class="df-now" id="df-now"><h2>檢測結果</h2><span class="pill ${cur.defense.A || cur.defense.B ? "lo" : ""}">這次檢測時：${esc(defLabel(cur.defense))}</span>`;
+    let h = `<div class="df-now" id="df-now"><img class="result-pico" src="${IMG(mood)}" alt=""><h2>檢測結果</h2>` +
+      `<span class="pill ${cur.defense.A || cur.defense.B ? "lo" : ""}">這次檢測時：${esc(defLabel(cur.defense))}</span>` +
+      `<div class="result-risk-summary">${summaryHtml(shown)}</div>`;
     if (cur.gone) h += `<span class="pill">${cur.gone === "deleted" ? "已從伺服器刪除" : "錄音已自動刪除"}</span>`;
     else if (serverJobs()) h += '<button class="btn" id="df-del" type="button">刪除這次錄音</button><span class="rp-msg" id="df-del-msg" role="status"></span>';
     if (dirty) h += `<span class="notice">設定已和這次檢測不同：目前是「${esc(defLabel(def))}」，下面的結果是在「${esc(defLabel(cur.defense))}」下檢測的</span>`;
@@ -311,6 +319,7 @@
     if (!chip) return;
     actualSite = actualSite === chip.dataset.site ? null : chip.dataset.site;
     renderResults();
+    $("df-res").querySelector(`[data-site="${chip.dataset.site}"]`)?.focus({ preventScroll: true });
   });
   // ───────── 伺服器上的錄音（#54）─────────
   // 錄音與資源紀錄只暫存在伺服器記憶體：辨識完 10 分鐘內自動刪除，也可以按「刪除這次錄音」立即刪除。
