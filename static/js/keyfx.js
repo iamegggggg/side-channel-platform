@@ -44,6 +44,7 @@
       y += U + G; row++;
     }
     bctx.clearRect(0, 0, W, H);
+    /* 字級例外（#70）：背景鍵盤的鍵帽字（canvas，12／14／15／20px）是純裝飾，不是閱讀用文字，不套字級變數 */
     K.forEach(function (q) {
       rr(bctx, q.x, q.y, q.w, q.h, 10); bctx.fillStyle = "rgba(255,255,255,.16)"; bctx.fill();
       bctx.lineWidth = 1; bctx.strokeStyle = "rgba(196,67,43,.075)"; bctx.stroke();

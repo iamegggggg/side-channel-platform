@@ -380,7 +380,7 @@
     }
     $("wb-bars").innerHTML = w.scores.map((s) =>
       `<div class="sitebar"><div class="lab"><span>${siteName(s)}` +
-      (w.actual === s.key ? ' <span class="pill lo" style="font-size:11.5px;padding:1px 8px">你選的</span>' : "") +
+      (w.actual === s.key ? ' <span class="pill lo" style="font-size:var(--fs-tag);padding:1px 8px">你選的</span>' : "") +
       `</span><span class="v2-mono">${esc(R.fmtPct(s.score))}</span></div>` +
       `<div class="bar ${w.actual === s.key ? "t" : "s"}"><i style="width:${(s.score * 100).toFixed(1)}%"></i></div></div>`).join("");
     const dl = $("wb-dl-csv");
