@@ -48,7 +48,7 @@ venv\Scripts\python.exe app.py   REM http://localhost:5000
 | `static/js/engine.js` | 偵測引擎（檔案分類、上傳辨識、一鍵錄製）與報告 PDF。**不保存任何結果**（不寫 sessionStorage／localStorage） |
 | `static/js/results.js` | 結果畫面共用的片段；偵測頁與防禦頁都用，不要各寫一份 |
 | `static/js/detect.js`、`defense.js` | 偵測頁、防禦頁。**兩頁各自把結果放在記憶體，互不讀取、不保存、不比較**；各有自己的 PDF（`kind=detect`／`kind=defense`）與「刪除這次錄音」 |
-| `static/js/home.js`、`enterprise.js` | 首頁新聞區、企業方案表單 |
+| `static/js/home.js`、`enterprise.js` | 首頁新聞區、商業方案表單 |
 | `games/piko-cafe/` | 偵探遊戲《午夜訊號咖啡》原始碼與測試；`npm run build` 輸出到 `static/games/piko-cafe/`（要提交），網站用 iframe 載入。規則看 `games/piko-cafe/README.md` |
 | `static/js/motion.js`、`keyfx.js` | 動態層、背景大鍵盤（減少動態效果時關閉） |
 | `static/js/i18n.js`、`i18n-dict.js` | 中英切換。**新增畫面文字要同步補英文**；含數字的句子用 patterns |
@@ -93,7 +93,7 @@ venv\Scripts\python.exe app.py   REM http://localhost:5000
 2. 不該進版控的：`.env`、`*.bak*`、`*.wav`、`venv/`、`uploads_tmp/`、`_handoff/`、大型模型檔。
 3. 機密：在 diff 搜尋 `API_KEY`、`TOKEN`、`hf_`、`AIza`，有就立刻停下回報。
 4. 改到的 `.py` 跑 `python -m py_compile`。
-5. 競賽用詞：搜尋「購買、訂閱、價格、試用、下單」並列出位置（企業方案頁 `#v-enterprise` 例外，見下方）。
+5. 競賽用詞：搜尋「購買、訂閱、價格、試用、下單」並列出位置（商業方案頁 `#v-enterprise` 例外，見下方）。
 6. 數字：畫面文字裡的實測數字逐一對照下方「已核實數字」。
 7. 對照 issue 驗收標準逐條說明；需要人用瀏覽器確認的，寫出要點哪裡、看什麼。
 
@@ -116,7 +116,7 @@ venv\Scripts\python.exe app.py   REM http://localhost:5000
 - **數據不能捏造。** 實測數字只能用下方「已核實數字」；示範用的假資料要在畫面上標「示範」。文獻數字可以引用，但要標出處，不能寫成專題實測。
 - **競賽規則**：
   - 作品不得商品化：不寫「購買、訂閱、價格、試用、立即下單」，用「規劃中」「企業版構想」。
-    - **例外**：企業方案頁（`#v-enterprise`）用字依使用者決定照參考稿，此頁不列為違規；其他頁面規則不變。
+    - **例外**：商業方案頁（`#v-enterprise`）的用字依使用者決定，版面與文案依 `_handoff/enterprise-plans/business-page-demo-v2.html`。此頁可使用商品化用語。
   - 不得使用中國或中資的模型與服務（目前用 Meta Llama、Google Gemini，換模型前先問）。
   - 不放成員姓名、學校、指導老師（匿名審查）。
 - **字級一律用變數，不要寫死 `font-size`**（#70）：`theme.css` 的 `.v2` 定義了 `--fs-body` 17px（內文）、`--fs-sub` 16px（卡片說明、灰字描述）、`--fs-note` 14.5px（註記：示範門檻、出處、狀態訊息）、`--fs-tag` 13.5px（膠囊、小標籤）、`--fs-h3` 20px（小標題）、`--fs-h2` 22px（區塊標題），行高 `--lh-body` 1.7；手機（≤640px）各小 1px（tag 取 13px）。新增文字（CSS、`index.html` 的 inline style、JS 產生的 HTML）一律用這些變數；最小 13px；純裝飾文字（牌背 `SCA MONITOR`、背景鍵盤的鍵帽字）例外，要在註解說明。粗體大標題（h1、hero、各頁大標）沿用原本的 `clamp()`。偵探遊戲（iframe 內）不適用。

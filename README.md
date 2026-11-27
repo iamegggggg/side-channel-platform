@@ -7,7 +7,7 @@
 | 模組 1：鍵盤聲學辨識 | 打字聲音 `.wav` | 還原出的文字（CNN → 模糊比對 → LLM 語意校正） | `2026717.zip` |
 | 模組 2：資源側通道網站辨識 | 系統資源監控 `.csv`（CPU/記憶體/GPU/網速） | 目前最可能使用的網站/應用（Google/Netflix/Teams/Game） | `網頁辨識V3.zip` |
 
-兩個模組各自獨立運作，共用同一個 Flask 後端與同一個網頁前端（首頁／偵探遊戲／偵測／防禦／企業方案五個分頁，用網址 hash 切換）。
+兩個模組各自獨立運作，共用同一個 Flask 後端與同一個網頁前端（首頁／偵探遊戲／偵測／防禦／商業方案五個分頁，用網址 hash 切換）。
 
 ```
 platform/
@@ -20,7 +20,7 @@ platform/
 ├── static/css/theme.css, shell.css, pages.css   ← 色彩變數、外框、各頁樣式
 ├── static/js/script.js         ← 分頁路由、皮可聊天
 ├── static/js/risk.js, engine.js, detect.js, defense.js   ← 風險等級規則、偵測引擎、偵測頁、防禦頁
-├── static/js/home.js, enterprise.js                      ← 首頁、企業方案頁
+├── static/js/home.js, enterprise.js                      ← 首頁、商業方案頁
 ├── games/piko-cafe/                                      ← 偵探遊戲的原始碼與測試（建置到 static/games/piko-cafe/）
 ├── static/js/motion.js, keyfx.js                         ← 動態層（進場、數字跳動、捲動進度、選單底線）、背景鍵盤特效
 ├── static/js/i18n.js, i18n-dict.js                       ← 中英切換（引擎）與中英字典
@@ -167,7 +167,7 @@ venv/bin/python app.py              # Windows: venv\Scripts\python.exe app.py
 
 - **首頁**：「防禦前後，實測對照」表、真實新聞與論文的「發牌」展示（16 張，依年份由新到舊；一開始只有牌堆，
   按「發牌」一次發 8 張，可再發、收牌、篩選新聞／論文；點一下翻到背面看說明與原文連結；
-  每張有專屬插畫，放在 `static/img/news/<id>.webp`；有合成的發牌音效，可關閉）、企業方案入口與關於團隊。
+  每張有專屬插畫，放在 `static/img/news/<id>.webp`；有合成的發牌音效，可關閉）、商業方案入口與關於團隊。
 - **偵探遊戲**：像素風小遊戲《午夜訊號咖啡》（建議開聲音）。先在遊戲內的電腦做一件日常操作，看到
   明確標示為「劇情模擬」的警告，再進咖啡廳找出七個洩漏點、完成四把鑰匙。遊戲在 iframe 裡執行，
   不呼叫後端 API，聲音與辨識結果都是示範，不是實測。目前只有中文，英文模式會顯示提示。
@@ -226,7 +226,7 @@ venv/bin/python app.py              # Windows: venv\Scripts\python.exe app.py
   - 防禦 C 是完整的系統級防禦，只有桌面 App 版才有；頁面下方「讓防禦常駐」的「下載
     SCA-Defense」按鈕會下載放在 `downloads/` 資料夾的安裝檔；沒放安裝檔時按鈕會換成說明
     （`/api/defense/app-info` 可以查有沒有安裝檔，`/download/defense` 沒檔案時仍回 404）。
-- **企業方案**：開頭、導入流程、方案卡、常見問題、預約表單（內容與用字依使用者決定照參考稿）；
+- **商業方案**：硬體廠商、個人使用者與企業的方案、流程和示範預約表單。企業區提供 IT 常見問題與管理後台構想。
   「看管理後台」按鈕才展開管理後台構想，畫面的數字是虛構的，標了「示範資料」；預約表單不會把資料送到任何地方。
 
 右下角的**皮可**小助手在每一頁都有（偵探遊戲頁除外，遊戲裡自己有皮可）：聊天用 Google
