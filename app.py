@@ -288,12 +288,13 @@ def keystroke_record_predict(job_id):
             # 沒有按鍵事件時 pipeline 會退回「純音訊能量偵測」自動切割，這只是瞎猜
             # 哪裡有敲鍵盤聲，不是真的知道按了什麼鍵，辨識結果會明顯比較不準、
             # 也不會有正確率可看——這跟辨識模型準不準是兩回事，先確認這個警告有沒有出現。
-            result["warning"] = (
+            recording_warning = (
                 "這次錄製沒有攔截到任何按鍵事件（pynput 全域監聽可能被系統擋掉了），"
                 "辨識結果只是用純音訊自動偵測分段猜的，不是根據你實際按的鍵，準確度會明顯偏低。"
                 "在 Windows 上常見原因是權限不足，可以試試看以系統管理員身分執行 app.py，"
                 "或檢查防毒軟體有沒有擋掉全域鍵盤監聽。"
             )
+            result["warning"] = " ".join(filter(None, (result.get("warning"), recording_warning)))
         return jsonify(result)
     except Exception as e:  # noqa: BLE001
         return jsonify({"success": False, "error": str(e)}), 500
