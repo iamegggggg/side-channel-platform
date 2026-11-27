@@ -58,8 +58,16 @@
   --sig-amber: #f5c451;
   --sig-red: #ff7a66;
   font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
-  font-size: 16.5px;
-  line-height: 1.6;
+  /* 字級（#70）：新增文字一律用這些變數，不要寫死 font-size（純裝飾文字除外，要在註解說明）。手機（≤640px）各小 1px，標籤最小 13px */
+  --fs-body: 17px;   /* 內文 */
+  --fs-sub: 16px;    /* 次要：卡片說明、灰字描述 */
+  --fs-note: 14.5px; /* 註記：示範門檻、出處、狀態訊息 */
+  --fs-tag: 13.5px;  /* 標籤：膠囊、小標籤 */
+  --fs-h3: 20px;     /* 小標題（17–19.5px 的都收成這級） */
+  --fs-h2: 22px;     /* 區塊標題（21–22px） */
+  --lh-body: 1.7;    /* 中文內文行高 */
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
 }
@@ -76,6 +84,9 @@
 
 /* ── 全站基礎規則（從舊的 style.css 搬來的、新版仍需要的部分）──
    分頁的顯示／隱藏就靠 .panel／.panel.active：路由（script.js）切換的是 .active。 */
+@media (max-width: 640px) {
+  .v2 { --fs-body: 16px; --fs-sub: 15px; --fs-note: 13.5px; --fs-tag: 13px; --fs-h3: 19px; --fs-h2: 21px; }
+}
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; min-height: 100%; }
 body { color: #111b26; font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif; }
