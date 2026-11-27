@@ -615,6 +615,7 @@ html[lang="en"] .v2 #v-game .game-note{display:block}
 .v2 #nd .nd-cover::before{content:"";position:absolute;inset:8px;border-radius:11px;border:1.5px solid rgba(255,255,255,.55)}
 .v2 #nd .nd-cover .nd-mark{position:absolute;left:50%;top:50%;width:38%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 6px 16px rgba(0,0,0,.18)}
 .v2 #nd .nd-cover .nd-mark img{width:62%;height:auto}
+/* 字級例外（#70）：牌背的 SCA MONITOR 是純裝飾（aria-hidden 的牌堆與朝下的牌），刻意維持 12px，不套字級變數 */
 .v2 #nd .nd-cover .nd-brand{position:absolute;left:0;right:0;bottom:14%;text-align:center;color:#fff;font-weight:900;font-size:12px;letter-spacing:.2em;opacity:.9}
 .v2 #nd .nd-table.dealt .nd-deck .nd-brand{display:none}
 
