@@ -112,6 +112,52 @@ function paintDeck() {
 function setFilterUI() { [].forEach.call(root.querySelectorAll("[data-f]"), function (x) { x.setAttribute("aria-pressed", x.dataset.f === state.f ? "true" : "false"); }); }
 function center(el) { var r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
 
+/* ── 發牌時頁面跟著牌捲動（#60）──
+   目標是「這一批新牌」的範圍：中心捲到頁首下方可視區的中心；比可視區高就把上緣對齊頁首下方；不超過頁面底部。
+   捲動從第一張牌飛出時開始、最後一張落地時剛好到位（requestAnimationFrame＋緩動）。
+   牌的飛行是用「牌堆與牌位在畫面上的差」算的，兩者都跟著頁面捲，所以差不隨垂直捲動改變；每張牌飛出時再量一次牌堆的位置，就不會被捲動誤差影響。
+   使用者自己滾輪、觸控、按方向鍵等就立刻停止；減少動態效果時直接定位。 */
+var scrollJob = null, SCROLL_KEYS = ["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "];
+function headerBottom() { var h = document.querySelector("header.top"); return h ? Math.max(0, h.getBoundingClientRect().bottom) : 0; }
+function rangeOf(els) {                                           // 一批元素在「文件座標」的上下緣
+  var top = Infinity, bottom = -Infinity, y = window.pageYOffset;
+  els.forEach(function (e) { var r = e.getBoundingClientRect(); top = Math.min(top, r.top + y); bottom = Math.max(bottom, r.bottom + y); });
+  return { top: top, bottom: bottom };
+}
+function targetY(rg) {
+  var hb = headerBottom(), vh = window.innerHeight, usable = vh - hb, maxY = Math.max(0, document.documentElement.scrollHeight - vh), y;
+  if (rg.bottom - rg.top > usable) y = rg.top - hb - 12;          // 比可視區高：上緣對齊頁首下方（留一點空間給牌的漂浮）
+  else y = (rg.top + rg.bottom) / 2 - (hb + usable / 2);
+  return Math.min(Math.max(0, y), maxY);
+}
+function rowOf(grid_, slot) {                                     // 手機：一排左右滑動，橫向捲到這批第一張
+  if (!slot || getComputedStyle(grid_).overflowX !== "auto" || grid_.scrollWidth <= grid_.clientWidth + 1) return null;
+  var g = grid_.getBoundingClientRect(), s = slot.getBoundingClientRect();
+  return { el: grid_, x: Math.max(0, Math.min(grid_.scrollWidth - grid_.clientWidth, grid_.scrollLeft + (s.left - g.left) - (g.width - s.width) / 2)) };
+}
+function stopScroll() { if (scrollJob) scrollJob.stop(); }
+function autoScroll(toY, row, dur) {                                // 回傳 Promise：捲完或被打斷時 resolve
+  stopScroll();
+  if (REDUCE || dur <= 0) { window.scrollTo({ top: toY, behavior: "instant" }); if (row) row.el.scrollLeft = row.x; return Promise.resolve(); }
+  return new Promise(function (done) {
+    var y0 = window.pageYOffset, x0 = row ? row.el.scrollLeft : 0, t0 = performance.now(), lastY = y0, lastX = x0, snap = row ? row.el.style.scrollSnapType : "", over = false;
+    if (row) row.el.style.scrollSnapType = "none";                // 捲動途中暫時關掉 scroll-snap，不然每一格都被吸回去
+    function finish() { if (over) return; over = true; ["wheel", "touchstart", "keydown", "mousedown"].forEach(function (t) { window.removeEventListener(t, onUser, true); }); if (row) row.el.style.scrollSnapType = snap; scrollJob = null; done(); }
+    function onUser(e) { if (e.type === "keydown" && SCROLL_KEYS.indexOf(e.key) < 0) return; if (e.type === "mousedown" && e.target !== document.documentElement) return; finish(); }
+    ["wheel", "touchstart", "keydown", "mousedown"].forEach(function (t) { window.addEventListener(t, onUser, { capture: true, passive: true }); });
+    scrollJob = { stop: finish };
+    function step(now) {
+      if (over) return;
+      if (Math.abs(window.pageYOffset - lastY) > 3 || (row && Math.abs(row.el.scrollLeft - lastX) > 3)) return finish();   // 不是我們捲的（拖捲軸等）
+      var k = Math.min(1, (now - t0) / dur), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+      window.scrollTo(0, y0 + (toY - y0) * e); lastY = window.pageYOffset;
+      if (row) { row.el.scrollLeft = x0 + (row.x - x0) * e; lastX = row.el.scrollLeft; }
+      if (k < 1) requestAnimationFrame(step); else finish();
+    }
+    requestAnimationFrame(step);
+  });
+}
+
 async function deal(n) {
   if (state.busy) return; state.busy = true;
   var items = pool().slice(state.dealt, state.dealt + n);
@@ -128,10 +174,12 @@ async function deal(n) {
     grid.appendChild(el); bindCard(el.querySelector(".nd-card")); return el;
   });
   state.dealt += items.length; paintDeck();
-  var dc = center(deck);
+  grid.style.minHeight = "";
+  var flight = (slots.length - 1) * 120 + 640;                    // 第一張飛出到最後一張落地
+  autoScroll(targetY(rangeOf(slots)), rowOf(grid, slots[0]), REDUCE ? 0 : flight);
   await Promise.all(slots.map(async function (el, j) {
     if (!REDUCE) await wait(j * 120);
-    var r = el.getBoundingClientRect(), dx = dc.x - (r.left + r.width / 2), dy = dc.y - (r.top + r.height / 2);
+    var dc = center(deck), r = el.getBoundingClientRect(), dx = dc.x - (r.left + r.width / 2), dy = dc.y - (r.top + r.height / 2);
     el.classList.remove("pending");
     if (!REDUCE) {
       flick(j % 4);
@@ -154,23 +202,27 @@ async function deal(n) {
 }
 async function collect() {
   if (state.busy) return; state.busy = true;
-  var slots = [].slice.call(grid.querySelectorAll(".nd-slot")), dc = center(deck);
+  var slots = [].slice.call(grid.querySelectorAll(".nd-slot"));
   await Promise.all(slots.reverse().map(async function (el, j) {
     if (REDUCE) return;
     await wait(j * 45);
     el.classList.remove("floating", "revealed");
     await wait(260);
-    var r = el.getBoundingClientRect();
+    var dc = center(deck), r = el.getBoundingClientRect();
     flick(2);
     await el.animate([{ transform: "none" }, { transform: "translate(" + (dc.x - (r.left + r.width / 2)) + "px," + (dc.y - (r.top + r.height / 2)) + "px) rotate(-12deg) scale(.4)", opacity: 0.6 }],
       { duration: 420, easing: "cubic-bezier(.5,0,.75,0)", fill: "forwards" }).finished;
   }));
+  grid.style.minHeight = grid.offsetHeight + "px";                // 清空後頁面不要突然變短（會把捲動位置往上拉）；下一次發牌或捲回牌堆後才放開
   grid.innerHTML = ""; state.dealt = 0; state.busy = false; paintDeck();
 }
 async function reset() {
   await collect();
   table.classList.remove("dealt"); $("#nd-filters").hidden = true; state.f = "all"; setFilterUI(); paintDeck();
   $("#nd-first").focus({ preventScroll: true });                   // 收牌後焦點回到「發牌」按鈕
+  await wait(REDUCE ? 0 : 540);                                    // 等牌堆放大（轉場 0.5 秒）再量位置
+  await autoScroll(targetY(rangeOf([$(".nd-deckzone")])), null, REDUCE ? 0 : 600);
+  grid.style.minHeight = "";
 }
 
 $("#nd-first").addEventListener("click", function () { deal(HAND); });

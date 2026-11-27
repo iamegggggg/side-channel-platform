@@ -577,6 +577,7 @@ html[lang="en"] .v2 #v-game .game-note{display:block}
 /* ── 首頁新聞區：發牌展示（#56）。外觀與動態以 _handoff 的示範為準；所有類別加 nd- 前綴，避免和全站的 card／hint／stat 等名稱相衝 ── */
 .v2 #nd{--nd-w:228px;--nd-h:322px;--nd-acc:var(--teal)}
 .v2 #nd *{box-sizing:border-box}
+.v2 #nd{overflow-anchor:none}   /* 發牌與收牌時頁面自己捲，不要讓瀏覽器的捲動錨定再插手 */
 .v2 #nd h2{margin:0;font-size:clamp(26px,3vw,34px);font-weight:900}
 .v2 #nd .nd-head{justify-content:space-between;align-items:flex-end}
 .v2 #nd .nd-tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
@@ -692,5 +693,5 @@ html[lang="en"] .v2 #v-game .game-note{display:block}
 }
 @media (prefers-reduced-motion:reduce){
   .v2 #nd .nd-deck,.v2 #nd .nd-slot.floating .nd-bob,.v2 #nd .nd-slot.floating::after{animation:none!important}
-  .v2 #nd .nd-shell,.v2 #nd .nd-card{transition:none!important}
+  .v2 #nd .nd-shell,.v2 #nd .nd-card,.v2 #nd .nd-deck,.v2 #nd .nd-deckzone{transition:none!important}
 }
