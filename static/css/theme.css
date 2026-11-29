@@ -65,6 +65,7 @@
   --fs-tag: 13.5px;  /* 標籤：膠囊、小標籤 */
   --fs-h3: 20px;     /* 小標題（17–19.5px 的都收成這級） */
   --fs-h2: 22px;     /* 區塊標題（21–22px） */
+  --fs-lead: 24px;   /* 開場白（大字；手機 20px，不是各小 1px） */
   --lh-body: 1.7;    /* 中文內文行高 */
   font-size: var(--fs-body);
   line-height: var(--lh-body);
@@ -85,7 +86,7 @@
 /* ── 全站基礎規則（從舊的 style.css 搬來的、新版仍需要的部分）──
    分頁的顯示／隱藏就靠 .panel／.panel.active：路由（script.js）切換的是 .active。 */
 @media (max-width: 640px) {
-  .v2 { --fs-body: 16px; --fs-sub: 15px; --fs-note: 13.5px; --fs-tag: 13px; --fs-h3: 19px; --fs-h2: 21px; }
+  .v2 { --fs-body: 16px; --fs-sub: 15px; --fs-note: 13.5px; --fs-tag: 13px; --fs-h3: 19px; --fs-h2: 21px; --fs-lead: 20px; }
 }
 *, *::before, *::after { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; min-height: 100%; }

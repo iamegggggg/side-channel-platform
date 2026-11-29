@@ -71,7 +71,7 @@
   layout();
 
   /* 只在「空白處」亮：卡片、頁首、頁尾、皮可、遊戲區上面不亮 */
-  var BLANK_CLS = ["view", "wrap", "stack", "stack-lg", "hero", "grid2", "grid3", "grid4", "row", "rp-head", "ph-head"];
+  var BLANK_CLS = ["view", "wrap", "stack", "stack-lg", "hero", "grid2", "grid4", "row", "rp-head", "ph-head"];
   var NOT_BLANK = ".v2-card,.cta,.hv2,.nd-table,.plan,.pico-dock,.pico-panel,.cs-scrim,.tr-root,#g-root,header,footer";
   function blank(t) {
     if (!t || t.nodeType !== 1) return false;
