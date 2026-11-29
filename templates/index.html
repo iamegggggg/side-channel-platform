@@ -191,10 +191,16 @@
 
           <!-- 關於我們：開場白＋製作動機（#74） -->
           <div class="v2-card stack about">
-            <div class="about-h"><img class="about-pico" src="{{ url_for('static', filename='img/pico/wave.png') }}" alt="" width="352" height="370"><h2>關於我們</h2></div>
-            <p class="about-lead">我們是資管系的畢業專題團隊。一般人談到資安，想到的是密碼、釣魚信和病毒，但有一種攻擊完全不需要碰你的電腦：旁通道攻擊。它只聽你打字的聲音、看電腦資源怎麼起伏，就能推回你打了什麼、正在看哪類網站。</p>
-            <h3>製作動機</h3>
-            <p>研究早就證明這件事做得到，例如用手機錄下打字聲，就能辨識出按了哪些鍵（Harrison 等人，2023）。但這些成果多半停在論文裡，一般人很難想像，更不知道該怎麼防。我們想讓它變得看得見：用你自己的打字聲親手測一次、看懂風險，再開啟防禦，看攻擊者還讀得出多少。</p>
+            <div class="about-grid">
+              <div class="stack about-intro">
+                <div class="about-h"><img class="about-pico" src="{{ url_for('static', filename='img/pico/wave.png') }}" alt="" width="352" height="370"><h2>關於我們</h2></div>
+                <p class="about-lead">我們是資管系的畢業專題團隊。一般人談到資安，想到的是密碼、釣魚信和病毒，但有一種攻擊完全不需要碰你的電腦：旁通道攻擊。它只聽你打字的聲音、看電腦資源怎麼起伏，就能推回你打了什麼、正在看哪類網站。</p>
+              </div>
+              <div class="about-motivation">
+                <h3>製作動機</h3>
+                <p>研究早就證明這件事做得到，例如用手機錄下打字聲，就能辨識出按了哪些鍵（Harrison 等人，2023）。但這些成果多半停在論文裡，一般人很難想像，更不知道該怎麼防。我們想讓它變得看得見：用你自己的打字聲親手測一次、看懂風險，再開啟防禦，看攻擊者還讀得出多少。</p>
+              </div>
+            </div>
             <p class="muted" style="font-size:var(--fs-note)">依競賽規定，成員姓名、學校與指導老師資訊不在此公開。</p>
           </div>
         </div>

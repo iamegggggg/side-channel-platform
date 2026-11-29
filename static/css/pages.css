@@ -434,7 +434,13 @@
 .v2 .cta-pico{width:clamp(88px,9vw,120px);height:auto;flex:none;filter:drop-shadow(0 10px 16px rgba(0,0,0,.18))}
 .v2 .about-h{display:flex;align-items:center;gap:14px}
 .v2 .about-pico{width:76px;height:auto;flex:none}
-.v2 .about-lead{font-size:var(--fs-lead);font-weight:500;line-height:1.6;color:var(--ink);text-wrap:pretty}   /* 開場白：大字、寬度填滿區塊，不限 40em（#74） */
+.v2 .about-lead{font-size:var(--fs-lead);font-weight:500;line-height:1.6;color:var(--ink);text-wrap:pretty}
+.v2 .about-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.v2 .about-motivation{align-self:start;background:var(--surface-2);border-radius:var(--r);padding:20px;font-size:var(--fs-body)}
+.v2 .about-motivation h3{margin:0 0 8px;color:var(--muted);font-size:var(--fs-tag);font-weight:700;letter-spacing:.08em}
+@media(min-width:900px){
+  .v2 .about-grid{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);column-gap:24px}
+}
 .v2 #g-root .badge img{display:block;width:min(220px,60%);height:auto;margin:0 auto}
 @media(max-width:600px){
 .v2 .ph-pico{width:84px}
@@ -535,7 +541,7 @@ html.tour-lock{overflow:hidden}
 @media(max-width:560px){.v2 .tour-btn span{display:none}.v2 .tour-btn{padding:0 11px}}
 
 /* 內容寬度全站統一 1280px（頁首、頁尾、各頁左緣對齊）。長段落自己限制一行的寬度（約 40em），不要一路拉到卡片邊 */
-.v2 #v-home .about > p:not(.about-lead),.v2 #v-enterprise details.faq p,.v2 #v-detect .v2-card > p.muted,.v2 #v-detect details.adv p{max-width:40em}
+.v2 #v-enterprise details.faq p,.v2 #v-detect .v2-card > p.muted,.v2 #v-detect details.adv p{max-width:40em}
 
 /* ===== 偵探遊戲頁（#48）：遊戲放在 iframe 裡，樣式與主站完全隔離。全寬，不套 1280px 內容寬度。
    高度＝視窗高度減頁首（頁首高度由 script.js 量好放進 --hdr；英文提示列的高度放進 --note），遊戲在 iframe 內自己捲動。 ===== */
