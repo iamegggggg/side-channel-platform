@@ -232,6 +232,7 @@ venv/bin/python app.py              # Windows: venv\Scripts\python.exe app.py
 右下角的**皮可**小助手在每一頁都有（偵探遊戲頁除外，遊戲裡自己有皮可）：聊天用 Google
 Gemini，需要在 `.env` 設定 `GEMINI_API_KEY`（範本見 `.env.example`）；「常見問題」按鈕的
 預寫答案放在 `pico_faq.json`，改完不用重啟伺服器，也不會用到 Gemini 額度。
+想確認金鑰能不能用：`python scripts/check_gemini_key.py`（會連到 Google、用掉一次額度，不會印出金鑰；它不是自動測試，不在 `tests/` 裡）。
 
 **中英切換**：頁首右上角的「EN／中文」按鈕；網址加 `?lang=en` 直接開英文版，選擇會記在瀏覽器（`localStorage` 的 `sca-lang`），重新整理與換頁都保留。英文版是用字典即時換掉畫面上的字（`static/js/i18n.js` 引擎、`static/js/i18n-dict.js` 字典），數字與「示範」「專題實測」等標籤不會被改動。皮可常見問題 6 題的英文用 `pico_faq.json` 的 id 對照；Gemini 的回答、使用者自己輸入的字維持原文，PDF 報告內容也維持中文。**新增畫面文字時，要在 `i18n-dict.js` 補上英文**，再切到英文版逐頁檢查有沒有殘留中文。
 
@@ -347,6 +348,52 @@ dotnet run -- 9000
 
 模型是延遲載入的（lazy-load）：第一次呼叫某個模組的 API 時才會真的把權重載進
 記憶體，之後的請求會重複使用已載入的模型，不用每次都重新載入。
+
+## 跑測試
+
+自動化測試在 `tests/`（Playwright 走瀏覽器，加上後端與 Node 的單元測試）。**不需要 GPU、模型、`.env`、網路**：測試自己在 `127.0.0.1` 的空閒埠啟動伺服器（不會佔用 5000，也不影響你正在跑的網站），API 回應用固定的假資料，瀏覽器封鎖所有外部網路。
+
+**安裝（每台電腦一次）**
+
+先照上面「手動安裝」把專案本身裝好（要有 `venv` 和 `requirements.txt` 的套件），再多裝測試用的兩個套件：
+
+```bat
+venv\Scripts\python.exe -m pip install -r tests\requirements.txt
+```
+
+（Mac／Linux：`venv/bin/python -m pip install -r tests/requirements.txt`）
+
+瀏覽器：電腦上有 Google Chrome 就不用另外裝；沒有的話執行一次 `venv\Scripts\python.exe -m playwright install chromium`。後端測試要用到 `pynput` 與 `torch`（`requirements.txt` 已有）；沒有 Node.js 時 `test_engine.js`、`test_risk.js` 會明確標示「略過」。
+
+**跑**
+
+```bat
+venv\Scripts\python.exe tests\run.py                  REM 跑全部（同時 2 個）
+venv\Scripts\python.exe tests\run.py about deck       REM 只跑檔名含 about 或 deck 的（test_about.py、test_news_deck.py）
+venv\Scripts\python.exe tests\test_about.py           REM 直接跑單一檔案
+venv\Scripts\python.exe tests\run.py -j 4             REM 同時跑 4 個（電腦夠力的話更快）
+venv\Scripts\python.exe tests\run.py --list           REM 列出所有測試
+venv\Scripts\python.exe tests\run.py --repeat 5 i18n  REM 同一支連跑 5 次（查偶發問題）
+venv\Scripts\python.exe tests\run.py --shots          REM 順便把截圖存到 tests\_out\（預設不存；已在 .gitignore）
+```
+
+跑完會印每個檔案的結果與最後的統計；有失敗時結束代碼是 1。瀏覽器分頁崩潰時會自動重試一次，並在統計裡標明「重試過」（請寫進 PR，偶發崩潰要追查）。
+
+**全部跑完要多久**：在作者的電腦（Windows 11）上，預設的 `-j 2` 約 __J2__ 分鐘，`-j 4` 約 __J4__ 分鐘；最慢的是 `test_i18n.py`（約 3–4 分鐘）、`test_news_scroll.py`、`test_news_deck.py`（各約 2 分鐘），其餘大多在一分鐘內。
+
+**預設不跑的測試**
+
+`test_setup_windows.py` 會用 cmd 實際執行一份 `setup_windows.bat` 的副本（pip 與 torch 安裝換成 echo、在暫存資料夾，不會真的安裝東西），只能在 Windows 跑，所以要加 `--include-setup` 才會執行：`venv\Scripts\python.exe tests\run.py --include-setup`。
+
+**關於防禦 A 的兩支測試（`test_backend_keystroke_held.py`、`test_backend_keystroke_volume.py`）**
+
+它們測的是**網頁後端版**的防禦 A（`defenses/keystroke_runtime.py`，也就是執行 Flask 網站的那台電腦上由網頁開關啟動的誘餌音）。**桌面版安裝檔（`defense_acoustic.py`）不在這個 repo**，它的長按問題這兩支測試沒有涵蓋，也不代表桌面版已經修好。
+
+**字型**
+
+網站原本從 Google 載入 Noto Sans TC；測試封鎖網路，只會用電腦裡的字型量版面。沒裝 Noto Sans TC（或 Noto Sans CJK）的電腦會看到一行提醒，卡片文字有沒有被截斷這類版面檢查的結果可能和實際網站不同。
+
+改了畫面或行為，記得同步更新 `tests/`，開 PR 前跑全部並把結果寫在 PR 裡（規則見 `CLAUDE.md`、`docs/WORKFLOW.md`）。每支測試在測什麼見 [`tests/README.md`](tests/README.md)。
 
 ## API
 

@@ -21,7 +21,7 @@ REM Windows（第一次：setup_windows.bat；之後：start_windows.bat）
 venv\Scripts\python.exe app.py   REM http://localhost:5000（不用 activate：venv 搬過資料夾後 activate 會指到舊路徑）
 ```
 
-- 沒有自動化測試。改完至少要：`python -m py_compile app.py`，再開瀏覽器手動走一遍改到的頁面。
+- 自動化測試在 `tests/`：`python tests/run.py` 跑全部，`python tests/run.py about deck` 只跑指定的（不需要 GPU、模型、`.env`、網路；第一次要 `pip install -r tests/requirements.txt`，詳見 README「跑測試」）。改完還是要 `python -m py_compile app.py`，再開瀏覽器手動走一遍改到的頁面。
 - 模型載入很慢、需要 GPU 才會快；只改前端時不必等模型。
 - 沒有 CUDA（裝到 CPU 版 torch、沒有 NVIDIA 顯示卡）、沒有 `HF_TOKEN`、或 Llama 載入失敗時，語言模型語意還原（模組一第三階段）會自動停用，模組一、二照常；原因在回應的 `module3_reason`、偵測頁與伺服器 log。`setup_windows.bat` 會依 `nvidia-smi` 裝 CUDA／CPU 版 torch（`scripts/install_torch.py`）。
 
@@ -42,6 +42,8 @@ venv\Scripts\python.exe app.py   REM http://localhost:5000（不用 activate：v
 | `static/js/i18n.js`、`i18n-dict.js` | 中英切換：引擎用 MutationObserver 即時換掉畫面上的文字節點與屬性；字典 `i18n-dict.js`（逐個文字節點比對，含數字的句子用 patterns）。**新增畫面文字要同步補英文**；常見問題用 id 對照；Gemini 回答、使用者輸入不翻 |
 | `static/js/tour.js` | 網站導覽（7 步，聚光燈＋皮可說明卡）：只在首頁自動播、每次打開網站（新分頁）播一次（`sessionStorage`）；`?tour`、頁首「網站導覽」鈕、皮可常見問題第一顆可重看；導覽文字的英文在 `i18n-dict.js` |
 | `static/css/theme.css`、`shell.css`、`pages.css` | 改版的色彩變數、外框（頁首／頁尾／皮可）、首頁／偵探遊戲頁外框／商業方案的樣式。色彩變數與樣式都放在 `.v2` 範圍（不放 `:root`；新元素要包在 `<div class="v2">` 裡）。內容寬度全站統一 1280px（`.v2 .wrap`，頁首、頁尾、各頁左緣對齊；長段落自己限制約 40em）。設計稿裡與常見名稱相衝的類別（`card`、`hint`、`mono`、`panel`、`bars`、`verdict`、`stage`）在新版改名為 `v2-xxx` |
+| `tests/` | **自動化測試**（Playwright 走瀏覽器、後端單元測試、Node 測試）。`python tests/run.py` 一個指令跑全部；伺服器由測試自己起、API 用固定回應模擬、不連網。截圖與暫存放 `tests/_out/`（不提交）。每支測試的說明在 `tests/README.md` |
+| `scripts/` | 安裝與檢查用的小工具：`install_torch.py`（挑 torch 版本）、`check_gemini_key.py`（檢查 Gemini 金鑰能不能用；會連網，不是測試） |
 | `models/keystroke/`、`models/website/` | 兩個模組的 pipeline 與權重（直接放在 repo 裡，**沒有使用 Git LFS**；最大的 `keystroke_cnn_v20.pth` 約 48 MB） |
 | `models/job_registry.py` | **一鍵錄製工作的登記簿**（#54）：錄音、按鍵事件、資源紀錄**只放記憶體、不寫硬碟**，辨識完 10 分鐘自動刪除、可立即刪除（`POST /api/record/delete`）、同一頁開始新錄製時刪舊的、關閉伺服器全清。新增任何會留下使用者輸入的功能，都要走這套規則；log 不准記錄音、按鍵、資源數值 |
 | `defenses/` | 防禦 A、B 的實作。`defenses/keystroke_defense/decoy_sounds/` 的 1007 個誘餌音 wav **要進 git**（`.gitignore` 對這個資料夾有例外，其他 wav 仍排除；不要把錄音檔放進去） |
@@ -61,6 +63,11 @@ venv\Scripts\python.exe app.py   REM http://localhost:5000（不用 activate：v
 ## 絕對規則
 
 - **機密**：不要讀、印出或提交 `.env`（裡面有 GEMINI_API_KEY、HF_TOKEN）。需要設定值時看 `.env.example`。
+- **測試（`tests/`，#78）**：
+  1. 改到畫面或行為的 PR，要同步更新 `tests/`（新增、修改，或刪掉已經不存在的功能的測試）。
+  2. 開 PR 前跑全部測試（`python tests/run.py`），把結果（幾個檔案、幾項通過、用時、有略過的項目）寫在 PR 說明。
+  3. 「本來就失敗」不是理由：要嘛修好，要嘛在 issue 說明原因並取得使用者同意暫時略過；同意的略過要寫在 PR。
+  4. 即使使用者說「做完直接合併」，也只開 PR，由使用者自己合併。
 - **不要再產生 `*.bak` 備份檔**（專案裡已經有一堆）。git 就是備份；要保留舊版就開分支。
 - **鍵盤與網站分開評估。** 鍵盤有正確答案且至少 10 下按鍵時依字元正確率分級，其餘顯示「無法評估」與原因，不顯示正確率。網站用使用者選填的實際類別分級，依據一律標「模型信心（不是正確率）」。未選或不想回答時顯示「無法評估」，並提示「選擇實際類別後才能評估」。示範門檻統一放在 `static/js/risk.js`，改規則前先問。
 - **數據不能捏造。** 畫面或文件上的實測數字只能用下面「已核實數字」。示範用的假資料一定要在畫面上標「示範」。

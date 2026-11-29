@@ -58,6 +58,17 @@ Codex 的規則在 AGENTS.md，改規則時兩份要一起改
 
 不想用指令也可以直接用 GitHub 網站：Issues → New issue → 選「功能 / 改版」或「錯誤回報」範本填寫。
 
+### 跑測試
+
+第一次：`venv\Scripts\python.exe -m pip install -r tests\requirements.txt`（Mac 用 `venv/bin/python`）。之後：
+
+```bat
+venv\Scripts\python.exe tests\run.py            REM 跑全部
+venv\Scripts\python.exe tests\run.py about deck REM 只跑檔名含 about 或 deck 的
+```
+
+不需要 GPU、模型、`.env`、網路。更多用法與每支測試的說明見 `tests/README.md` 與 README 的「跑測試」。
+
 ### 命名規則
 
 - 分支：`feat/12-home-redesign`、`fix/15-pico-timeout`、`docs/18-workflow`、`chore/20-cleanup-bak`、`style/22-dark-theme`
@@ -68,6 +79,11 @@ Codex 的規則在 AGENTS.md，改規則時兩份要一起改
 ## 四、團隊約定
 
 - 一個 issue 只做一件事；做到一半發現別的問題，開新 issue。
+- **測試（`tests/`）**：
+  1. 改到畫面或行為的 PR，要同步更新 `tests/`（新增、修改，或刪掉已經不存在的功能的測試）。
+  2. 開 PR 前跑全部測試（`python tests/run.py`），把結果（幾個檔案、幾項通過、用時、有略過的項目）寫在 PR 說明。
+  3. 「本來就失敗」不是理由：要嘛修好，要嘛在 issue 說明原因並取得使用者同意暫時略過；同意的略過要寫在 PR。
+  4. 即使使用者說「做完直接合併」，也只開 PR，由使用者自己合併。
 - **不要再存 `.bak` 備份檔**，git 歷史就是備份。想試新做法就開分支，失敗就刪分支。
 - `.env` 永遠不進 git；如果不小心推上去，立刻換掉金鑰（GitHub 上刪檔案不夠，歷史裡還在）。
 - 畫面上的實測數字只能用 `CLAUDE.md` 列的已核實數字；示範資料要標「示範」。
