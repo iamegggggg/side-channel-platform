@@ -379,11 +379,11 @@ venv\Scripts\python.exe tests\run.py --shots          REM 順便把截圖存到 
 
 跑完會印每個檔案的結果與最後的統計；有失敗時結束代碼是 1。瀏覽器分頁崩潰時會自動重試一次，並在統計裡標明「重試過」（請寫進 PR，偶發崩潰要追查）。
 
-**全部跑完要多久**：在作者的電腦（Windows 11）上，預設的 `-j 2` 約 __J2__ 分鐘，`-j 4` 約 __J4__ 分鐘；最慢的是 `test_i18n.py`（約 3–4 分鐘）、`test_news_scroll.py`、`test_news_deck.py`（各約 2 分鐘），其餘大多在一分鐘內。
+**全部跑完要多久**：在作者的電腦（Windows 11）上，預設的 `-j 2` 約 10 分鐘（578 秒，32 個檔案、1316 項檢查），`-j 4` 約 6 分鐘（346 秒）；最慢的是 `test_i18n.py`（約 3.5 分鐘）、`test_tour.py`、`test_news_scroll.py`（各約 2 分鐘）、`test_news_deck.py`（約 1.7 分鐘），其餘大多在一分鐘內。同時跑得越多，每個檔案越慢，電腦較舊的話用 `-j 1`。
 
 **預設不跑的測試**
 
-`test_setup_windows.py` 會用 cmd 實際執行一份 `setup_windows.bat` 的副本（pip 與 torch 安裝換成 echo、在暫存資料夾，不會真的安裝東西），只能在 Windows 跑，所以要加 `--include-setup` 才會執行：`venv\Scripts\python.exe tests\run.py --include-setup`。
+`test_setup_windows.py` 會用 cmd 實際執行一份 `setup_windows.bat` 的副本（pip 與 torch 安裝換成 echo、在暫存資料夾，不會真的安裝東西），只能在 Windows 跑，所以要加 `--include-setup` 才會執行（cmd 讀含中文的批次檔偶爾會自己出錯，這支最多重試 3 次，印出是第幾次乾淨）：`venv\Scripts\python.exe tests\run.py --include-setup`。
 
 **關於防禦 A 的兩支測試（`test_backend_keystroke_held.py`、`test_backend_keystroke_volume.py`）**
 

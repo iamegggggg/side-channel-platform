@@ -60,4 +60,4 @@ venv\Scripts\python.exe tests\test_about.py           REM 直接跑單一檔案�
 | `test_install_torch.py` | `scripts/install_torch.py`：怎麼挑 torch 版本、失敗時退回 CPU 版（不會真的 pip install） |
 | `test_check_gemini_key_script.py` | `scripts/check_gemini_key.py` 不會印出金鑰（成功、HTTP 錯誤、連線錯誤）；用假網路與假金鑰 |
 | `test_engine.js`、`test_risk.js` | `static/js/engine.js` 的流程與 `static/js/risk.js` 的風險分級（Node.js；沒有 Node 就略過） |
-| `test_setup_windows.py` | **預設不跑**，要加 `--include-setup`：用 cmd 實際執行「pip 換成 echo」的 `setup_windows.bat` 副本，並檢查真正的檔案位元組結構。只能在 Windows |
+| `test_setup_windows.py` | **預設不跑**，要加 `--include-setup`：用 cmd 實際執行「pip 換成 echo」的 `setup_windows.bat` 副本，並檢查真正的檔案位元組結構。只能在 Windows；cmd 讀含中文的批次檔偶爾自己出錯，這支最多重試 3 次 |
