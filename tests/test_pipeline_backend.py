@@ -96,9 +96,9 @@ check("4 載入成功：啟用、沒有原因", p.has_module3 and p.module3_reas
 patch(base_exc=KEY)
 torch.cuda.is_available = real_avail
 os.environ["HF_TOKEN"] = "x"
-torch.cuda.is_available = lambda: True      # 讓它走到「載入 Llama」這一步
 PL.KeystrokePipeline._instance = None
-pipe = PL.KeystrokePipeline.get()
+pipe = PL.KeystrokePipeline.get()           # 先用真實的 CUDA 狀態建立（CNN 在 CPU 或 GPU 上載入都行，沒有 NVIDIA 顯示卡也能跑這個測試）
+torch.cuda.is_available = lambda: True      # 只在載入語言模型這一步假裝有 CUDA，讓它走到「載入 Llama」
 try:
     pipe.load(); raised = None
 except BaseException as e:  # noqa: BLE001
