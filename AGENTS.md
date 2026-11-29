@@ -120,6 +120,7 @@ venv\Scripts\python.exe app.py   REM http://localhost:5000
   - 不得使用中國或中資的模型與服務（目前用 Meta Llama、Google Gemini，換模型前先問）。
   - 不放成員姓名、學校、指導老師（匿名審查）。
 - **字級一律用變數，不要寫死 `font-size`**（#70）：`theme.css` 的 `.v2` 定義了 `--fs-body` 17px（內文）、`--fs-sub` 16px（卡片說明、灰字描述）、`--fs-note` 14.5px（註記：示範門檻、出處、狀態訊息）、`--fs-tag` 13.5px（膠囊、小標籤）、`--fs-h3` 20px（小標題）、`--fs-h2` 22px（區塊標題），行高 `--lh-body` 1.7；手機（≤640px）各小 1px（tag 取 13px）。新增文字（CSS、`index.html` 的 inline style、JS 產生的 HTML）一律用這些變數；最小 13px；純裝飾文字（牌背 `SCA MONITOR`、背景鍵盤的鍵帽字）例外，要在註解說明。粗體大標題（h1、hero、各頁大標）沿用原本的 `clamp()`。偵探遊戲（iframe 內）不適用。
+- 主選單在 `shell.css` 的 `nav.main` 使用 `--fs-nav`。寬版桌面為 18px，寬度 ≤1180px 時為 17px。
 - **介面文字用繁體中文**，語氣白話、簡短；英文只用在專有名詞或英文版。
 - 不確定需求時先問，不要猜。
 
