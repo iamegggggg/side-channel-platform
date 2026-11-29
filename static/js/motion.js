@@ -65,7 +65,7 @@
   function show(el) { el.classList.add("in"); onIn(el); }
 
   if (!("IntersectionObserver" in window)) return;
-  var SEL = ".view h1, .view .lead, .view .hero .row, .view > .wrap > .stack > *, .view .v2-card, .view .cta, .view .grid2 > *, .view .rk";
+  var SEL = ".view h1, .view .lead, .view .hero .row, .view > .wrap > .stack > *, .view .v2-card, .view .cta, .view .grid2 > *, .view .rk, #v-enterprise .biz-reveal";
   var io = new IntersectionObserver(function (es) {
     es.forEach(function (e) { if (e.isIntersecting) { show(e.target); io.unobserve(e.target); } });
   }, { rootMargin: "0px 0px -8% 0px" });

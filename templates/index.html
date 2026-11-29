@@ -26,7 +26,7 @@
       <a href="#game" data-tab="game">偵探遊戲</a>
       <a href="#detect" data-tab="detect">偵測</a>
       <a href="#defense" data-tab="defense">防禦</a>
-      <a href="#enterprise" data-tab="enterprise">企業方案</a>
+      <a href="#enterprise" data-tab="enterprise">商業方案</a>
     </nav>
   </div>
 </header>
@@ -180,13 +180,13 @@
             </template>
           </div>
 
-          <!-- 企業方案 CTA -->
+          <!-- 商業方案 CTA -->
           <div class="cta">
             <div class="stack" style="gap:8px">
               <h2>公司裡的每一台電腦，都可能正在洩漏</h2>
-              <p>企業方案（規劃中）：集中部署防禦 A、B、C，定期產出整間公司的檢測報告。</p>
+              <p>商業方案（規劃中）：從硬體上市前檢測、個人電腦防護，到企業集中部署，依你的角色選擇適合的方案。</p>
             </div>
-            <a class="btn lg" href="#enterprise">看企業方案</a>
+            <a class="btn lg" href="#enterprise">看商業方案</a>
           </div>
 
           <!-- 關於團隊 -->
@@ -216,89 +216,241 @@
     </div>
   </section>
 
-  <!-- ───────────── 企業方案（內容依 docs/design/enterprise-reference.html，配色與元件用現在的淺色風格；
-       管理後台構想預設收合，按「看管理後台」才展開）───────────── -->
+  <!-- 商業方案 -->
   <section class="panel" id="panel-enterprise">
     <div class="v2">
       <div class="view" id="v-enterprise">
-        <div class="wrap stack-lg">
-          <div class="v2-card stack ent-hero" style="background:var(--night);border-color:var(--night-line)">
-            <h1 style="color:var(--night-ink)">你們會議室裡的打字聲，正在洩漏什麼？</h1>
-            <p style="color:var(--night-muted);font-size:var(--fs-h3);max-width:36em">先替辦公環境做一次旁通道健檢，用實測數據呈現風險；再以 SCA-Defense 企業版集中部署防護，並持續回報成效。</p>
-            <div class="row"><a class="btn btn-mint lg" href="#enterprise-contact">預約企業健檢</a><a class="btn lg" href="#enterprise-contact">申請 30 天試用</a></div>
-          </div>
-
-          <div class="stack">
-            <h2>導入流程</h2>
-            <ol class="flow flow-4">
-              <li><h3>環境健檢</h3><p class="muted">到會議室與辦公區實測，交出風險報告。</p></li>
-              <li><h3>部門試點</h3><p class="muted">一個部門安裝 30 天，前後重測比對。</p></li>
-              <li><h3>全面部署</h3><p class="muted">IT 從管理後台批次安裝、統一設定政策。</p></li>
-              <li><h3>持續回報</h3><p class="muted">每月防護報告與員工訓練完成率。</p></li>
-            </ol>
-          </div>
-
-          <div class="stack">
-            <h2>免費看見風險，付費擋下風險</h2>
-            <div class="grid3">
-              <div class="plan"><span class="tag">體驗</span><span class="plan-t">免費</span><p class="muted">網頁平台</p>
-                <ul><li>打字挑戰與快速檢測</li><li>單次檢測報告</li><li>網頁版防禦 A、B</li></ul>
-                <a class="btn" href="#detect" style="margin-top:auto">開始打字挑戰</a></div>
-              <div class="plan"><span class="tag">企業健檢</span><span class="plan-t">[單次價格]</span><p class="muted">到場實測，一次性服務</p>
-                <ul><li>會議室與辦公區實測</li><li>企業旁通道風險報告</li><li>主管簡報與防護建議</li><li>費用可折抵企業版首年</li></ul>
-                <a class="btn" href="#enterprise-contact" style="margin-top:auto">預約健檢</a></div>
-              <div class="plan feat"><span class="tag">SCA-Defense 企業版</span><span class="plan-t">[每台／年]</span><p class="muted">依電腦數量訂閱</p>
-                <ul><li>防禦 A + B 常駐、麥克風存取示警</li><li>批次部署與集中管理後台</li><li>統一防禦政策</li><li>月報與稽核紀錄匯出</li><li>員工打字挑戰訓練模組</li></ul>
-                <div class="row" style="margin-top:auto"><a class="btn btn-mint" href="#enterprise-contact">申請 30 天試用</a><button class="btn" type="button" id="ent-toggle" aria-expanded="false" aria-controls="ent-console">看管理後台</button></div></div>
-            </div>
-          </div>
-
-          <div class="stack" id="ent-console" hidden>
-            <div class="row" style="justify-content:space-between;align-items:center">
-              <h2>IT 管理後台（構想畫面）</h2>
-              <button class="btn mini" type="button" id="ent-close">收合管理後台</button>
-            </div>
-            <p class="notice">示範資料：以下裝置、告警與訓練數字皆為虛構，用來展示規劃中的後台功能。</p>
-            <div class="grid4">
-              <div class="kpi"><span class="muted">防護覆蓋率</span><b style="color:var(--teal)">6 / 8 台</b></div>
-              <div class="kpi"><span class="muted">本週麥克風告警</span><b style="color:var(--clay)">3 次</b></div>
-              <div class="kpi"><span class="muted">未防護裝置</span><b style="color:var(--clay)">2 台</b></div>
-              <div class="kpi"><span class="muted">訓練完成率</span><b style="color:var(--blue)">57%</b></div>
-            </div>
-            <div class="v2-card tablebox">
-              <table class="dev">
-                <thead><tr><th>裝置</th><th>部門</th><th>打字聲遮蔽</th><th>資源掩護</th><th>狀態</th></tr></thead>
-                <tbody>
-                  <tr><td class="v2-mono">RD-PC-014</td><td>研發部</td><td>開啟</td><td>開啟</td><td><span class="st ok">已防護</span></td></tr>
-                  <tr><td class="v2-mono">RD-NB-031</td><td>研發部</td><td>開啟</td><td>關閉</td><td><span class="st part">部分防護</span></td></tr>
-                  <tr><td class="v2-mono">SA-NB-003</td><td>業務部</td><td>關閉</td><td>關閉</td><td><span class="st no">未防護</span></td></tr>
-                  <tr><td class="v2-mono">AD-PC-002</td><td>行政部</td><td>開啟</td><td>開啟</td><td><span class="st ok">已防護</span></td></tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <div class="stack">
-            <h2>導入前，IT 最常問的問題</h2>
-            <details class="faq"><summary>誘餌按鍵聲會吵到同事嗎？</summary><p>規劃為只在偵測到有程式使用麥克風時才啟動，音量上限由 IT 統一設定，麥克風不再被使用就停止。</p></details>
-            <details class="faq"><summary>開視訊會議時怎麼辦？</summary><p>視訊會議正是風險較高的情境：研究顯示，從 Zoom 錄音也能辨識打字內容（Harrison 等人，2023）。防禦 A 在會議中的效果我們還沒實測，因為會議軟體的回音消除可能會濾掉誘餌聲，對方也可能聽得到。規劃中的做法是讓使用者或 IT 決定會議期間是否開啟，並在部門試點時實測效果。</p></details>
-            <details class="faq"><summary>會拖慢電腦或佔用頻寬嗎？</summary><p>資源掩護設計成以低優先度在背景執行；實際對效能的影響，會在部門試點時實測後公布。</p></details>
-            <details class="faq"><summary>員工的打字內容會被上傳嗎？</summary><p>不會。偵測與防護都在本機完成，平台不蒐集、不上傳打字內容；管理後台只回報防護狀態與告警事件，不含輸入內容。</p></details>
-          </div>
-
-          <div class="v2-card stack" id="enterprise-contact">
-            <h2>預約企業健檢或試用</h2>
-            <form id="contact-form" class="stack" novalidate>
-              <div class="grid2">
-                <div class="field"><label for="f-co">公司名稱</label><input id="f-co" type="text" required></div>
-                <div class="field"><label for="f-p">聯絡人</label><input id="f-p" type="text" required></div>
-                <div class="field"><label for="f-m">公司 Email</label><input id="f-m" type="email" required></div>
-                <div class="field"><label for="f-n">預計防護電腦數</label><select id="f-n"><option>50 台以下</option><option>50–200 台</option><option>200 台以上</option></select></div>
+        <div class="wrap">
+          <header class="biz-hero">
+            <div class="biz-reveal">
+              <span class="biz-kicker">商業方案</span>
+              <h1><span>從產品出廠到</span><span>每一台電腦，</span><em>旁通道都可能洩漏</em></h1>
+              <p>打字聲、資源使用這些副作用，在產品設計、個人電腦、公司辦公室裡都可能被讀出內容。依你的角色，選一種方式擋下它。</p>
+              <div class="row">
+                <a class="btn biz-solid" href="#biz-plans">看方案 →</a>
+                <a class="btn" href="#biz-contact" data-biz-role="hw">預約檢測</a>
               </div>
-              <div class="field"><label for="f-need">需求</label><select id="f-need"><option>預約企業健檢</option><option>申請 30 天試用</option><option>員工教育訓練</option></select></div>
-              <div class="row"><button class="btn primary" type="submit">送出申請</button><span class="muted" id="f-msg" role="status"></span></div>
-            </form>
-          </div>
+            </div>
+            <div class="biz-layers biz-reveal" aria-hidden="true">
+              <figure class="biz-layer biz-hw">
+                <img src="{{ url_for('static', filename='img/news/2026-sealsq-mlkem.webp') }}" width="720" height="480" alt="">
+                <figcaption>硬體廠商</figcaption>
+              </figure>
+              <figure class="biz-layer biz-me">
+                <img src="{{ url_for('static', filename='img/news/2023-ai-typing-news.webp') }}" width="720" height="480" alt="">
+                <figcaption>個人使用者</figcaption>
+              </figure>
+              <figure class="biz-layer biz-company">
+                <img src="{{ url_for('static', filename='img/news/2005-cache-timing-aes.webp') }}" width="720" height="480" alt="">
+                <figcaption>企業</figcaption>
+              </figure>
+            </div>
+          </header>
+
+          <nav class="biz-nav" aria-label="依角色跳到對應內容">
+            <div class="biz-nav-track">
+              <span>我是：</span>
+              <a class="biz-hw" href="#biz-for-hw">硬體廠商</a>
+              <a class="biz-me" href="#biz-for-me">個人使用者</a>
+              <a class="biz-company" href="#biz-for-biz">企業</a>
+              <a href="#biz-contact">聯絡我們</a>
+            </div>
+          </nav>
+
+          <section id="biz-plans" class="biz-plans">
+            <div class="biz-section-title biz-reveal">
+              <span class="biz-kicker">方案</span>
+              <h2>看見風險之後，<br>選一種方式擋下它</h2>
+              <p>從產品出廠前的檢測，到每一台電腦的常駐防護，依你的角色挑選適合的方案。</p>
+            </div>
+            <div class="biz-plan-grid">
+              <article class="biz-plan biz-hw biz-reveal">
+                <div class="biz-art"><img src="{{ url_for('static', filename='img/news/2026-sealsq-mlkem.webp') }}" width="720" height="480" alt="" loading="lazy"></div>
+                <div class="biz-plan-body">
+                  <span class="biz-tag">給硬體廠商</span>
+                  <h3>上市前旁通道檢測<small>預約檢測</small></h3>
+                  <div class="biz-price"><span>收費</span><b>專案報價買斷</b></div>
+                  <ul>
+                    <li>鍵盤、筆電等產品的聲學洩漏實測</li>
+                    <li>旁通道風險檢測報告</li>
+                    <li>設計改善建議</li>
+                    <li>改善後複測驗證</li>
+                  </ul>
+                  <div class="biz-actions">
+                    <a class="btn" href="#biz-contact" data-biz-role="hw">預約檢測</a>
+                    <a class="btn biz-text" href="#biz-for-hw">了解更多 ↓</a>
+                  </div>
+                </div>
+              </article>
+              <article class="biz-plan biz-me biz-reveal">
+                <div class="biz-art"><img src="{{ url_for('static', filename='img/news/2023-ai-typing-news.webp') }}" width="720" height="480" alt="" loading="lazy"></div>
+                <div class="biz-plan-body">
+                  <span class="biz-tag">給個人使用者</span>
+                  <h3>SCA-Defense<small>個人版</small></h3>
+                  <div class="biz-price"><span>收費</span><b>月訂閱／年訂閱</b></div>
+                  <ul>
+                    <li>防禦 A + B 常駐（誘餌按鍵聲、資源掩護雜訊）</li>
+                    <li>偵測到麥克風、錄影程式時自動開啟</li>
+                    <li>偵測紀錄與通知</li>
+                  </ul>
+                  <div class="biz-actions">
+                    <a class="btn" href="/download/defense">下載 SCA-Defense</a>
+                    <a class="btn biz-text" href="#biz-for-me">了解更多 ↓</a>
+                  </div>
+                </div>
+              </article>
+              <article class="biz-plan biz-company biz-featured biz-reveal">
+                <span class="biz-ribbon">功能最完整</span>
+                <div class="biz-art"><img src="{{ url_for('static', filename='img/news/2005-cache-timing-aes.webp') }}" width="720" height="480" alt="" loading="lazy"></div>
+                <div class="biz-plan-body">
+                  <span class="biz-tag">給企業</span>
+                  <h3>SCA-Defense<small>企業版・含管理後台</small></h3>
+                  <div class="biz-price"><span>收費</span><b>依需求報價</b></div>
+                  <ul>
+                    <li>個人版的全部功能</li>
+                    <li>批次部署與集中管理後台</li>
+                    <li>統一防禦政策</li>
+                    <li>月報與稽核紀錄匯出</li>
+                    <li>員工資安教育（偵探遊戲）</li>
+                  </ul>
+                  <div class="biz-actions">
+                    <a class="btn primary" href="#biz-contact" data-biz-role="biz">申請 30 天試用</a>
+                    <a class="btn biz-text" href="#biz-for-biz">了解更多 ↓</a>
+                  </div>
+                </div>
+              </article>
+            </div>
+          </section>
+
+          <section id="biz-for-hw" class="biz-audience biz-hw">
+            <div class="biz-side biz-reveal">
+              <span class="biz-number" aria-hidden="true">01</span>
+              <span class="biz-kicker">給硬體廠商</span>
+              <h2>產品上市前，<br>先找出會洩漏的地方</h2>
+              <p>鍵盤、筆電這類產品，按鍵聲與使用時的資源變化，都可能讓使用者的輸入被推回。上市前檢測一次，比上市後才被研究人員或媒體揭露划算得多。</p>
+              <div class="row"><a class="btn biz-audience-cta" href="#biz-contact" data-biz-role="hw">預約上市前檢測 →</a></div>
+            </div>
+            <ol class="biz-timeline">
+              <li class="biz-reveal"><div><h3>需求訪談</h3><p>確認產品類型、使用情境與想檢測的洩漏途徑。</p></div></li>
+              <li class="biz-reveal"><div><h3>實驗室實測</h3><p>錄製按鍵聲與資源紀錄，用我們的辨識模組實際攻擊一次。</p></div></li>
+              <li class="biz-reveal"><div><h3>交付報告</h3><p>旁通道風險報告，附上設計改善建議。</p></div></li>
+              <li class="biz-reveal"><div><h3>改善後複測</h3><p>依改善後的樣品再測一次，確認風險確實降低。</p></div></li>
+            </ol>
+          </section>
+
+          <section id="biz-for-me" class="biz-audience biz-me">
+            <div class="biz-side biz-reveal">
+              <span class="biz-number" aria-hidden="true">02</span>
+              <span class="biz-kicker">給個人使用者</span>
+              <h2>裝好之後，<br>它會自己守著</h2>
+              <p>開視訊、錄影，或有程式在用麥克風的時候，SCA-Defense 個人版會自動開啟防護，不用每次都記得打開。</p>
+              <div class="row"><a class="btn biz-audience-cta" href="#detect">還不確定？先在網站上測一次 →</a></div>
+            </div>
+            <ol class="biz-timeline">
+              <li class="biz-reveal"><div><h3>下載安裝</h3><p>下載 SCA-Defense，照安裝精靈完成設定。</p></div></li>
+              <li class="biz-reveal"><div><h3>自動防護</h3><p>偵測到麥克風、錄影程式時，自動開啟誘餌按鍵聲與資源掩護雜訊。</p></div></li>
+              <li class="biz-reveal"><div><h3>看紀錄與通知</h3><p>什麼時候、因為哪個程式開啟了防護，都記在偵測紀錄裡。</p></div></li>
+            </ol>
+          </section>
+
+          <section id="biz-for-biz" class="biz-audience biz-company">
+            <div class="biz-side biz-reveal">
+              <span class="biz-number" aria-hidden="true">03</span>
+              <span class="biz-kicker">給企業</span>
+              <h2>你們會議室裡的打字聲，正在洩漏什麼？</h2>
+              <p>先替辦公環境做一次旁通道健檢，用實測數據呈現風險；再以 SCA-Defense 企業版集中部署防護，並持續回報成效。</p>
+              <div class="row"><a class="btn biz-audience-cta" href="#biz-contact" data-biz-role="biz">申請 30 天試用 →</a></div>
+            </div>
+            <div class="biz-company-detail stack">
+              <h3 class="biz-subhead">導入流程</h3>
+              <ol class="biz-timeline">
+                <li class="biz-reveal"><div><h4>環境健檢</h4><p>到會議室與辦公區實測，交出風險報告。</p></div></li>
+                <li class="biz-reveal"><div><h4>部門試點</h4><p>一個部門安裝 30 天，前後重測比對。</p></div></li>
+                <li class="biz-reveal"><div><h4>全面部署</h4><p>IT 從管理後台批次安裝、統一設定政策。</p></div></li>
+                <li class="biz-reveal"><div><h4>持續回報</h4><p>每月防護報告與員工訓練完成率。</p></div></li>
+              </ol>
+              <h3 class="biz-subhead">IT 管理後台（構想畫面）</h3>
+              <div><button class="btn" type="button" id="ent-toggle" aria-expanded="false" aria-controls="ent-console">展開後台構想 ↓</button></div>
+              <div class="biz-console stack" id="ent-console" hidden>
+                <div class="row" style="justify-content:space-between;align-items:center">
+                  <h4>SCA-Defense 企業版</h4>
+                  <button class="btn mini" type="button" id="ent-close">收合管理後台</button>
+                </div>
+                <p class="notice">示範資料：以下裝置、告警與訓練數字皆為虛構，用來展示規劃中的後台功能。</p>
+                <div class="biz-console-metrics">
+                  <div class="kpi"><span class="muted">防護覆蓋率</span><b>6 / 8 台</b></div>
+                  <div class="kpi"><span class="muted">本週麥克風告警</span><b>3 次</b></div>
+                  <div class="kpi"><span class="muted">未防護裝置</span><b>2 台</b></div>
+                  <div class="kpi"><span class="muted">訓練完成率</span><b>57%</b></div>
+                </div>
+                <div class="biz-console-chart" aria-hidden="true">
+                  <i style="--biz-bar:40%"></i><i style="--biz-bar:62%"></i><i style="--biz-bar:48%"></i>
+                  <i style="--biz-bar:80%"></i><i style="--biz-bar:56%"></i><i style="--biz-bar:70%"></i>
+                  <i style="--biz-bar:90%"></i>
+                </div>
+                <div class="tablebox" tabindex="0" role="region" aria-label="裝置清單">
+                  <table class="dev">
+                    <thead><tr><th>裝置</th><th>部門</th><th>打字聲遮蔽</th><th>資源掩護</th><th>狀態</th></tr></thead>
+                    <tbody>
+                      <tr><td class="v2-mono">RD-PC-014</td><td>研發部</td><td>開啟</td><td>開啟</td><td><span class="st ok">已防護</span></td></tr>
+                      <tr><td class="v2-mono">RD-NB-031</td><td>研發部</td><td>開啟</td><td>關閉</td><td><span class="st part">部分防護</span></td></tr>
+                      <tr><td class="v2-mono">SA-NB-003</td><td>業務部</td><td>關閉</td><td>關閉</td><td><span class="st no">未防護</span></td></tr>
+                      <tr><td class="v2-mono">AD-PC-002</td><td>行政部</td><td>開啟</td><td>開啟</td><td><span class="st ok">已防護</span></td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+              <div class="biz-faq stack">
+                <h3 class="biz-subhead">導入前，IT 最常問的問題</h3>
+                <details class="faq"><summary>誘餌按鍵聲會吵到同事嗎？</summary><p>規劃為只在偵測到有程式使用麥克風時才啟動，音量上限由 IT 統一設定，麥克風不再被使用就停止。</p></details>
+                <details class="faq"><summary>開視訊會議時怎麼辦？</summary><p>視訊會議正是風險較高的情境：研究顯示，從 Zoom 錄音也能辨識打字內容（Harrison 等人，2023）。防禦 A 在會議中的效果我們還沒實測，因為會議軟體的回音消除可能會濾掉誘餌聲，對方也可能聽得到。規劃中的做法是讓使用者或 IT 決定會議期間是否開啟，並在部門試點時實測效果。</p></details>
+                <details class="faq"><summary>會拖慢電腦或佔用頻寬嗎？</summary><p>資源掩護設計成以低優先度在背景執行；實際對效能的影響，會在部門試點時實測後公布。</p></details>
+                <details class="faq"><summary>員工的打字內容會被上傳嗎？</summary><p>不會。偵測與防護都在本機完成，平台不蒐集、不上傳打字內容；管理後台只回報防護狀態與告警事件，不含輸入內容。</p></details>
+              </div>
+            </div>
+          </section>
+
+          <section id="biz-contact">
+            <div class="biz-contact biz-reveal" id="enterprise-contact">
+              <div class="biz-contact-intro">
+                <span class="biz-kicker">聯絡我們</span>
+                <h2>預約檢測，<br>或申請試用</h2>
+                <p>留下聯絡方式，我們會用 Email 和你聯繫。</p>
+                <ol>
+                  <li>選擇你的身分與需求</li>
+                  <li>我們以 Email 確認細節</li>
+                  <li>安排檢測時間或開通試用</li>
+                </ol>
+              </div>
+              <form id="contact-form" class="biz-contact-form stack" novalidate>
+                <fieldset class="biz-roles" aria-label="你是">
+                  <label><input type="radio" name="role" value="hw"><b>硬體廠商</b><small>上市前檢測</small></label>
+                  <label><input type="radio" name="role" value="me"><b>個人使用者</b><small>SCA-Defense 個人版</small></label>
+                  <label><input type="radio" name="role" value="biz" checked><b>企業</b><small>企業版與健檢</small></label>
+                </fieldset>
+                <div class="biz-form-grid">
+                  <div class="field"><label for="f-co">單位名稱 <span id="biz-org-optional" hidden>（選填）</span></label><input id="f-co" type="text" required></div>
+                  <div class="field"><label for="f-p">聯絡人</label><input id="f-p" type="text" required></div>
+                  <div class="field"><label for="f-m">Email</label><input id="f-m" type="email" required></div>
+                  <div class="field" id="biz-computer-count">
+                    <label for="f-n">預計防護電腦數</label>
+                    <select id="f-n"><option>50 台以下</option><option>50–200 台</option><option>200 台以上</option></select>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="f-need">需求</label>
+                  <select id="f-need">
+                    <option value="hw">硬體上市前檢測</option>
+                    <option value="me">個人版</option>
+                    <option value="biz" selected>企業版 30 天試用</option>
+                    <option value="edu">員工教育訓練</option>
+                  </select>
+                </div>
+                <div class="row"><button class="btn biz-solid" type="submit">送出申請 →</button></div>
+                <p class="biz-form-note" id="f-msg" role="status">示範版不會真的送出資料。</p>
+              </form>
+            </div>
+          </section>
         </div>
       </div>
     </div>

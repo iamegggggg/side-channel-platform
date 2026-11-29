@@ -36,12 +36,12 @@ venv\Scripts\python.exe app.py   REM http://localhost:5000（不用 activate：v
 | `static/js/engine.js` | 偵測引擎（檔案分類、上傳辨識、一鍵錄製，不碰畫面）與兩頁共用的「下載報告 PDF」。**不保存任何結果**（不寫 sessionStorage／localStorage），載入時刪除舊版的 `sca.state.v1` |
 | `static/js/results.js` | 偵測頁與防禦頁共用的鍵盤、網站風險總覽和皮可表情 |
 | `static/js/detect.js`、`defense.js` | 偵測頁（上傳、一鍵錄製、這次偵測的結果：模組一、模組二、風險總覽、「下載偵測報告 PDF」）、防禦頁（防禦 A、B 開關、「在目前的防禦設定下檢測」、這次檢測的結果、「下載防禦檢測報告 PDF」）。**兩頁各自把結果放在自己的記憶體，互不讀取、不保存、不比較**（重新整理就清空；平台不想存取使用者自己的輸入）。網頁版沒有音量與雜訊強度的控制項（調整功能只在 SCA-Defense 桌面版提供），後端 API 的 `volume`、`intensity` 參數保留給桌面版 |
-| `static/js/home.js`、`enterprise.js` | 首頁新聞與論文的「發牌」展示（#56：16 則內容放在 `index.html` 的 `<template id="nd-src">`，`data-id` 對應 `static/img/news/<id>.webp`；一次發 8 張（桌面寬度 ≥1100px 固定一排 4 張）、再發／收牌／篩選；Web Audio 合成音效；發牌與收牌時頁面自己捲到這批牌／牌堆（rAF 緩動，使用者操作即停止，減少動態效果時直接定位）；樣式類別一律 `nd-` 前綴，放在 `pages.css` 末段）、企業方案表單。新增新聞：在 template 加一則、補一張 720×480 的 webp、補字典英文 |
+| `static/js/home.js`、`enterprise.js` | 首頁新聞與論文的「發牌」展示（#56：16 則內容放在 `index.html` 的 `<template id="nd-src">`，`data-id` 對應 `static/img/news/<id>.webp`；一次發 8 張（桌面寬度 ≥1100px 固定一排 4 張）、再發／收牌／篩選；Web Audio 合成音效；發牌與收牌時頁面自己捲到這批牌／牌堆（rAF 緩動，使用者操作即停止，減少動態效果時直接定位）；樣式類別一律 `nd-` 前綴，放在 `pages.css` 末段）、商業方案表單。新增新聞：在 template 加一則、補一張 720×480 的 webp、補字典英文 |
 | `games/piko-cafe/` | **偵探遊戲《午夜訊號咖啡》的原始碼、測試與說明**（純前端，不呼叫 API）。`npm run build` 輸出到 `static/games/piko-cafe/`（建置產物，要提交）；網站的「偵探遊戲」頁用 iframe 載入它（`script.js` 進頁才載入、離開就卸載），樣式與主站隔離。遊戲文案規則與建置、測試方法看 `games/piko-cafe/README.md` |
 | `static/js/motion.js`、`keyfx.js` | 動態層（進場、數字跳動、長條成長、捲動進度、選單底線；減少動態效果時關閉）、背景大鍵盤（滑鼠經過的鍵亮起；手機寬度與減少動態效果時不觸發） |
 | `static/js/i18n.js`、`i18n-dict.js` | 中英切換：引擎用 MutationObserver 即時換掉畫面上的文字節點與屬性；字典 `i18n-dict.js`（逐個文字節點比對，含數字的句子用 patterns）。**新增畫面文字要同步補英文**；常見問題用 id 對照；Gemini 回答、使用者輸入不翻 |
 | `static/js/tour.js` | 網站導覽（7 步，聚光燈＋皮可說明卡）：只在首頁自動播、每次打開網站（新分頁）播一次（`sessionStorage`）；`?tour`、頁首「網站導覽」鈕、皮可常見問題第一顆可重看；導覽文字的英文在 `i18n-dict.js` |
-| `static/css/theme.css`、`shell.css`、`pages.css` | 改版的色彩變數、外框（頁首／頁尾／皮可）、首頁／偵探遊戲頁外框／企業方案的樣式。色彩變數與樣式都放在 `.v2` 範圍（不放 `:root`；新元素要包在 `<div class="v2">` 裡）。內容寬度全站統一 1280px（`.v2 .wrap`，頁首、頁尾、各頁左緣對齊；長段落自己限制約 40em）。設計稿裡與常見名稱相衝的類別（`card`、`hint`、`mono`、`panel`、`bars`、`verdict`、`stage`）在新版改名為 `v2-xxx` |
+| `static/css/theme.css`、`shell.css`、`pages.css` | 改版的色彩變數、外框（頁首／頁尾／皮可）、首頁／偵探遊戲頁外框／商業方案的樣式。色彩變數與樣式都放在 `.v2` 範圍（不放 `:root`；新元素要包在 `<div class="v2">` 裡）。內容寬度全站統一 1280px（`.v2 .wrap`，頁首、頁尾、各頁左緣對齊；長段落自己限制約 40em）。設計稿裡與常見名稱相衝的類別（`card`、`hint`、`mono`、`panel`、`bars`、`verdict`、`stage`）在新版改名為 `v2-xxx` |
 | `models/keystroke/`、`models/website/` | 兩個模組的 pipeline 與權重（直接放在 repo 裡，**沒有使用 Git LFS**；最大的 `keystroke_cnn_v20.pth` 約 48 MB） |
 | `models/job_registry.py` | **一鍵錄製工作的登記簿**（#54）：錄音、按鍵事件、資源紀錄**只放記憶體、不寫硬碟**，辨識完 10 分鐘自動刪除、可立即刪除（`POST /api/record/delete`）、同一頁開始新錄製時刪舊的、關閉伺服器全清。新增任何會留下使用者輸入的功能，都要走這套規則；log 不准記錄音、按鍵、資源數值 |
 | `defenses/` | 防禦 A、B 的實作。`defenses/keystroke_defense/decoy_sounds/` 的 1007 個誘餌音 wav **要進 git**（`.gitignore` 對這個資料夾有例外，其他 wav 仍排除；不要把錄音檔放進去） |
@@ -66,7 +66,7 @@ venv\Scripts\python.exe app.py   REM http://localhost:5000（不用 activate：v
 - **數據不能捏造。** 畫面或文件上的實測數字只能用下面「已核實數字」。示範用的假資料一定要在畫面上標「示範」。
 - **競賽規則**：
   - 作品不得已商品化：不要寫「購買、訂閱、價格、試用、立即下單」這類字眼，用「規劃中」「企業版構想」。
-    - **例外：企業方案頁（`#v-enterprise`）用字依使用者決定照 `docs/design/enterprise-reference.html`（參考稿不進版控），包含免費、付費、[單次價格]、[每台／年]、訂閱、30 天試用等字；此頁不列為違規，其他頁面的規則不變。**
+    - **例外**：商業方案頁（`#v-enterprise`）的用字依使用者決定，版面與文案依 `_handoff/enterprise-plans/business-page-demo-v2.html`。此頁可使用商品化用語。
   - 不得使用中國或中資的模型與服務（目前用 Meta Llama、Google Gemini，換模型前先問）。
   - 不要放成員姓名、學校、指導老師（匿名審查）。
 - **字級一律用變數，不要寫死 `font-size`**（#70）：`theme.css` 的 `.v2` 定義了 `--fs-body` 17px（內文）、`--fs-sub` 16px（卡片說明、灰字描述）、`--fs-note` 14.5px（註記：示範門檻、出處、狀態訊息）、`--fs-tag` 13.5px（膠囊、小標籤）、`--fs-h3` 20px（小標題）、`--fs-h2` 22px（區塊標題），行高 `--lh-body` 1.7；手機（≤640px）各小 1px（tag 取 13px）。新增文字（CSS、`index.html` 的 inline style、JS 產生的 HTML）一律用這些變數；最小 13px；純裝飾文字（牌背 `SCA MONITOR`、背景鍵盤的鍵帽字）例外，要在註解說明。粗體大標題（h1、hero、各頁大標）沿用原本的 `clamp()`。偵探遊戲（iframe 內）不適用。
@@ -96,7 +96,7 @@ venv\Scripts\python.exe app.py   REM http://localhost:5000（不用 activate：v
 
 前端要改成 `docs/design/redesign-demo.html`（草案 v22，已定案）的樣子，細節看 `docs/design/README.md`：
 - 淺色主題（淺紅漸層背景、白卡片、深青綠強調色）、背景大鍵盤特效
-- 選單：首頁、偵探遊戲（原小測驗，網址仍是 `#game`）、偵測、防禦、企業方案；沒有獨立的「檢測報告」頁：偵測頁與防禦頁各自有自己的報告 PDF，兩頁的結果互不相通（#52）
+- 選單：首頁、偵探遊戲（原小測驗，網址仍是 `#game`）、偵測、防禦、商業方案；沒有獨立的「檢測報告」頁：偵測頁與防禦頁各自有自己的報告 PDF，兩頁的結果互不相通（#52）
 - 九種皮可表情圖在 `static/img/pico/`，用法見 `docs/design/README.md`
 - 右下角皮可聊天（保留現有 Gemini 串接）、網站導覽、中英切換
 
