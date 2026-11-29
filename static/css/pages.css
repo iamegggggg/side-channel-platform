@@ -22,17 +22,15 @@
 .v2 .stack-lg{display:flex;flex-direction:column;gap:34px}
 .v2 .row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .v2 .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
-.v2 .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
 .v2 .grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
 @media(max-width:880px){
-.v2 .grid3,.v2 .grid4{grid-template-columns:repeat(2,minmax(0,1fr))}
+.v2 .grid4{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:600px){
-.v2 .grid2,.v2 .grid3,.v2 .grid4{grid-template-columns:minmax(0,1fr)}
+.v2 .grid2,.v2 .grid4{grid-template-columns:minmax(0,1fr)}
 }
 .v2 .view[hidden]{display:none}
 .v2 .v2-card{background:var(--surface);border-radius:var(--r-lg);padding:28px;box-shadow:var(--shadow);border:1px solid var(--line)}
-.v2 .v2-panel{background:var(--surface-2);border-radius:var(--r);padding:20px;border:1px solid var(--line)}
 .v2 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:12px 24px;line-height:1.3;text-align:center;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-weight:700;font-size:var(--fs-sub);cursor:pointer;text-decoration:none;color:var(--ink)}
 .v2 .btn:hover{background:var(--surface-2)}
 .v2 .btn.primary{background:var(--teal);border-color:var(--teal);color:#fff}
@@ -238,7 +236,6 @@
 .v2 .hv-row .bar{height:16px}
 .v2 .hv-row .bar.d ~ *,.v2 .hv-row .bar.d{}
 .v2 .hv-st{font-size:var(--fs-tag);font-weight:700;color:var(--muted);white-space:nowrap}
-.v2 .about .grid3{margin-top:4px}
 .v2 .cx{display:flex;flex-direction:column}
 .v2 .cx-row{display:grid;grid-template-columns:150px minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start;padding:14px 0;border-bottom:1px solid var(--line)}
 .v2 .cx-row:last-child{border-bottom:none}
@@ -268,9 +265,9 @@
 .v2 .eyebrow{color:var(--muted);font-weight:500;font-size:var(--fs-sub)}
 .v2 .view>.wrap.stack-lg{gap:56px}
 .v2 #v-home>.wrap.stack-lg{gap:clamp(80px,9vw,136px)}
-.v2 .v2-card,.v2 .v2-panel,.v2 .rk,.v2 .dt-mod,.v2 .rec-box,.v2 .vz,.v2 .trace .tr,.v2 .dt-empty{border-color:transparent;box-shadow:none}
+.v2 .v2-card,.v2 .rk,.v2 .dt-mod,.v2 .rec-box,.v2 .vz,.v2 .trace .tr,.v2 .dt-empty{border-color:transparent;box-shadow:none}
 .v2 .v2-card{background:var(--surface)}
-.v2 .v2-panel,.v2 .rk,.v2 .dt-mod,.v2 .rec-box,.v2 .vz{background:var(--surface-2)}
+.v2 .rk,.v2 .dt-mod,.v2 .rec-box,.v2 .vz{background:var(--surface-2)}
 .v2 .trace .tr{background:var(--surface)}
 .v2 .trace .tr.gt{background:transparent;border:1px dashed var(--surface-3)}
 .v2 .trace .tr.final{background:var(--teal-soft)}
@@ -348,7 +345,7 @@
 .v2 .hv-row .bar.d>i{background:var(--clay)}
 .v2 .notice{background:var(--warn-soft);color:var(--warn)}
 .v2 .v2-card,.v2 .hv,.v2 .kpi,.v2 .flow li,.v2 #v-enterprise .v2-card{background:var(--surface);border:1px solid var(--line)!important;box-shadow:var(--card-shadow)!important}
-.v2 .v2-panel,.v2 .rk,.v2 .dt-mod,.v2 .rec-box,.v2 .trace .tr,.v2 .dt-empty{border:1px solid var(--line)}
+.v2 .rk,.v2 .dt-mod,.v2 .rec-box,.v2 .trace .tr,.v2 .dt-empty{border:1px solid var(--line)}
 .v2 .rk.lvl{border-color:transparent}
 .v2 .mod,.v2 .dt-mod.m1,.v2 .dt-mod.m2,.v2 .defc{position:relative;overflow:hidden}
 .v2 .mod::before,.v2 .dt-mod.m1::before,.v2 .dt-mod.m2::before,.v2 .defc::before{content:"";position:absolute;left:0;right:0;top:0;height:5px}
@@ -437,6 +434,7 @@
 .v2 .cta-pico{width:clamp(88px,9vw,120px);height:auto;flex:none;filter:drop-shadow(0 10px 16px rgba(0,0,0,.18))}
 .v2 .about-h{display:flex;align-items:center;gap:14px}
 .v2 .about-pico{width:76px;height:auto;flex:none}
+.v2 .about-lead{font-size:var(--fs-lead);font-weight:500;line-height:1.6;color:var(--ink);text-wrap:pretty}   /* 開場白：大字、寬度填滿區塊，不限 40em（#74） */
 .v2 #g-root .badge img{display:block;width:min(220px,60%);height:auto;margin:0 auto}
 @media(max-width:600px){
 .v2 .ph-pico{width:84px}
@@ -537,7 +535,7 @@ html.tour-lock{overflow:hidden}
 @media(max-width:560px){.v2 .tour-btn span{display:none}.v2 .tour-btn{padding:0 11px}}
 
 /* 內容寬度全站統一 1280px（頁首、頁尾、各頁左緣對齊）。長段落自己限制一行的寬度（約 40em），不要一路拉到卡片邊 */
-.v2 #v-home .about > p,.v2 #v-enterprise details.faq p,.v2 #v-detect .v2-card > p.muted,.v2 #v-detect details.adv p{max-width:40em}
+.v2 #v-home .about > p:not(.about-lead),.v2 #v-enterprise details.faq p,.v2 #v-detect .v2-card > p.muted,.v2 #v-detect details.adv p{max-width:40em}
 
 /* ===== 偵探遊戲頁（#48）：遊戲放在 iframe 裡，樣式與主站完全隔離。全寬，不套 1280px 內容寬度。
    高度＝視窗高度減頁首（頁首高度由 script.js 量好放進 --hdr；英文提示列的高度放進 --note），遊戲在 iframe 內自己捲動。 ===== */

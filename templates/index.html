@@ -189,15 +189,12 @@
             <a class="btn lg" href="#enterprise">看商業方案</a>
           </div>
 
-          <!-- 關於團隊 -->
+          <!-- 關於我們：開場白＋製作動機（#74） -->
           <div class="v2-card stack about">
-            <div class="about-h"><img class="about-pico" src="{{ url_for('static', filename='img/pico/wave.png') }}" alt="" width="352" height="370"><h2>關於團隊</h2></div>
-            <p>我們是資管系的畢業專題團隊，研究「旁通道攻擊」：不碰系統內部，只靠打字聲、資源使用這些副作用，就能讀出你在做什麼。我們做出兩套辨識模組與防禦機制，並整理成這個資安教育平台，以及桌面防護程式 SCA-Defense。</p>
-            <div class="grid3">
-              <div class="v2-panel stack" style="gap:4px"><b>模組一・鍵盤聲學辨識</b><span class="muted" style="font-size:var(--fs-sub)">CNN → 模糊字典 → 語言模型，從打字聲還原句子</span></div>
-              <div class="v2-panel stack" style="gap:4px"><b>模組二・資源旁通道辨識</b><span class="muted" style="font-size:var(--fs-sub)">從 CPU、記憶體、GPU、網速判斷網站類別</span></div>
-              <div class="v2-panel stack" style="gap:4px"><b>防禦 A、B、C</b><span class="muted" style="font-size:var(--fs-sub)">誘餌按鍵聲、資源掩護雜訊、系統級常駐防護</span></div>
-            </div>
+            <div class="about-h"><img class="about-pico" src="{{ url_for('static', filename='img/pico/wave.png') }}" alt="" width="352" height="370"><h2>關於我們</h2></div>
+            <p class="about-lead">我們是資管系的畢業專題團隊。一般人談到資安，想到的是密碼、釣魚信和病毒，但有一種攻擊完全不需要碰你的電腦：旁通道攻擊。它只聽你打字的聲音、看電腦資源怎麼起伏，就能推回你打了什麼、正在看哪類網站。</p>
+            <h3>製作動機</h3>
+            <p>研究早就證明這件事做得到，例如用手機錄下打字聲，就能辨識出按了哪些鍵（Harrison 等人，2023）。但這些成果多半停在論文裡，一般人很難想像，更不知道該怎麼防。我們想讓它變得看得見：用你自己的打字聲親手測一次、看懂風險，再開啟防禦，看攻擊者還讀得出多少。</p>
             <p class="muted" style="font-size:var(--fs-note)">依競賽規定，成員姓名、學校與指導老師資訊不在此公開。</p>
           </div>
         </div>
