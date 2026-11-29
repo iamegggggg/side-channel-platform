@@ -34,7 +34,7 @@ venv\Scripts\python.exe app.py   REM http://localhost:5000
 - 改完至少要：`python -m py_compile app.py`，再開瀏覽器手動走一遍改到的頁面。
 - 模型載入很慢、需要 GPU 才會快；只改前端時不必等模型。
 - 沒有 CUDA、沒有 `HF_TOKEN`、或 Llama 載入失敗時，模組一第三階段（語言模型語意還原）會自動停用，模組一、二照常；原因在回應的 `module3_reason`。
-- 自動化測試沒有放進 repo（Playwright 測試放在自己的暫存區），結果寫在 PR 說明裡。
+- 自動化測試在 `tests/`：`python tests/run.py` 跑全部，`python tests/run.py about deck` 只跑指定的（不需要 GPU、模型、`.env`、網路；第一次要 `pip install -r tests/requirements.txt`，詳見 README「跑測試」）。結果寫在 PR 說明裡。
 
 ## 檔案地圖
 
@@ -54,6 +54,8 @@ venv\Scripts\python.exe app.py   REM http://localhost:5000
 | `static/js/i18n.js`、`i18n-dict.js` | 中英切換。**新增畫面文字要同步補英文**；含數字的句子用 patterns |
 | `static/js/tour.js` | 網站導覽（7 步）；導覽文字的英文在 `i18n-dict.js` |
 | `static/css/theme.css`、`shell.css`、`pages.css` | 樣式都放在 `.v2` 範圍（新元素要包在 `<div class="v2">` 裡）。內容寬度全站 1280px。避免 `card`、`hint`、`mono`、`panel` 這類常見類別名稱，加前綴 |
+| `tests/` | **自動化測試**（Playwright 走瀏覽器、後端單元測試、Node 測試）。`python tests/run.py` 一個指令跑全部；伺服器由測試自己起、API 用固定回應模擬、不連網。截圖與暫存放 `tests/_out/`（不提交）。每支測試的說明在 `tests/README.md` |
+| `scripts/` | 安裝與檢查用的小工具：`install_torch.py`（挑 torch 版本）、`check_gemini_key.py`（檢查 Gemini 金鑰能不能用；會連網，不是測試） |
 | `models/keystroke/`、`models/website/` | 兩個模組的 pipeline 與權重（直接放在 repo 裡，**沒有使用 Git LFS**；最大的 `keystroke_cnn_v20.pth` 約 48 MB） |
 | `defenses/` | 防禦 A、B 的實作。`defenses/keystroke_defense/decoy_sounds/` 的 1007 個誘餌音 wav **要進 git**（`.gitignore` 對這個資料夾有例外，其他 wav 仍排除；不要把錄音檔放進去） |
 | `downloads/` | 桌面版安裝檔（`*.exe` 不進 git） |
@@ -93,6 +95,7 @@ venv\Scripts\python.exe app.py   REM http://localhost:5000
 2. 不該進版控的：`.env`、`*.bak*`、`*.wav`、`venv/`、`uploads_tmp/`、`_handoff/`、大型模型檔。
 3. 機密：在 diff 搜尋 `API_KEY`、`TOKEN`、`hf_`、`AIza`，有就立刻停下回報。
 4. 改到的 `.py` 跑 `python -m py_compile`。
+   改到畫面或行為的話，跑全部測試 `python tests/run.py`，並確認 `tests/` 有同步更新（見「絕對規則」的測試規則）。
 5. 競賽用詞：搜尋「購買、訂閱、價格、試用、下單」並列出位置（商業方案頁 `#v-enterprise` 例外，見下方）。
 6. 數字：畫面文字裡的實測數字逐一對照下方「已核實數字」。
 7. 對照 issue 驗收標準逐條說明；需要人用瀏覽器確認的，寫出要點哪裡、看什麼。
@@ -110,6 +113,11 @@ venv\Scripts\python.exe app.py   REM http://localhost:5000
 
 - **不准**：直接改或推 `main`、`git push --force`／`-f`、`git reset --hard`、`gh pr merge`、刪除不是你開的分支。合併一律由使用者在 GitHub 上做。
 - **機密**：不要讀、印出或提交 `.env`（裡面有 GEMINI_API_KEY、HF_TOKEN）。需要設定值時看 `.env.example`。
+- **測試（`tests/`，#78）**：
+  1. 改到畫面或行為的 PR，要同步更新 `tests/`（新增、修改，或刪掉已經不存在的功能的測試）。
+  2. 開 PR 前跑全部測試（`python tests/run.py`），把結果（幾個檔案、幾項通過、用時、有略過的項目）寫在 PR 說明。
+  3. 「本來就失敗」不是理由：要嘛修好，要嘛在 issue 說明原因並取得使用者同意暫時略過；同意的略過要寫在 PR。
+  4. 即使使用者說「做完直接合併」，也只開 PR，由使用者自己合併。
 - **不要產生 `*.bak` 備份檔**。git 就是備份。
 - **不保存使用者的輸入**：結果只放記憶體；錄音只暫存在伺服器記憶體、會自動刪除；log 不記錄辨識文字、按鍵、資源數值。
 - **鍵盤與網站分開評估。** 鍵盤有正確答案且至少 10 下按鍵時依字元正確率分級，其餘顯示「無法評估」與原因，不顯示正確率。網站用使用者選填的實際類別分級，依據一律標「模型信心（不是正確率）」。未選或不想回答時顯示「無法評估」，並提示「選擇實際類別後才能評估」。示範門檻統一放在 `static/js/risk.js`，改規則前先問。

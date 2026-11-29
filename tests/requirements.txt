@@ -1,0 +1,6 @@
+# Extra packages needed to run tests/ (the project packages are in the parent requirements.txt; install those first)
+# Usage: venv\Scripts\python.exe -m pip install -r tests\requirements.txt
+# Browser: if Google Chrome is installed you need nothing else; otherwise run once:  python -m playwright install chromium
+# Keep this file ASCII only: pip on Windows reads it with the system code page and fails on Chinese text.
+playwright>=1.45
+pypdf>=4.0
