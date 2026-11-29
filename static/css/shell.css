@@ -7,10 +7,26 @@ header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:15;backgroun
 .v2 .brand .bt{display:flex;flex-direction:column;line-height:1.15}
 .v2 .brand b{font-size:var(--fs-h3);font-weight:900;letter-spacing:.3px}
 .v2 .brand small{font-size:var(--fs-tag);color:var(--muted);letter-spacing:.5px}
-nav.main{display:flex;gap:2px;overflow-x:auto;max-width:100%;scrollbar-width:none}
+nav.main{--fs-nav:18px;--nav-underline:3px;display:flex;gap:6px;overflow-x:auto;max-width:100%;scrollbar-width:none}
 nav.main::-webkit-scrollbar{display:none}
-nav.main a{flex:none;display:inline-flex;align-items:center;min-height:40px;padding:0 13px;border-radius:999px;text-decoration:none;color:var(--muted);font-weight:500;font-size:var(--fs-sub);white-space:nowrap}
-@media(max-width:1100px){nav.main a{padding:0 10px}.v2 .brand small{letter-spacing:.1px}}   /* 字級放大後（#70）英文版頁首在 1024px 前後會擠到換行，收一點間距 */
+nav.main a{flex:none;display:inline-flex;align-items:center;min-height:48px;padding:0 20px;border-radius:999px;text-decoration:none;color:var(--muted);font-weight:600;font-size:var(--fs-nav);white-space:nowrap}
+@media(min-width:761px){
+  .v2 .top .wrap{flex-wrap:nowrap}
+  .v2 .top .brand,.v2 .top .hd-tools{flex:none}
+}
+@media(max-width:1180px){
+  nav.main{--fs-nav:17px}
+  nav.main a{padding:0 12px}
+}
+@media(max-width:1100px){.v2 .brand small{letter-spacing:.1px}}
+/* 窄版桌面的英文頁首保留品牌副標與導覽按鈕文字。 */
+@media(min-width:761px) and (max-width:1220px){
+  html[lang="en"] .v2 .top .wrap{
+    gap:clamp(6px,calc(6px + (100vw - 1024px) / 10),14px);
+    padding-inline:clamp(8px,calc(8px + (100vw - 1024px) / 10),20px);
+  }
+  html[lang="en"] .v2 .brand small{letter-spacing:-.35px}
+}
 nav.main a:hover{background:var(--surface-2);color:var(--ink)}
 nav.main a[aria-current="page"]{background:var(--teal-soft);color:var(--teal);font-weight:700}
 footer{border-top:1px solid var(--line);padding:26px 0;color:var(--muted);font-size:var(--fs-note)}
@@ -148,5 +164,6 @@ html[lang="en"] .v2 h1{letter-spacing:-.025em}
 /* 手機：語言按鈕（與之後的導覽按鈕）放在品牌那一列的右邊，選單獨佔下一列 */
 @media(max-width:760px){
 .v2 .top .hd-tools{order:2;margin-left:auto}
-.v2 .top nav.main{order:3;width:100%}
+.v2 .top nav.main{--nav-underline:2px;order:3;width:100%;gap:2px}
+nav.main a{min-height:40px;padding:0 10px;font-weight:500}
 }

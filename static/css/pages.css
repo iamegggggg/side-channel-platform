@@ -494,7 +494,7 @@
 }
 /* ===== 動態層（motion.js）：頁首捲動進度條、選單滑動底線 ===== */
 .v2 .sp-bar{position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--teal);transform:scaleX(0);transform-origin:0 50%;pointer-events:none}
-.v2 .nav-ink{position:absolute;left:0;bottom:0;height:2px;background:var(--teal);border-radius:2px;transition:transform .35s cubic-bezier(.3,.9,.3,1),width .35s cubic-bezier(.3,.9,.3,1);pointer-events:none}
+.v2 .nav-ink{position:absolute;left:0;bottom:0;height:var(--nav-underline);background:var(--teal);border-radius:2px;transition:transform .35s cubic-bezier(.3,.9,.3,1),width .35s cubic-bezier(.3,.9,.3,1);pointer-events:none}
 @media(prefers-reduced-motion:reduce){
 .v2 .nav-ink{transition:none}
 }
