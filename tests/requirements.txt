@@ -1,0 +1,5 @@
+# 跑 tests/ 額外需要的套件（專案本身的套件在上一層的 requirements.txt，要先裝好）
+# 用法：venv\Scripts\python.exe -m pip install -r tests\requirements.txt
+# 瀏覽器：有安裝 Google Chrome 就不用另外裝；沒有的話再執行  python -m playwright install chromium
+playwright>=1.45
+pypdf>=4.0

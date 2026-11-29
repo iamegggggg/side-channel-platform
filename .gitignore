@@ -27,6 +27,9 @@ uploads_tmp/*
 !uploads_tmp/.gitkeep
 defense_website_results.csv
 
+# ===== 測試輸出（python tests/run.py --shots 的截圖、暫存檔）=====
+tests/_out/
+
 # ===== 作業系統 =====
 .DS_Store
 Thumbs.db
