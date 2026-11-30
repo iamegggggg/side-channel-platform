@@ -45,7 +45,7 @@ venv\Scripts\python.exe tests\test_about.py           REM 直接跑單一檔案�
 | `test_detect_defense_isolation.py` | 偵測頁與防禦頁的結果互不相通、不寫入瀏覽器儲存、PDF 鈕送出的內容 |
 | `test_recording_ui.py` | 一鍵錄製的「刪除這次錄音」、10 分鐘自動刪除提示、離開網頁時刪除 |
 | `test_layout_ia.py` | 結果卡的資訊架構（風險區塊在卡裡）、全站寬度 1280px、左緣對齊、長段落寬度 |
-| `test_enterprise.py` | 商業方案頁：只檢查結構與關鍵字（標題、三個客群、四種收費方式、`#biz-*` 錨點、表單、後台構想、手機） |
+| `test_enterprise.py` | 商業方案頁：結構與關鍵字（標題、三個客群、四種收費方式、`#biz-*` 錨點、表單、手機）；IT 管理後台儀表板（#85）：展開捲動與焦點、各區塊、部門篩選、遠端開啟後數字更新、政策控制、狀態訊息、示範標示、斷點欄數、減少動態效果、不寫儲存不送 POST、英文版（含互動後動態文字）、手機 |
 | `test_competition_rules.py` | 競賽規則：商業方案頁以外沒有商品化用語（中英） |
 
 ### 後端與腳本
