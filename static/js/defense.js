@@ -440,16 +440,20 @@
     } catch (err) { pdfMsg.textContent = "產生報告失敗：" + err.message; }
     finally { pdfBusy = false; btn.textContent = label; renderPdfBtn(); }
   });
-  // ───────── 讓防禦常駐：下載桌面版（沒有安裝檔時顯示說明，不是 404）─────────
+  // 網站載入時查詢一次，供防禦頁和商業方案頁使用。
   async function checkAppInfo() {
-    const btn = $("df-cta-btn"), note = $("df-cta-note");
+    const btn = $("df-cta-btn"), note = $("df-cta-note"), link = $("biz-defense-download");
     try {
-      const d = await (await fetch("/api/defense/app-info")).json();
-      if (d && d.available) { btn.hidden = false; note.hidden = true; return; }
+      const response = await fetch("/api/defense/app-info");
+      if (response.ok && (await response.json())?.available) {
+        btn.hidden = false;
+        link.href = btn.getAttribute("href");
+        link.setAttribute("download", "");
+        return;
+      }
     } catch (_) { /* 查不到就當作沒有 */ }
-    btn.hidden = true;
-    note.hidden = false;
     note.textContent = "桌面版安裝檔目前還沒有提供（管理者需要把安裝檔放進伺服器的 downloads/ 資料夾）。";
+    note.hidden = false;
   }
 
   // ───────── 進入這一頁時 ─────────
