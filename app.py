@@ -946,14 +946,17 @@ _DEFENSE_CANDIDATES = [
 
 
 def _defense_download_file():
-    """回傳 downloads/ 內可供下載的防禦檔名；優先用慣用名稱，否則取資料夾第一個檔。"""
+    """優先使用慣用檔名，其次依檔名排序尋找可下載的安裝檔。"""
     for name in _DEFENSE_CANDIDATES:
         if os.path.isfile(os.path.join(DOWNLOADS_DIR, name)):
             return name
     if os.path.isdir(DOWNLOADS_DIR):
         for name in sorted(os.listdir(DOWNLOADS_DIR)):
-            p = os.path.join(DOWNLOADS_DIR, name)
-            if os.path.isfile(p) and not name.startswith("."):
+            if name.lower().startswith((".", "readme")):
+                continue
+            if os.path.splitext(name)[1].lower() not in {".exe", ".msi", ".zip"}:
+                continue
+            if os.path.isfile(os.path.join(DOWNLOADS_DIR, name)):
                 return name
     return None
 
