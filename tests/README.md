@@ -16,6 +16,7 @@ venv\Scripts\python.exe tests\test_about.py           REM 直接跑單一檔案�
 - 截圖預設不存；`python tests/run.py --shots` 才寫到 `tests/_out/`（已在 `.gitignore`）。
 - 測試資料都是合成的（假 WAV、假 CSV），不放金鑰、個資與使用者錄音。
 - **新增或修改測試**：共用的模擬回應在 `lib/detect_fx.py`、`lib/defense_fx.py`；啟動伺服器與瀏覽器用 `lib/harness.py` 的 `base()`、`launch(p)`。看 `test_faq.py` 這種短檔當範本。
+- **動畫與計時類的檢查不要看真實時間**（#83）：電腦忙的時候真實時間會拖長、瀏覽器主執行緒也會停頓，量「100ms 內走多遠」「固定等 400ms」這類寫法會偶發失敗。做法：① 用 `page.clock` 控制頁面時間。**只 `install()` 不會停住時間**（假時鐘仍跟著真實時間走），要 `install(time=…)` 之後立刻 `pause_at(…)`，時間才只在 `run_for()` 時前進（Python 版的時間單位是秒）；② 頁面狀態靠網路回應或真實計時（模擬 API、CSS 過渡、Web Animations）改變的，不要用固定的 `wait_for_timeout`，改等狀態成立（`aria-checked`、class、computed style），再往下；③ 不能放寬門檻了事。範例：`test_defense_wave.py`（停住的假時鐘＋固定亂數種子）、`test_news_scroll.py`（假時鐘一格 16ms 推進，驗位置曲線貼著緩動曲線）、`test_news_deck.py` 的 `until()`。
 - 版面類測試（卡片文字有沒有被截、換行）以 Noto Sans TC 為準；網站原本從 Google 載入，測試封鎖網路後只剩本機字型，沒裝的電腦會看到提醒，這類檢查的數字可能和實際網站不同。
 
 ## 每支測試在測什麼

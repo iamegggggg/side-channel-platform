@@ -1,5 +1,10 @@
-"""發牌時頁面跟著捲動並置中（1440×900、1280×720、390×844；第一次發牌、再發、切篩選、收牌、使用者中途打斷、減少動態效果）。"""
-import os, re, sys
+"""發牌時頁面跟著捲動並置中（1440×900、1280×720、390×844；第一次發牌、再發、切篩選、收牌、使用者中途打斷、減少動態效果）。
+
+捲動動畫是「依時間算位置」的（home.js autoScroll：緩動曲線 × 經過的時間），所以測試也用時間來驗：
+發牌的那一段把假時鐘停住、一格 16ms 往前推，量到的位置與電腦快慢完全無關（#83：原本量真實時間的 100ms 視窗速度，
+電腦忙時主執行緒停一下、下一格補跳，就被誤判成「一按就跳」）。檢查的是：從第一張飛出就開始捲、剛好在飛行結束時到位、
+整條位置曲線貼著緩動曲線、每一格的位移不超過緩動曲線的最大斜率；一次跳到底或完全不捲都會失敗。"""
+import os, re, sys, time
 from lib import *
 BASE = base()
 
@@ -28,9 +33,48 @@ def settled(pg, n, t=25000):
     pg.wait_for_function("n => { const s = [...document.querySelectorAll('#nd-grid .nd-slot')]; return s.length === n && s.every(x => x.classList.contains('floating')) }", arg=n, timeout=t)
 def collected(pg, t=20000): pg.wait_for_function("() => document.querySelectorAll('#nd-grid .nd-slot').length === 0", timeout=t)
 def reset_probe(pg): pg.evaluate("window.__tSlots = null; window.__ys = []")
-def open_home(b, w, h, **kw):
+FLIGHT = 1480   # 8 張：(8−1)×120+640 ms，home.js deal() 第一張飛出到最後一張落地；自動捲動也用這個長度
+def ease(k):    # home.js 的 easeInOutCubic
+    k = min(1, max(0, k)); return 4 * k ** 3 if k < 0.5 else 1 - (-2 * k + 2) ** 3 / 2
+
+def step_until(pg, ms_after_slots):
+    """假時鐘一格 16ms 往前推，推到「第一張牌加進頁面後」過了 ms_after_slots。回傳實際推了幾格。
+    每推一格也等真實時間過 16ms（只會等、不會趕）：牌的飛行是 Web Animations、手機的 scroll-snap 要在牌落地後才吸附，這兩個走真實時間，
+    假時鐘如果比真實時間快很多，捲動結束時牌還在半空中，吸附位置就會量錯。電腦忙時真實時間跑得比較快，只會讓牌更早落地，不影響結果。"""
+    t_real = time.time()
+    for n in range(1, 600):
+        pg.clock.run_for(16)
+        time.sleep(max(0, t_real + n * 0.016 - time.time()))
+        r = pg.evaluate("() => { const l = window.__ys[window.__ys.length - 1]; return [window.__tSlots, l ? l[0] : 0] }")
+        if r[0] is not None and r[1] - r[0] >= ms_after_slots: return n
+    raise AssertionError("假時鐘推了 600 格，牌還沒進頁面")
+
+def start_clocked(pg, sel):
+    """停住假時鐘後再按（用 JS click：頁面時間停住時，不靠頁面的計時器）。之後只有 step_until 會讓頁面時間前進。"""
+    reset_probe(pg); pg.evaluate("window.__from = [scrollY, document.getElementById('nd-grid').scrollLeft]")   # 按下去之前的位置（捲動若一次跳完，之後的第一個取樣就已經在終點了）
+    pg.clock.pause_at(pg.evaluate("Date.now()") / 1000 + 5)      # Python 版的時間單位是「秒」
+    pg.evaluate("s => document.querySelector(s).click()", sel)
+    # 牌堆縮到旁邊是 CSS 過渡（走真實時間）；等它真的結束再讓頁面時間前進，發牌時量到的牌位才是最終版面
+    t0 = time.time()
+    while pg.evaluate("document.getAnimations().filter(a => a instanceof CSSTransition && a.playState === 'running').length") and time.time() - t0 < 5: time.sleep(0.03)
+
+def deal_clocked(pg, sel):
+    """按下發牌，假時鐘推到捲動動畫結束後一點，再放開假時鐘讓牌的飛行（Web Animations，走真實時間）自己跑完。"""
+    start_clocked(pg, sel); step_until(pg, FLIGHT + 80); pg.clock.resume()
+
+def stable_y(pg):
+    """等原生的平滑捲動（滾輪、方向鍵）停下來：位置連續兩次相同。"""
+    last = None
+    for _ in range(60):
+        y = pg.evaluate("scrollY")
+        if y == last: return y
+        last = y; time.sleep(0.12)
+    return last
+
+def open_home(b, w, h, clock=True, **kw):
     ctx = b.new_context(viewport={"width": w, "height": h}, **kw); ctx.add_init_script(INIT)
     pg = ctx.new_page(); pg.errs = []; pg.on("pageerror", lambda e: pg.errs.append(str(e)))
+    if clock: pg.clock.install()   # 平時跟著真實時間走；要量捲動時才 pause_at 停住
     pg.goto(BASE); pg.wait_for_selector("#nd"); pg.wait_for_timeout(800)
     pg.evaluate("document.getElementById('nd-deck').scrollIntoView({block:'center'})"); pg.wait_for_timeout(500)
     return ctx, pg
@@ -48,21 +92,23 @@ def judge(tag, m):
 
 def timing(pg, tag, expect_travel=150):
     d = pg.evaluate("() => ({ts: window.__tSlots, ys: window.__ys})")
-    ts, ys = d["ts"], [(t, y, x) for t, y, x in d["ys"] if d["ts"] is not None and t >= d["ts"] - 1]
+    if d["ts"] is None: check(f"{tag}：有量到捲動取樣", False); return
+    ys = [(t - d["ts"], y, x) for t, y, x in d["ys"] if t >= d["ts"] - 1]     # 時間：以第一張牌加進頁面為 0（假時鐘的毫秒）
+    if ys: ys[0:0] = [(0, *pg.evaluate("window.__from"))]                      # 起點用「按下去之前」的位置
     if not ys: check(f"{tag}：有量到捲動取樣", False); return
-    y0, yf = ys[0][1], ys[-1][1]; travel = abs(yf - y0)
+    # 終點取「動畫結束那一格」的位置（飛行結束後頁面還可能因圖片載入等小幅位移，那不是捲動動畫的一部分）
+    ys = [(t, y, x) for t, y, x in ys if t <= FLIGHT + 80]
+    y0, yf = ys[0][1], next(y for t, y, x in ys if t >= FLIGHT + 16); travel = abs(yf - y0)
     if travel < expect_travel: info(f"{tag}：這次位移只有 {travel:.0f}px，略過同步檢查"); return
-    start = next((t - ts for t, y, x in ys if abs(y - y0) > 1), None)
-    arrive = next((t - ts for t, y, x in ys if abs(y - yf) <= 2), None)
-    big = 0                                                                                           # px/ms：用 100ms 以上的視窗量（單格受主執行緒卡頓影響，會量到假的尖峰）
-    for i, a in enumerate(ys):
-        j = next((k for k in range(i + 1, len(ys)) if ys[k][0] - a[0] >= 100), None)
-        if j is not None: big = max(big, abs(ys[j][1] - a[1]) / (ys[j][0] - a[0]))
-    peak = 1.5 * travel / 1480                                                                        # easeInOutCubic 的理論最大速度
+    start = next((t for t, y, x in ys if abs(y - y0) > 1), None)
+    arrive = next((t for t, y, x in ys if abs(y - yf) <= 2), None)
+    # 紀錄用的 rAF 比捲動的 rAF 先跑，所以每一格量到的是「上一格寫進去的位置」：和上一格時間的緩動值比
+    dev = max(abs(b_[1] - (y0 + (yf - y0) * ease(a_[0] / FLIGHT))) for a_, b_ in zip(ys, ys[1:]))     # 與緩動曲線的最大差
+    jump = max([abs(b_[1] - a_[1]) - 3 * travel * (b_[0] - a_[0]) / FLIGHT for a_, b_ in zip(ys, ys[1:])] or [0])   # 單格位移超出「曲線最大斜率 3×位移／時間」多少
     distinct = len(set(round(y) for _, y, _ in ys))
-    check(f"{tag}：從第一張飛出就開始捲（{start:.0f}ms 內）、最後一張落地時到位（{arrive:.0f}ms，預期約 1340–1480）、"
-          f"位移 {travel:.0f}px 分 {distinct} 格走完、100ms 視窗最大速度 {big:.2f}px/ms（理論最大 {peak:.2f}，不是一按就跳）",
-          start is not None and start < 350 and arrive is not None and 1100 <= arrive <= 1750 and distinct > 25 and big < 2.2 * peak + 0.2, (start, arrive, distinct, big, peak))
+    check(f"{tag}：從第一張飛出就開始捲（{start if start is None else round(start)}ms）、飛行結束前到位（{arrive if arrive is None else round(arrive)}ms，預期約 1250–1480）、"
+          f"位移 {travel:.0f}px 分 {distinct} 格走完、與緩動曲線最大差 {dev:.1f}px、單格位移沒超過曲線最大斜率（超出 {jump:.1f}px；不是一按就跳）",
+          start is not None and start < 350 and arrive is not None and 1100 <= arrive <= FLIGHT + 40 and distinct > 40 and dev <= 4 and jump <= 2, (start, arrive, distinct, dev, jump))
     # 單調（沒有來回）
     mono = all((b[1] - a[1]) * (yf - y0) >= -1.5 for a, b in zip(ys, ys[1:]))
     check(f"{tag}：捲動方向一致（沒有來回抖動）", mono)
@@ -74,13 +120,13 @@ with sync_playwright() as p:
         kw = dict(has_touch=True, is_mobile=True, device_scale_factor=2) if mobile else {}
         ctx, pg = open_home(b, w, h, **kw)
         # ── 第一次發牌 ──
-        reset_probe(pg); pg.click("#nd-first"); settled(pg, 8); pg.wait_for_timeout(300)
+        deal_clocked(pg, "#nd-first"); settled(pg, 8); pg.wait_for_timeout(300)
         m = pg.evaluate(METRICS, 0); judge(f"[{tag}] 第一次發牌", m); info(f"hb={m['hb']:.0f} vh={m['vh']} 批高={m['bot'] - m['top']:.0f} y={m['y']:.0f}/{m['max']:.0f}")
         timing(pg, f"[{tag}] 第一次發牌")
         pg.screenshot(path=f"{OUT}/{w}x{h}_deal1.png")
         if mobile: check(f"[{tag}] 手機：垂直置中那一排，橫向第一張在排的中央（差 {m['rowDx']:+.0f}px）", m["isRow"] and abs(m["rowDx"]) <= 20, m)
         # ── 再發 8 張 ──
-        reset_probe(pg); pg.click("#nd-more"); settled(pg, 16); pg.wait_for_timeout(300)
+        deal_clocked(pg, "#nd-more"); settled(pg, 16); pg.wait_for_timeout(300)
         m = pg.evaluate(METRICS, 8); judge(f"[{tag}] 再發 8 張", m); info(f"y={m['y']:.0f}/{m['max']:.0f}")
         timing(pg, f"[{tag}] 再發 8 張")
         if mobile:
@@ -88,8 +134,11 @@ with sync_playwright() as p:
             check(f"[{tag}] 手機：再發 8 張後橫向捲到這批第一張（差 {m['rowDx']:+.0f}px，scrollLeft={gl:.0f}）", m["isRow"] and abs(m["rowDx"]) <= 20 and gl > 200, m)
         if mobile:
             d = pg.evaluate("() => ({ts: window.__tSlots, ys: window.__ys})"); xs = [(t - d["ts"], x) for t, y, x in d["ys"] if t >= d["ts"]]
-            x0, xf = xs[0][1], xs[-1][1]; arrive = next(t for t, x in xs if abs(x - xf) <= 2); dist = len(set(round(x) for _, x in xs))
-            check(f"[{tag}] 手機：橫向也跟發牌同步（{x0:.0f}→{xf:.0f}px，{arrive:.0f}ms 到位，分 {dist} 格）", abs(xf - x0) > 1000 and 1100 <= arrive <= 1750 and dist > 25, (x0, xf, arrive, dist))
+            xs.insert(0, (0, pg.evaluate("window.__from")[1]))
+            xs = [(t, x) for t, x in xs if t <= FLIGHT + 80]
+            x0, xf = xs[0][1], next(x for t, x in xs if t >= FLIGHT + 16); arrive = next(t for t, x in xs if abs(x - xf) <= 2); dist = len(set(round(x) for _, x in xs))
+            xdev = max(abs(b_[1] - (x0 + (xf - x0) * ease(a_[0] / FLIGHT))) for a_, b_ in zip(xs, xs[1:]))
+            check(f"[{tag}] 手機：橫向也跟發牌同步（{x0:.0f}→{xf:.0f}px，{arrive:.0f}ms 到位，分 {dist} 格，與緩動曲線最大差 {xdev:.1f}px）", abs(xf - x0) > 1000 and 1100 <= arrive <= FLIGHT + 40 and dist > 40 and xdev <= 6, (x0, xf, arrive, dist, xdev))
         if not mobile:
             rows = pg.evaluate("""() => { const s = [...document.querySelectorAll('#nd-grid .nd-slot')].map(e => Math.round(e.getBoundingClientRect().top + scrollY)); const t1 = [...new Set(s.slice(0, 8))], t2 = [...new Set(s.slice(8))];
               const per = t => t.map(v => s.filter(x => x === v).length); return {t1: t1.length, t2: t2.length, shared: t1.filter(v => t2.includes(v)).length, per1: per(t1), per2: per(t2)} }""")
@@ -117,7 +166,7 @@ with sync_playwright() as p:
         pg.evaluate("""() => { const g = document.getElementById('nd-grid');
           new MutationObserver(ms => { for (const m of ms) if (m.type === 'attributes' && m.target.classList.contains('nd-slot') && !m.target.classList.contains('pending') && !m.target.__seen) {
             const t = m.target, idx = [...g.children].indexOf(t); if (idx !== 7) continue; t.__seen = true;
-            requestAnimationFrame(() => requestAnimationFrame(() => { const r = t.getBoundingClientRect(), d = document.getElementById('nd-deck').getBoundingClientRect(); window.__fly = {dist: Math.hypot((r.left + r.width / 2) - (d.left + d.width / 2), (r.top + r.height / 2) - (d.top + d.height / 2)), y: scrollY, y0: window.__y0}; })); } })
+            { const r = t.getBoundingClientRect(), d = document.getElementById('nd-deck').getBoundingClientRect(); window.__fly = {dist: Math.hypot((r.left + r.width / 2) - (d.left + d.width / 2), (r.top + r.height / 2) - (d.top + d.height / 2)), y: scrollY, y0: window.__y0}; } } })
             .observe(g, {attributes: true, subtree: true, attributeFilter: ['class']}); window.__y0 = scrollY; }""")
         pg.click("#nd-first"); settled(pg, 8)
         fl = pg.evaluate("window.__fly")
@@ -127,13 +176,14 @@ with sync_playwright() as p:
         def interrupt(kind):
             pg.click("#nd-collect"); collected(pg); pg.wait_for_timeout(1200)
             pg.evaluate("document.getElementById('nd').scrollIntoView({block:'start'})"); pg.wait_for_timeout(300)
-            pg.click("#nd-first"); pg.wait_for_function("document.querySelectorAll('#nd-grid .nd-slot').length > 0", timeout=5000); pg.wait_for_timeout(450)
+            start_clocked(pg, "#nd-first"); step_until(pg, 450)          # 假時鐘推到自動捲動走了 450ms：捲動還在進行中
             y_a = pg.evaluate("scrollY")
             if kind == "wheel": pg.mouse.move(w / 2, h / 2); pg.mouse.wheel(0, 40)
             elif kind == "key": pg.keyboard.press("ArrowDown")
             else: pg.touchscreen.tap(8, h - 8)
-            pg.wait_for_timeout(700); y1 = pg.evaluate("scrollY"); pg.wait_for_timeout(1500); y2 = pg.evaluate("scrollY")
-            settled(pg, 8)
+            pg.clock.run_for(700); y1 = stable_y(pg)                      # 之後頁面時間再走 700ms，再走 1500ms（共 2.2 秒，遠超過原本的 1.48 秒捲動）
+            pg.clock.run_for(1500); y2 = stable_y(pg)                     # 沒被打斷的話，這段時間內自動捲動會繼續走到底
+            pg.clock.resume(); settled(pg, 8)
             return y_a, y1, y2
         kinds = ("touch", "wheel", "key") if mobile else ("wheel", "key")
         for kind in kinds:
