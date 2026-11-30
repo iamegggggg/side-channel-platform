@@ -1189,6 +1189,53 @@ def chat_faq():
     return jsonify({"success": True, "count": len(items), "faq": items})
 
 
+def _chat_error_kind(exc):
+    http_status = getattr(exc, "code", None) or getattr(exc, "status_code", None)
+    status = getattr(exc, "status", None)
+    payload = getattr(exc, "details", None)
+    if isinstance(payload, dict):
+        payload = payload.get("error", payload)
+    details = payload.get("details") if isinstance(payload, dict) else None
+    invalid_key = "API_KEY_INVALID"
+    if http_status in (401, 403) or status == invalid_key or (
+        isinstance(details, list) and any(isinstance(item, dict) and item.get("reason") == invalid_key for item in details)
+    ):
+        return "key", http_status
+    if http_status == 429 or status == "RESOURCE_EXHAUSTED":
+        return "quota", http_status
+    if http_status == 404 or (isinstance(http_status, int) and 500 <= http_status < 600):
+        return "unavailable", http_status
+    if isinstance(exc, (ConnectionError, TimeoutError)):
+        return "network", http_status
+    try:
+        from httpx import TransportError
+    except ImportError:
+        return "unknown", http_status
+    return ("network" if isinstance(exc, TransportError) else "unknown"), http_status
+
+
+def _chat_failure(code, exc=None, *, hint=""):
+    hints = {
+        "key": "請檢查 .env 的 Gemini 金鑰設定，或執行 python scripts/check_gemini_key.py。",
+        "quota": "請檢查 Gemini 的配額與用量。",
+        "network": "請檢查伺服器與 AI 服務的連線。",
+        "unavailable": "請檢查 CHAT_MODEL 與 CHAT_MODEL_FALLBACKS 的設定。",
+    }
+    diagnostic = f"皮可問答失敗（{code}）{hint or hints.get(code, '')}"
+    if exc is None:
+        app.logger.warning("%s", diagnostic)
+    else:
+        _log_error_location(diagnostic, exc)
+
+    if code == "quota":
+        message = "現在問的人太多了，請稍後再試。"
+        status = 429
+    else:
+        message = "皮可暫時連不上 AI 服務，你可以先點下面的常見問題，或稍後再問一次。"
+        status = 500 if code == "unknown" else 503
+    return jsonify({"success": False, "error": message, "code": code}), status
+
+
 @app.route("/api/chat/ask", methods=["POST"])
 def chat_ask():
     data = request.get_json(force=True, silent=True) or {}
@@ -1204,11 +1251,7 @@ def chat_ask():
     # 也相容官方 SDK 慣用的 GOOGLE_API_KEY。
     api_key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
     if not api_key:
-        return jsonify({
-            "success": False,
-            "error": "尚未設定 GEMINI_API_KEY。請複製 .env.example 為 .env，"
-                     "填入你的 Google Gemini API 金鑰後重新啟動伺服器。",
-        }), 400
+        return _chat_failure("key")
 
     try:
         from google import genai
@@ -1246,37 +1289,21 @@ def chat_ask():
             max_output_tokens=2048,
         )
 
-        def _is_transient(err):
-            # 503/429/500 以及「連線被切斷 / 逾時」這類都是暫時性錯誤，重試常常就會好
-            code = getattr(err, "code", None) or getattr(err, "status_code", None)
-            s = str(err)
-            cls = err.__class__.__name__
-            return code in (429, 500, 502, 503, 504) or any(
-                k in s
-                for k in ("503", "502", "504", "UNAVAILABLE", "overloaded", "high demand",
-                          "RESOURCE_EXHAUSTED", "INTERNAL", "500",
-                          "Server disconnected", "disconnected", "reset by peer",
-                          "Connection reset", "connection reset", "ConnectionError",
-                          "RemoteProtocolError", "EOF occurred",
-                          "timed out", "timeout", "Timeout", "Read timed out",
-                          "Temporary failure in name resolution")
-            ) or cls in ("RemoteProtocolError", "ConnectError", "ConnectTimeout",
-                         "ReadTimeout", "ReadError", "WriteError", "PoolTimeout",
-                         "ConnectionError", "NetworkError", "ServerError")
-
         resp = None
         last_err = None
+        last_kind = "unknown"
         for m in models_to_try:
             for attempt in range(3):  # 每個模型最多試 3 次
                 try:
                     resp = client.models.generate_content(
                         model=m, contents=contents, config=cfg
                     )
-                    last_err = None
+                    last_err, last_kind = None, "unknown"
                     break
                 except Exception as call_err:  # noqa: BLE001
                     last_err = call_err
-                    if _is_transient(call_err) and attempt < 2:
+                    last_kind, http_status = _chat_error_kind(call_err)
+                    if last_kind in ("quota", "network", "unavailable") and http_status != 404 and attempt < 2:
                         _time.sleep(1.2 * (attempt + 1))  # 1.2s → 2.4s 退避後重試
                         continue
                     break  # 非暫時性錯誤，或已用完重試 → 換下一個模型
@@ -1284,12 +1311,7 @@ def chat_ask():
                 break
 
         if resp is None:
-            if last_err is not None and _is_transient(last_err):
-                return jsonify({
-                    "success": False,
-                    "error": "皮可現在忙線中（AI 服務暫時滿載），請過幾秒再問一次 🙏",
-                }), 503
-            raise last_err if last_err else RuntimeError("AI 服務沒有回應")
+            return _chat_failure(last_kind, last_err)
 
         # resp.text 在被安全機制擋下或沒有文字時可能為 None 或丟例外，這裡保險處理
         answer = ""
@@ -1301,13 +1323,11 @@ def chat_ask():
             answer = "（皮可暫時想不出回答，再問一次看看？）"
         return jsonify({"success": True, "answer": answer})
 
-    except ImportError:
-        return jsonify({
-            "success": False,
-            "error": "尚未安裝 google-genai 套件，請執行 pip install google-genai（或 pip install -r requirements.txt）。",
-        }), 500
-    except Exception as e:  # noqa: BLE001
-        return jsonify({"success": False, "error": f"呼叫 AI 服務時發生錯誤：{e}"}), 500
+    except ImportError as exc:
+        return _chat_failure("unknown", exc, hint="請確認已安裝 requirements.txt 裡的 google-genai。")
+    except Exception as exc:  # noqa: BLE001
+        kind, _ = _chat_error_kind(exc)
+        return _chat_failure(kind, exc)
 
 
 def _log_torch_status():
