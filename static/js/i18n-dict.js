@@ -594,7 +594,6 @@ window.SCA_I18N_DATA = {
     "收到按鍵事件 CSV 了，再加上對應的音訊就能一起辨識。": "Keystroke-events CSV received — add the matching audio and both can be recognized together.",
     "沒有回應": "No response",
     "資源錄製發生錯誤": "A resource recording error occurred",
-    "皮可暫時回答不出來。": "Pico can't answer right now.",
     "找不到麥克風": "no microphone found",
     "缺少套件": "missing packages",
     "無法解碼這個音訊檔": "This audio file could not be decoded",
@@ -614,9 +613,8 @@ window.SCA_I18N_DATA = {
     "防禦 B 沒有音量可以調整": "Defense B has no volume to adjust",
     "問題不能是空的": "The question can't be empty",
     "問題太長了，請縮短一點再問皮可": "The question is too long — please shorten it before asking Pico",
-    "皮可現在忙線中（AI 服務暫時滿載），請過幾秒再問一次 🙏": "Pico is busy right now (the AI service is temporarily full) — please ask again in a few seconds 🙏",
-    "尚未設定 GEMINI_API_KEY。請複製 .env.example 為 .env，填入你的 Google Gemini API 金鑰後重新啟動伺服器。": "GEMINI_API_KEY is not set. Copy .env.example to .env, enter your Google Gemini API key, and restart the server.",
-    "尚未安裝 google-genai 套件，請執行 pip install google-genai（或 pip install -r requirements.txt）。": "The google-genai package is not installed. Run pip install google-genai (or pip install -r requirements.txt).",
+    "皮可暫時連不上 AI 服務，你可以先點下面的常見問題，或稍後再問一次。": "Pico can't reach the AI service right now. Try a frequently asked question below or ask again later.",
+    "現在問的人太多了，請稍後再試。": "Too many people are asking questions right now. Please try again later.",
     "我是皮可！帶你逛一圈：這個網站會讓你親眼看到，打字聲和電腦的資源使用怎麼洩漏你在做什麼。": "I'm Pico! Let me show you around: this site lets you see for yourself how typing sounds and your computer's resource usage give away what you're doing.",
     "上傳音訊或 CSV，我會分析攻擊者能讀出多少。一鍵錄製請在電腦上使用。": "Upload audio or a CSV and I'll analyze how much an attacker can read. One-click recording is for computers only.",
   },
@@ -742,7 +740,6 @@ window.SCA_I18N_DATA = {
       [/^語言模型語意還原未啟用（(.+)）$/, function (_, a) { return "Language-model sentence restoration is off (" + a.split("，").map(function (x) { return x.indexOf("載入失敗：") === 0 ? "failed to load: " + x.slice(5) : tr(x); }).join(", ") + ")"; }],
       [/^產生報告時發生錯誤：(.+)$/, function (_, a) { return "An error occurred while generating the report: " + a; }],
       [/^未知的防禦代號：(.+)$/, function (_, a) { return "Unknown defense id: " + a; }],
-      [/^呼叫 AI 服務時發生錯誤：(.+)$/, function (_, a) { return "An error occurred while calling the AI service: " + a; }],
       /* 沒有漢字、只有全形空白或標點的字串：把全形空白換成一般空白 */
       [/^[^一-鿿]*[　][^一-鿿]*$/, function (s) { return s.replace(/　/g, "  "); }]
     ];
