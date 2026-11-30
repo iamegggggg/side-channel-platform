@@ -1,4 +1,4 @@
-// 商業方案頁的角色導覽、示範表單與 IT 管理後台。
+// 商業方案頁的角色導覽、示範表單與 IT 管理後台（#85：儀表板示範，全部是示範資料，不存任何東西、不呼叫 API）。
 (function () {
   "use strict";
   const page = document.getElementById("v-enterprise");
@@ -109,13 +109,137 @@
   toggle.addEventListener("click", () => {
     const open = consoleBox.hidden;
     setConsole(open);
-    if (open) reveal(consoleBox);
+    if (open) {
+      // 展開鈕在右欄、後台在兩欄下方：捲到後台開頭，焦點移到後台標題（讀屏會從標題開始念）。
+      reveal(consoleBox);
+      $("ent-title").focus({ preventScroll: true });
+    }
   });
   $("ent-close").addEventListener("click", () => {
     setConsole(false);
     reveal(toggle);
     toggle.focus({ preventScroll: true });
   });
+
+  // ── 後台儀表板（示範）：資料都是虛構的，只存在這個頁面的記憶體裡 ──
+  const DEPT = { rd: "研發部", sa: "業務部", ad: "行政部" };
+  const devices = [
+    { id: "RD-PC-014", dept: "rd", a: true, b: true, seen: "2 分鐘前" },
+    { id: "RD-PC-022", dept: "rd", a: true, b: false, seen: "5 分鐘前" },
+    { id: "RD-NB-031", dept: "rd", a: true, b: true, seen: "1 分鐘前" },
+    { id: "SA-NB-003", dept: "sa", a: false, b: false, seen: "12 分鐘前" },
+    { id: "SA-NB-007", dept: "sa", a: true, b: true, seen: "3 天前", offline: true },
+    { id: "SA-NB-011", dept: "sa", a: false, b: true, seen: "8 分鐘前" },
+    { id: "AD-PC-002", dept: "ad", a: false, b: false, seen: "20 分鐘前" },
+    { id: "AD-PC-005", dept: "ad", a: true, b: true, seen: "4 分鐘前" },
+  ];
+  let dept = "all";
+  const statusLine = $("ent-status");
+  const devBody = $("ent-dev-body");
+
+  function say(text) {
+    // 先清空再寫入，同一句話連按兩次，讀屏也會再念一次。
+    statusLine.textContent = "";
+    statusLine.textContent = text;
+  }
+  function node(tag, className, text) {
+    const el = document.createElement(tag);
+    if (className) el.className = className;
+    if (text != null) el.textContent = text;
+    return el;
+  }
+  function stateOf(d) {
+    if (d.offline) return ["ent-st-idle", "離線"];
+    if (d.a && d.b) return ["ok", "已防護"];
+    if (d.a || d.b) return ["part", "部分防護"];
+    return ["no", "未防護"];
+  }
+  function onOff(value) {
+    return node("span", value ? "ent-on" : "ent-off", value ? "開啟" : "關閉");
+  }
+  function withSmall(parent, value, unit) {
+    parent.textContent = "";
+    parent.append(String(value));
+    parent.append(node("small", "", unit));
+  }
+
+  function renderDashboard(flashId) {
+    const rows = devices.filter((d) => dept === "all" || d.dept === dept);
+    devBody.textContent = "";
+    for (const d of rows) {
+      const [cls, label] = stateOf(d);
+      const tr = node("tr");
+      if (d.id === flashId) tr.className = "ent-flash";
+      const first = node("td", "ent-dev", d.id);
+      first.append(node("small", "", DEPT[d.dept]));
+      const st = node("td");
+      st.append(node("span", "st " + cls, label));
+      const act = node("td", "ent-act");
+      if (!d.offline && !(d.a && d.b)) {
+        // 結尾的零寬字元（​）讓這個字串和首頁對照表的欄位標題「開啟防護」（英文 With defense）在字典裡是不同的鍵，
+        // 才能各自翻成英文（見 i18n-dict.js）。畫面上看不到。
+        const fix = node("button", "btn mini", "開啟防護​");
+        fix.type = "button";
+        fix.dataset.fix = d.id;
+        act.append(fix);
+      }
+      const a = node("td"); a.append(onOff(d.a));
+      const b = node("td"); b.append(onOff(d.b));
+      tr.append(first, a, b, node("td", "ent-seen", d.seen), st, act);
+      devBody.append(tr);
+      if (d.id === flashId) { tr.tabIndex = -1; tr.focus({ preventScroll: true }); }
+    }
+    $("ent-dev-count").textContent = rows.length + " 台";
+
+    const live = devices.filter((d) => !d.offline);
+    const full = live.filter((d) => d.a && d.b).length;
+    const none = live.filter((d) => !d.a && !d.b).length;
+    const part = live.length - full - none;
+    withSmall($("ent-k-cov"), full, "/ " + devices.length + " 台");
+    $("ent-k-covbar").style.width = (full / devices.length * 100) + "%";
+    withSmall($("ent-k-no"), none, "台");
+    $("ent-k-nosub").textContent = part ? "另有 " + part + " 台部分防護" : "沒有部分防護的裝置";
+    const offline = devices.length - live.length;
+    $("ent-online").textContent = live.length + " 台在線・" + offline + " 台離線";
+  }
+
+  const volume = $("ent-p-vol");
+  function syncVolume() {
+    $("ent-p-volv").textContent = volume.value + "%";
+    volume.style.setProperty("--ent-v", ((volume.value - volume.min) / (volume.max - volume.min) * 100) + "%");
+  }
+  volume.addEventListener("input", syncVolume);
+
+  consoleBox.addEventListener("click", (event) => {
+    const button = event.target.closest("button");
+    if (!button) return;
+    if (button.dataset.dept) {
+      dept = button.dataset.dept;
+      for (const other of button.parentNode.children) other.setAttribute("aria-pressed", String(other === button));
+      renderDashboard();
+    } else if (button.dataset.fix) {
+      const device = devices.find((d) => d.id === button.dataset.fix);
+      device.a = true; device.b = true; device.seen = "剛剛";
+      renderDashboard(device.id);
+      say("示範：已遠端開啟 " + device.id + " 的防禦 A、B。");
+    } else if (button.closest(".ent-lvl")) {
+      for (const other of button.parentNode.children) other.setAttribute("aria-pressed", String(other === button));
+    } else if (button.getAttribute("role") === "switch") {
+      button.setAttribute("aria-checked", String(button.getAttribute("aria-checked") !== "true"));
+    } else if (button.id === "ent-export") {
+      say("示範版不產生月報 PDF。");
+    } else if (button.id === "ent-remind") {
+      say("示範：已寄送提醒給 3 個部門中尚未完成的員工。");
+    } else if (button.id === "ent-apply") {
+      const online = devices.filter((d) => !d.offline).length;
+      const offline = devices.length - online;
+      say(offline
+        ? "示範：政策已套用到 " + online + " 台在線裝置（離線的 " + offline + " 台會在下次連線時套用）。"
+        : "示範：政策已套用到 " + online + " 台在線裝置。");
+    }
+  });
+  renderDashboard();
+  syncVolume();
 
   page.addEventListener("click", (event) => {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;

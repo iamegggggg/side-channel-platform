@@ -357,59 +357,129 @@
           </section>
 
           <section id="biz-for-biz" class="biz-audience biz-company">
-            <div class="biz-side biz-reveal">
-              <span class="biz-number" aria-hidden="true">03</span>
-              <span class="biz-kicker">給企業</span>
-              <h2>你們會議室裡的打字聲，正在洩漏什麼？</h2>
-              <p>先替辦公環境做一次旁通道健檢，用實測數據呈現風險；再以 SCA-Defense 企業版集中部署防護，並持續回報成效。</p>
-              <div class="row"><a class="btn biz-audience-cta" href="#biz-contact" data-biz-role="biz">申請 30 天試用 →</a></div>
+            <div class="biz-company-main">
+              <div class="biz-side biz-reveal">
+                <span class="biz-number" aria-hidden="true">03</span>
+                <span class="biz-kicker">給企業</span>
+                <h2>你們會議室裡的打字聲，正在洩漏什麼？</h2>
+                <p>先替辦公環境做一次旁通道健檢，用實測數據呈現風險；再以 SCA-Defense 企業版集中部署防護，並持續回報成效。</p>
+                <div class="row"><a class="btn biz-audience-cta" href="#biz-contact" data-biz-role="biz">申請 30 天試用 →</a></div>
+              </div>
+              <div class="biz-company-detail stack">
+                <h3 class="biz-subhead">導入流程</h3>
+                <ol class="biz-timeline">
+                  <li class="biz-reveal"><div><h4>環境健檢</h4><p>到會議室與辦公區實測，交出風險報告。</p></div></li>
+                  <li class="biz-reveal"><div><h4>部門試點</h4><p>一個部門安裝 30 天，前後重測比對。</p></div></li>
+                  <li class="biz-reveal"><div><h4>全面部署</h4><p>IT 從管理後台批次安裝、統一設定政策。</p></div></li>
+                  <li class="biz-reveal"><div><h4>持續回報</h4><p>每月防護報告與員工訓練完成率。</p></div></li>
+                </ol>
+                <h3 class="biz-subhead">IT 管理後台（構想畫面）</h3>
+                <div><button class="btn" type="button" id="ent-toggle" aria-expanded="false" aria-controls="ent-console">展開後台構想 ↓</button></div>
+              </div>
             </div>
-            <div class="biz-company-detail stack">
-              <h3 class="biz-subhead">導入流程</h3>
-              <ol class="biz-timeline">
-                <li class="biz-reveal"><div><h4>環境健檢</h4><p>到會議室與辦公區實測，交出風險報告。</p></div></li>
-                <li class="biz-reveal"><div><h4>部門試點</h4><p>一個部門安裝 30 天，前後重測比對。</p></div></li>
-                <li class="biz-reveal"><div><h4>全面部署</h4><p>IT 從管理後台批次安裝、統一設定政策。</p></div></li>
-                <li class="biz-reveal"><div><h4>持續回報</h4><p>每月防護報告與員工訓練完成率。</p></div></li>
-              </ol>
-              <h3 class="biz-subhead">IT 管理後台（構想畫面）</h3>
-              <div><button class="btn" type="button" id="ent-toggle" aria-expanded="false" aria-controls="ent-console">展開後台構想 ↓</button></div>
-              <div class="biz-console stack" id="ent-console" hidden>
-                <div class="row" style="justify-content:space-between;align-items:center">
-                  <h4>SCA-Defense 企業版</h4>
-                  <button class="btn mini" type="button" id="ent-close">收合管理後台</button>
+
+            <div class="ent-console" id="ent-console" role="region" aria-labelledby="ent-title" hidden>
+              <header class="ent-bar">
+                <div class="ent-brand">
+                  <span class="ent-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg></span>
+                  <div>
+                    <h4 id="ent-title" tabindex="-1">SCA-Defense 企業管理後台<span class="tag">示範</span></h4>
+                    <p>IT 在這裡看全公司的防護狀態</p>
+                  </div>
                 </div>
+                <div class="ent-bar-actions">
+                  <button class="btn" type="button" id="ent-export"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>匯出月報 PDF</button>
+                  <button class="btn" type="button" id="ent-close">收合管理後台</button>
+                </div>
+              </header>
+
+              <div class="ent-body">
                 <p class="notice">示範資料：以下裝置、告警與訓練數字皆為虛構，用來展示規劃中的後台功能。</p>
-                <div class="biz-console-metrics">
-                  <div class="kpi"><span class="muted">防護覆蓋率</span><b>6 / 8 台</b></div>
-                  <div class="kpi"><span class="muted">本週麥克風告警</span><b>3 次</b></div>
-                  <div class="kpi"><span class="muted">未防護裝置</span><b>2 台</b></div>
-                  <div class="kpi"><span class="muted">訓練完成率</span><b>57%</b></div>
+                <p class="ent-status" id="ent-status" role="status" aria-live="polite"></p>
+
+                <div class="ent-kpis">
+                  <div class="ent-kpi ent-k-teal"><span class="ent-lab"><i class="ent-dot"></i>完整防護裝置</span><b id="ent-k-cov"></b><div class="ent-mbar"><i id="ent-k-covbar"></i></div></div>
+                  <div class="ent-kpi ent-k-clay"><span class="ent-lab"><i class="ent-dot"></i>本週麥克風存取告警</span><b>1<small>次</small></b><span class="ent-sub">已自動啟動遮蔽</span></div>
+                  <div class="ent-kpi ent-k-warn"><span class="ent-lab"><i class="ent-dot"></i>未防護裝置</span><b id="ent-k-no"></b><span class="ent-sub" id="ent-k-nosub"></span></div>
+                  <div class="ent-kpi ent-k-blue"><span class="ent-lab"><i class="ent-dot"></i>員工訓練完成率</span><b>57<small>%</small></b><span class="ent-sub">目標 80%</span></div>
                 </div>
-                <div class="biz-console-chart" aria-hidden="true">
-                  <i style="--biz-bar:40%"></i><i style="--biz-bar:62%"></i><i style="--biz-bar:48%"></i>
-                  <i style="--biz-bar:80%"></i><i style="--biz-bar:56%"></i><i style="--biz-bar:70%"></i>
-                  <i style="--biz-bar:90%"></i>
+
+                <div class="ent-grid">
+                  <section class="ent-card" aria-labelledby="ent-h-dev">
+                    <div class="ent-card-h">
+                      <h5 id="ent-h-dev">裝置狀態<span class="ent-count" id="ent-dev-count"></span></h5>
+                      <div class="ent-seg" role="group" aria-label="依部門篩選">
+                        <button type="button" data-dept="all" aria-pressed="true">全部</button>
+                        <button type="button" data-dept="rd" aria-pressed="false">研發部</button>
+                        <button type="button" data-dept="sa" aria-pressed="false">業務部</button>
+                        <button type="button" data-dept="ad" aria-pressed="false">行政部</button>
+                      </div>
+                    </div>
+                    <div class="ent-tablebox" tabindex="0" role="region" aria-label="裝置清單">
+                      <table class="ent-table">
+                        <thead><tr><th scope="col">裝置</th><th scope="col">防禦 A・打字聲遮蔽</th><th scope="col">防禦 B・資源掩護</th><th scope="col">最後回報</th><th scope="col">狀態</th><th scope="col">操作</th></tr></thead>
+                        <tbody id="ent-dev-body"></tbody>
+                      </table>
+                    </div>
+                  </section>
+
+                  <div class="ent-side">
+                    <section class="ent-card" aria-labelledby="ent-h-alert">
+                      <div class="ent-card-h"><h5 id="ent-h-alert">最新告警</h5><span class="ent-legend">今天</span></div>
+                      <ul class="ent-alerts">
+                        <li class="ent-a-hi"><span class="ent-ai" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></span><div><b>麥克風被存取</b><span class="ent-meta"><span class="ent-id">RD-PC-022</span><span>會議軟體</span><span>已自動啟動遮蔽</span></span><time>10:42</time></div></li>
+                        <li class="ent-a-mid"><span class="ent-ai" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span><div><b>偵測到監測工具</b><span class="ent-meta"><span class="ent-id">SA-NB-003</span><span>LibreHardwareMonitor</span></span><time>09:58</time></div></li>
+                        <li class="ent-a-lo"><span class="ent-ai" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z"/><path d="M4 4l16 16"/></svg></span><div><b>防護被使用者關閉</b><span class="ent-meta"><span class="ent-id">AD-PC-002</span><span>行政部</span></span><time>09:12</time></div></li>
+                      </ul>
+                    </section>
+                    <section class="ent-card" aria-labelledby="ent-h-train">
+                      <div class="ent-card-h"><h5 id="ent-h-train">教育訓練：偵探遊戲完成率</h5><span class="ent-legend">直線＝目標 80%</span></div>
+                      <div class="ent-train">
+                        <div class="ent-tr-row"><div class="ent-tl"><span>研發部</span><b>72%</b></div><div class="ent-tbar ent-goal"><i style="width:72%"></i></div></div>
+                        <div class="ent-tr-row"><div class="ent-tl"><span>業務部</span><b>41%</b></div><div class="ent-tbar ent-goal ent-low"><i style="width:41%"></i></div></div>
+                        <div class="ent-tr-row"><div class="ent-tl"><span>行政部</span><b>58%</b></div><div class="ent-tbar ent-goal ent-low"><i style="width:58%"></i></div></div>
+                      </div>
+                      <div class="ent-foot"><button class="btn" type="button" id="ent-remind">提醒未完成的員工</button><span class="ent-muted">低於目標的部門以黃色標示</span></div>
+                    </section>
+                  </div>
                 </div>
-                <div class="tablebox" tabindex="0" role="region" aria-label="裝置清單">
-                  <table class="dev">
-                    <thead><tr><th>裝置</th><th>部門</th><th>打字聲遮蔽</th><th>資源掩護</th><th>狀態</th></tr></thead>
-                    <tbody>
-                      <tr><td class="v2-mono">RD-PC-014</td><td>研發部</td><td>開啟</td><td>開啟</td><td><span class="st ok">已防護</span></td></tr>
-                      <tr><td class="v2-mono">RD-NB-031</td><td>研發部</td><td>開啟</td><td>關閉</td><td><span class="st part">部分防護</span></td></tr>
-                      <tr><td class="v2-mono">SA-NB-003</td><td>業務部</td><td>關閉</td><td>關閉</td><td><span class="st no">未防護</span></td></tr>
-                      <tr><td class="v2-mono">AD-PC-002</td><td>行政部</td><td>開啟</td><td>開啟</td><td><span class="st ok">已防護</span></td></tr>
-                    </tbody>
-                  </table>
-                </div>
+
+                <section class="ent-card" aria-labelledby="ent-h-pol">
+                  <div class="ent-card-h"><h5 id="ent-h-pol">防禦政策</h5><span class="ent-legend">政策會套用到所有在線裝置</span></div>
+                  <div class="ent-pol">
+                    <div class="ent-field">
+                      <label for="ent-p-when">打字聲遮蔽啟動條件</label>
+                      <select id="ent-p-when"><option>僅在有程式使用麥克風時</option><option>開機後一直開啟</option><option>只在視訊會議軟體執行時</option></select>
+                    </div>
+                    <div class="ent-field">
+                      <span class="ent-fl"><label for="ent-p-vol">誘餌聲音量上限</label><output id="ent-p-volv" for="ent-p-vol">40%</output></span>
+                      <div class="ent-rng"><input id="ent-p-vol" type="range" min="10" max="100" step="5" value="40"></div>
+                    </div>
+                    <div class="ent-field">
+                      <span class="ent-fl">資源掩護強度</span>
+                      <div class="ent-lvl" role="group" aria-label="資源掩護強度">
+                        <button type="button" aria-pressed="false">低</button><button type="button" aria-pressed="true">中</button><button type="button" aria-pressed="false">高</button>
+                      </div>
+                    </div>
+                    <div class="ent-field">
+                      <span class="ent-fl">員工權限</span>
+                      <div class="ent-sw-row">
+                        <b>禁止員工自行關閉</b>
+                        <button class="switch" id="ent-p-lock" type="button" role="switch" aria-checked="true" aria-label="禁止員工自行關閉防護"></button>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="ent-foot"><button class="btn primary" type="button" id="ent-apply">套用到所有在線裝置</button><span class="ent-muted" id="ent-online"></span></div>
+                </section>
               </div>
-              <div class="biz-faq stack">
-                <h3 class="biz-subhead">導入前，IT 最常問的問題</h3>
-                <details class="faq"><summary>誘餌按鍵聲會吵到同事嗎？</summary><p>規劃為只在偵測到有程式使用麥克風時才啟動，音量上限由 IT 統一設定，麥克風不再被使用就停止。</p></details>
-                <details class="faq"><summary>開視訊會議時怎麼辦？</summary><p>視訊會議正是風險較高的情境：研究顯示，從 Zoom 錄音也能辨識打字內容（Harrison 等人，2023）。防禦 A 在會議中的效果我們還沒實測，因為會議軟體的回音消除可能會濾掉誘餌聲，對方也可能聽得到。規劃中的做法是讓使用者或 IT 決定會議期間是否開啟，並在部門試點時實測效果。</p></details>
-                <details class="faq"><summary>會拖慢電腦或佔用頻寬嗎？</summary><p>資源掩護設計成以低優先度在背景執行；實際對效能的影響，會在部門試點時實測後公布。</p></details>
-                <details class="faq"><summary>員工的打字內容會被上傳嗎？</summary><p>不會。偵測與防護都在本機完成，平台不蒐集、不上傳打字內容；管理後台只回報防護狀態與告警事件，不含輸入內容。</p></details>
-              </div>
+            </div>
+
+            <div class="biz-faq stack">
+              <h3 class="biz-subhead">導入前，IT 最常問的問題</h3>
+              <details class="faq"><summary>誘餌按鍵聲會吵到同事嗎？</summary><p>規劃為只在偵測到有程式使用麥克風時才啟動，音量上限由 IT 統一設定，麥克風不再被使用就停止。</p></details>
+              <details class="faq"><summary>開視訊會議時怎麼辦？</summary><p>視訊會議正是風險較高的情境：研究顯示，從 Zoom 錄音也能辨識打字內容（Harrison 等人，2023）。防禦 A 在會議中的效果我們還沒實測，因為會議軟體的回音消除可能會濾掉誘餌聲，對方也可能聽得到。規劃中的做法是讓使用者或 IT 決定會議期間是否開啟，並在部門試點時實測效果。</p></details>
+              <details class="faq"><summary>會拖慢電腦或佔用頻寬嗎？</summary><p>資源掩護設計成以低優先度在背景執行；實際對效能的影響，會在部門試點時實測後公布。</p></details>
+              <details class="faq"><summary>員工的打字內容會被上傳嗎？</summary><p>不會。偵測與防護都在本機完成，平台不蒐集、不上傳打字內容；管理後台只回報防護狀態與告警事件，不含輸入內容。</p></details>
             </div>
           </section>
 

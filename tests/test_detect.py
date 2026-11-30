@@ -282,7 +282,7 @@ with sync_playwright() as p:
     for v in ("home", "game", "defense", "enterprise", "detect"):
         pg.goto(BASE + "#" + v); pg.wait_for_timeout(350)
     pg.goto(BASE + "#defense"); pg.wait_for_timeout(400)
-    check("K1 防禦頁（新版）可用：開關在、不必先偵測就能檢測", pg.evaluate("document.querySelectorAll('.switch').length") == 2 and not pg.is_disabled("#df-run") and "請先偵測" not in pg.inner_text("#v-defense"))
+    check("K1 防禦頁（新版）可用：開關在、不必先偵測就能檢測", pg.evaluate("document.querySelectorAll('#v-defense .switch').length") == 2 and not pg.is_disabled("#df-run") and "請先偵測" not in pg.inner_text("#v-defense"))
     check("K2 全程沒有 JS 錯誤", not errs, errs)
     ctx.close()
     b.close()
