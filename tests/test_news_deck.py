@@ -31,6 +31,11 @@ def settled_reduce(pg, n, t=5000):
     pg.wait_for_function("n => { const s = [...document.querySelectorAll('#nd-grid .nd-slot')]; return s.length === n && s.every(x => x.classList.contains('floating')) }", arg=n, timeout=t)
 def collected(pg, t=20000):
     pg.wait_for_function("() => document.querySelectorAll('#nd-grid .nd-slot').length === 0", timeout=t)
+def until(pg, js, t=5000):
+    """CSS 過渡（傾斜、反光、翻牌的 visibility）走真實時間，固定等幾百毫秒在電腦忙時會讀到半途的值（#83）。
+    改成等到畫面狀態成立再讀；上限 5 秒，等不到就照現況往下讀，讓後面的檢查報出實際數值。門檻不放寬。"""
+    try: pg.wait_for_function(js, timeout=t, polling=50)
+    except Exception: pass
 def cards(pg): return pg.evaluate("[...document.querySelectorAll('#nd-grid .nd-card')].map(c => ({id: c.dataset.id, k: c.dataset.k}))")
 
 def new_ctx(b, **k):
@@ -93,18 +98,21 @@ with sync_playwright() as p:
 
     # ── 傾斜與反光 ──
     box = pg.locator("#nd-grid .nd-card").first.bounding_box()
-    pg.mouse.move(box["x"] + box["width"] * 0.8, box["y"] + box["height"] * 0.2); pg.wait_for_timeout(400)
+    pg.mouse.move(box["x"] + box["width"] * 0.8, box["y"] + box["height"] * 0.2)
+    until(pg, "(() => { const c = document.querySelector('#nd-grid .nd-card'); return c.classList.contains('hover') && +getComputedStyle(c.querySelector('.nd-foil')).opacity > 0.3 && +getComputedStyle(c.querySelector('.nd-glare')).opacity > 0.9 })()")
     tilt = pg.evaluate("(() => { const c = document.querySelector('#nd-grid .nd-card'); return {h: c.classList.contains('hover'), ry: c.style.getPropertyValue('--ry'), rx: c.style.getPropertyValue('--rx'), foil: getComputedStyle(c.querySelector('.nd-foil')).opacity, glare: getComputedStyle(c.querySelector('.nd-glare')).opacity} })()")
     check("C1 滑鼠移上去：傾斜（--ry、--rx 不為 0）、反光與光澤出現", tilt["h"] and tilt["ry"] not in ("", "0deg") and tilt["rx"] not in ("", "0deg") and float(tilt["foil"]) > 0.3 and float(tilt["glare"]) > 0.9, tilt)
     pg.screenshot(path=OUT + "/d_hover.png")
-    pg.mouse.move(5, 300); pg.wait_for_timeout(400)
+    pg.mouse.move(5, 300)
+    until(pg, "(() => { const c = document.querySelector('#nd-grid .nd-card'); return !c.classList.contains('hover') && c.style.getPropertyValue('--ry') === '0deg' })()")
     check("C2 滑鼠移開：回正、反光消失", pg.evaluate("(() => { const c = document.querySelector('#nd-grid .nd-card'); return !c.classList.contains('hover') && c.style.getPropertyValue('--ry') === '0deg' })()"))
 
     # ── 翻牌 ──
     c0 = pg.locator("#nd-grid .nd-card").first
     info = pg.evaluate("(() => { const a = document.querySelector('#nd-grid .nd-card .nd-read'); const cs = getComputedStyle(a.closest('.nd-info')); return {vis: cs.visibility, tab: a.tabIndex, href: a.getAttribute('href'), tgt: a.target, rel: a.rel} })()")
     check("D1 翻牌前：背面看不到，「閱讀原文」tabindex=-1（不可聚焦）", info["vis"] == "hidden" and info["tab"] == -1, info)
-    c0.click(force=True); pg.wait_for_timeout(900)
+    c0.click(force=True)
+    until(pg, "(() => { const c = document.querySelector('#nd-grid .nd-card'); return c.classList.contains('flipped') && getComputedStyle(c.querySelector('.nd-info')).visibility === 'visible' && !document.getAnimations().some(x => x instanceof CSSTransition && x.playState === 'running' && x.effect.target && x.effect.target.closest && x.effect.target.closest('#nd-grid .nd-card')) })()")   # 翻面的過渡跑完（翻到一半時連結點不到）
     info = pg.evaluate("(() => { const c = document.querySelector('#nd-grid .nd-card'); const a = c.querySelector('.nd-read'); return {fl: c.classList.contains('flipped'), pr: c.getAttribute('aria-pressed'), vis: getComputedStyle(c.querySelector('.nd-info')).visibility, tab: a.tabIndex, href: a.getAttribute('href'), tgt: a.target, rel: a.rel, txt: a.textContent.trim()} })()")
     check("D2 點一下翻到背面：aria-pressed=true、「閱讀原文」可聚焦、target=_blank rel=noopener、連結是資料檔的網址",
           info["fl"] and info["pr"] == "true" and info["vis"] == "visible" and info["tab"] == 0 and info["tgt"] == "_blank" and "noopener" in info["rel"].split() and info["href"] == DATA[0]["href"] and info["txt"] == "閱讀原文 ↗", info)
