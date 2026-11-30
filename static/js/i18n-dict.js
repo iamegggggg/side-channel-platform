@@ -243,8 +243,7 @@ window.SCA_I18N_DATA = {
     "資源掩護設計成以低優先度在背景執行；實際對效能的影響，會在部門試點時實測後公布。": "Resource cover is designed to run at low priority in the background; its real performance impact will be measured and published during the department pilot.",
     "收合管理後台": "Hide the admin console",
     /* ── 商業方案：IT 管理後台儀表板（#85） ── */
-    /* 後台「開啟防護」按鈕：字串結尾有零寬字元，和首頁對照表的欄位標題「開啟防護」（With defense）是不同的鍵 */
-    "開啟防護​": "Turn on protection",
+    "遠端開啟": "Enable remotely",
     "SCA-Defense 企業管理後台": "SCA-Defense business admin console",
     "IT 在這裡看全公司的防護狀態": "IT sees the protection status of the whole company here",
     "匯出月報 PDF": "Export monthly report PDF",

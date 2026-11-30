@@ -137,10 +137,21 @@
   const statusLine = $("ent-status");
   const devBody = $("ent-dev-body");
 
+  // 狀態訊息是後台右下角的浮動提示：不佔版面、約 3 秒後淡出（減少動態效果時直接出現與消失）；
+  // 提示框本身一直在頁面上（role="status"），讀屏才讀得到文字的變化。
+  let hideTimer = 0;
+  let clearTimer = 0;
   function say(text) {
+    clearTimeout(hideTimer);
+    clearTimeout(clearTimer);
     // 先清空再寫入，同一句話連按兩次，讀屏也會再念一次。
     statusLine.textContent = "";
     statusLine.textContent = text;
+    statusLine.classList.add("ent-show");
+    hideTimer = setTimeout(() => {
+      statusLine.classList.remove("ent-show");
+      clearTimer = setTimeout(() => { statusLine.textContent = ""; }, reducedMotion.matches ? 0 : 400);
+    }, 3000);
   }
   function node(tag, className, text) {
     const el = document.createElement(tag);
@@ -176,9 +187,7 @@
       st.append(node("span", "st " + cls, label));
       const act = node("td", "ent-act");
       if (!d.offline && !(d.a && d.b)) {
-        // 結尾的零寬字元（​）讓這個字串和首頁對照表的欄位標題「開啟防護」（英文 With defense）在字典裡是不同的鍵，
-        // 才能各自翻成英文（見 i18n-dict.js）。畫面上看不到。
-        const fix = node("button", "btn mini", "開啟防護​");
+        const fix = node("button", "btn mini", "遠端開啟");
         fix.type = "button";
         fix.dataset.fix = d.id;
         act.append(fix);

@@ -995,7 +995,7 @@ html[lang="en"] .v2 #v-game .game-note{display:block}
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
   box-shadow: var(--card-shadow);
-  overflow: hidden;
+  overflow: clip;   /* hidden 會讓下面的 sticky 提示框失效 */
   color: var(--ink);
 }
 .v2 .ent-console .btn { min-height: 44px; padding: 10px 20px; font-size: var(--fs-note); white-space: nowrap; }
@@ -1018,10 +1018,18 @@ html[lang="en"] .v2 #v-game .game-note{display:block}
 .v2 .ent-bar-actions { display: flex; gap: 10px; flex-wrap: wrap; }
 .v2 .ent-body { padding: 24px 28px 28px; display: flex; flex-direction: column; gap: 20px; }
 .v2 .ent-body .notice { margin: 0; }
+/* 狀態訊息：後台內的浮動提示，貼著視窗左下角（sticky，右下角是皮可聊天圖示），不佔版面；.ent-show 時淡入，約 3 秒後 JS 拿掉 */
+.v2 .ent-toast-dock { position: sticky; bottom: 16px; height: 0; margin: -16px 0 16px; z-index: 5; pointer-events: none; }
 .v2 .ent-status {
-  margin: -8px 0 0; min-height: 1.5em;
-  font-size: var(--fs-note); font-weight: 700; color: var(--teal);
+  position: absolute; left: 16px; bottom: 0; margin: 0;
+  max-width: min(420px, calc(100% - 32px));
+  padding: 10px 16px; border-radius: var(--r);
+  background: var(--ink); color: var(--surface);
+  font-size: var(--fs-note); font-weight: 700; line-height: 1.5;
+  box-shadow: var(--card-shadow);
+  opacity: 0; transition: opacity .25s ease;
 }
+.v2 .ent-status.ent-show { opacity: 1; }
 
 /* 數字卡 */
 .v2 .ent-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
@@ -1142,6 +1150,7 @@ html[lang="en"] .v2 #v-game .game-note{display:block}
   .v2 .ent-tablebox { margin: 0 -16px; padding: 0 16px; }
   .v2 .ent-kpi { padding: 14px; }
   .v2 .ent-bar-actions { width: 100%; }
+  .v2 .ent-status { max-width: calc(100% - 128px); }   /* 右邊留給皮可聊天圖示 */
   .v2 .ent-bar-actions .btn { flex: 1 1 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
