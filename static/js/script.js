@@ -188,12 +188,23 @@ const PICO_WAIT_LINES = [
   function appendMsg(role, text) {
     started = true; clearEmpty();
     const b = document.createElement("div");
-    b.className = "chat-msg " + (role === "user" ? "user" : role === "error" ? "error" : "pico");
+    b.className = "chat-msg " + (role === "user" ? "user" : "pico");
     b.textContent = text;
     pbody.appendChild(b); pbody.scrollTop = pbody.scrollHeight;
     return b;
   }
   const appendPico = (t) => appendMsg("pico", t);
+
+  function showChatFailure(data) {
+    let message = "皮可暫時連不上 AI 服務，你可以先點下面的常見問題，或稍後再問一次。";
+    if (data?.code === "quota") {
+      message = "現在問的人太多了，請稍後再試。";
+    } else if (["問題不能是空的", "問題太長了，請縮短一點再問皮可"].includes(data?.error)) {
+      message = data.error;
+    }
+    appendPico(message).insertAdjacentHTML("afterend", chipsHTML());
+    pbody.scrollTop = pbody.scrollHeight;
+  }
 
   function startWaiting() {
     waitBubble = document.createElement("div");
@@ -227,17 +238,17 @@ const PICO_WAIT_LINES = [
       });
       const data = await res.json();
       stopWaiting();
-      if (!data.success) {
-        appendMsg("error", data.error || "皮可暫時回答不出來。");
+      if (!res.ok || data?.success !== true || typeof data.answer !== "string") {
+        showChatFailure(data);
         return;
       }
       history.push({ role: "user", content: question });
       history.push({ role: "assistant", content: data.answer });
       if (history.length > 16) history = history.slice(-16);
       appendMsg("pico", data.answer);
-    } catch (err) {
+    } catch (_) {
       stopWaiting();
-      appendMsg("error", "請求失敗：" + err.message);
+      showChatFailure();
     } finally {
       input.disabled = false; sendBtn.disabled = false; input.focus();
     }
