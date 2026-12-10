@@ -90,6 +90,23 @@ def judge(tag, m):
     check(f"{tag}：{what}；沒被頁首擋住（上緣 ≥ 頁首下緣）", ok and m["top"] >= m["hb"] - 1, m)
     return what
 
+def curve_dev(samples, v0, vf):
+    """取樣 (時間, 位置) 與緩動曲線的最大差（#93）。
+
+    取樣是在 rAF 裡讀位置，捲動（home.js autoScroll 的 step）也在 rAF 裡寫位置。同一格畫面內兩個 rAF 誰先跑，
+    取決於兩者註冊的先後順序，會因頁面（甚至 Playwright 版本）不同：
+      · 取樣先跑：讀到的是「上一格寫進去的位置」→ 要拿上一格的時間 a 去算緩動值；
+      · 捲動先跑：讀到的是「這一格寫進去的位置」→ 要拿這一格的時間 b 去算緩動值。
+    只假設其中一種，順序反過來時會整條曲線差一格的位移（曲線最大斜率 3×位移／1480 × 16ms，例如 207px→6.7px、899px→29px），
+    這不是網站的問題。所以兩種對齊都算，取差較小的。
+
+    這不是放寬：呼叫端的門檻（垂直 4px）沒有變；真正的捲動只會在其中一種對齊下貼住曲線，
+    瞬間跳到底或完全不捲，兩種對齊都會差整段位移，照樣失敗（弄壞網站驗證過）。"""
+    pairs = list(zip(samples, samples[1:]))
+    prev = max(abs(b_[1] - (v0 + (vf - v0) * ease(a_[0] / FLIGHT))) for a_, b_ in pairs)
+    same = max(abs(b_[1] - (v0 + (vf - v0) * ease(b_[0] / FLIGHT))) for a_, b_ in pairs)
+    return min(prev, same)
+
 def timing(pg, tag, expect_travel=150):
     d = pg.evaluate("() => ({ts: window.__tSlots, ys: window.__ys})")
     if d["ts"] is None: check(f"{tag}：有量到捲動取樣", False); return
@@ -102,8 +119,7 @@ def timing(pg, tag, expect_travel=150):
     if travel < expect_travel: info(f"{tag}：這次位移只有 {travel:.0f}px，略過同步檢查"); return
     start = next((t for t, y, x in ys if abs(y - y0) > 1), None)
     arrive = next((t for t, y, x in ys if abs(y - yf) <= 2), None)
-    # 紀錄用的 rAF 比捲動的 rAF 先跑，所以每一格量到的是「上一格寫進去的位置」：和上一格時間的緩動值比
-    dev = max(abs(b_[1] - (y0 + (yf - y0) * ease(a_[0] / FLIGHT))) for a_, b_ in zip(ys, ys[1:]))     # 與緩動曲線的最大差
+    dev = curve_dev(ys, y0, yf)                                                                       # 與緩動曲線的最大差
     jump = max([abs(b_[1] - a_[1]) - 3 * travel * (b_[0] - a_[0]) / FLIGHT for a_, b_ in zip(ys, ys[1:])] or [0])   # 單格位移超出「曲線最大斜率 3×位移／時間」多少
     distinct = len(set(round(y) for _, y, _ in ys))
     check(f"{tag}：從第一張飛出就開始捲（{start if start is None else round(start)}ms）、飛行結束前到位（{arrive if arrive is None else round(arrive)}ms，預期約 1250–1480）、"
@@ -137,7 +153,7 @@ with sync_playwright() as p:
             xs.insert(0, (0, pg.evaluate("window.__from")[1]))
             xs = [(t, x) for t, x in xs if t <= FLIGHT + 80]
             x0, xf = xs[0][1], next(x for t, x in xs if t >= FLIGHT + 16); arrive = next(t for t, x in xs if abs(x - xf) <= 2); dist = len(set(round(x) for _, x in xs))
-            xdev = max(abs(b_[1] - (x0 + (xf - x0) * ease(a_[0] / FLIGHT))) for a_, b_ in zip(xs, xs[1:]))
+            xdev = curve_dev(xs, x0, xf)
             check(f"[{tag}] 手機：橫向也跟發牌同步（{x0:.0f}→{xf:.0f}px，{arrive:.0f}ms 到位，分 {dist} 格，與緩動曲線最大差 {xdev:.1f}px）", abs(xf - x0) > 1000 and 1100 <= arrive <= FLIGHT + 40 and dist > 40 and xdev <= 6, (x0, xf, arrive, dist, xdev))
         if not mobile:
             rows = pg.evaluate("""() => { const s = [...document.querySelectorAll('#nd-grid .nd-slot')].map(e => Math.round(e.getBoundingClientRect().top + scrollY)); const t1 = [...new Set(s.slice(0, 8))], t2 = [...new Set(s.slice(8))];
