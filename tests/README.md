@@ -1,6 +1,6 @@
 # tests/：自動化測試
 
-用法與安裝步驟寫在專案根目錄 [README.md](../README.md) 的「跑測試」。這份只列每支測試在測什麼。
+用法與安裝步驟寫在專案根目錄 [docs/DEVELOPMENT.md](../docs/DEVELOPMENT.md) 的「跑測試」。這份只列每支測試在測什麼。
 
 ```bat
 venv\Scripts\python.exe tests\run.py                  REM 跑全部（預設不含 setup 測試）
