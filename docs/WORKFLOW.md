@@ -67,7 +67,7 @@ venv\Scripts\python.exe tests\run.py            REM 跑全部
 venv\Scripts\python.exe tests\run.py about deck REM 只跑檔名含 about 或 deck 的
 ```
 
-不需要 GPU、模型、`.env`、網路。更多用法與每支測試的說明見 `tests/README.md` 與 README 的「跑測試」。
+不需要 GPU、模型、`.env`、網路。更多用法與每支測試的說明見 `tests/README.md` 與 docs/DEVELOPMENT.md 的「跑測試」。
 
 ### 命名規則
 

@@ -34,7 +34,7 @@ venv\Scripts\python.exe app.py   REM http://localhost:5000
 - 改完至少要：`python -m py_compile app.py`，再開瀏覽器手動走一遍改到的頁面。
 - 模型載入很慢、需要 GPU 才會快；只改前端時不必等模型。
 - 沒有 CUDA、沒有 `HF_TOKEN`、或 Llama 載入失敗時，模組一第三階段（語言模型語意還原）會自動停用，模組一、二照常；原因在回應的 `module3_reason`。
-- 自動化測試在 `tests/`：`python tests/run.py` 跑全部，`python tests/run.py about deck` 只跑指定的（不需要 GPU、模型、`.env`、網路；第一次要 `pip install -r tests/requirements.txt`，詳見 README「跑測試」）。結果寫在 PR 說明裡。
+- 自動化測試在 `tests/`：`python tests/run.py` 跑全部，`python tests/run.py about deck` 只跑指定的（不需要 GPU、模型、`.env`、網路；第一次要 `pip install -r tests/requirements.txt`，詳見 docs/DEVELOPMENT.md「跑測試」）。結果寫在 PR 說明裡。
 
 ## 檔案地圖
 
